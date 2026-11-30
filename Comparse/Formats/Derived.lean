@@ -714,11 +714,6 @@ def natToLittleEndian (len: Nat) (n: Nat): List UInt8 :=
   else
     (UInt8.ofNat (n%256))::(natToLittleEndian (len-1) (n/256))
 
-theorem uint8_toNat_le (x: UInt8): x.toNat < 256 := by
-  rewrite [UInt8.toNat]
-  rewrite [BitVec.toNat]
-  grind
-
 theorem natToLittleEndian_littleEndianToNat
   (l: List UInt8)
   : natToLittleEndian l.length (littleEndianToNat l) = l
@@ -726,8 +721,8 @@ theorem natToLittleEndian_littleEndianToNat
   induction l
   · simp [natToLittleEndian, littleEndianToNat]
   rewrite [natToLittleEndian, littleEndianToNat]
-  simp (disch := grind [uint8_toNat_le]) [Nat.add_mul_div_left, Nat.div_eq_of_lt]
-  simp_all
+  simp [Nat.add_mul_div_left]
+  grind
 
 theorem littleEndianToNat_natToLittleEndian
   (len: Nat) (n: Nat)
@@ -738,8 +733,7 @@ theorem littleEndianToNat_natToLittleEndian
   · grind [littleEndianToNat]
   rename_i ih
   simp (disch := grind) [Nat.div_lt_iff_lt_mul] at ih
-  simp [*, littleEndianToNat]
-  grind
+  grind [littleEndianToNat]
 
 theorem length_natToLittleEndian (len: Nat) (n: Nat) : (natToLittleEndian len n).length = len := by
   fun_induction natToLittleEndian len n <;> grind
@@ -749,11 +743,9 @@ theorem littleEndianToNat_le
   : littleEndianToNat l < 256^l.length
 := by
   induction l
-  · simp [littleEndianToNat]
+  · grind [littleEndianToNat]
   rename_i h t ih
-  have := uint8_toNat_le h
-  simp [littleEndianToNat, Nat.pow_add_one]
-  grind
+  grind [littleEndianToNat]
 
 def NonExtensibleMessageFormat.bitVec.f
   {w: Nat}
@@ -773,11 +765,10 @@ local instance (w: Nat): LeftInverse (NonExtensibleMessageFormat.bitVec.g (w := 
   left_inv := by
     simp only [Function.LeftInverse, NonExtensibleMessageFormat.bitVec.f, NonExtensibleMessageFormat.bitVec.g]
     intro ⟨ ⟨ ⟨ x ⟩ ⟩, h_x ⟩
-    simp
     have: 2^(8*w) = 256^w := by simp [Nat.pow_mul]
     have := littleEndianToNat_le x
     have: x.length = w := by simp_all [ByteArray.size]
-    grind [Nat.mod_eq_of_lt, natToLittleEndian_littleEndianToNat]
+    grind [natToLittleEndian_littleEndianToNat]
 
 local instance (w: Nat): RightInverse (NonExtensibleMessageFormat.bitVec.g (w := w)) (NonExtensibleMessageFormat.bitVec.f) where
   right_inv := by
@@ -1009,46 +1000,32 @@ theorem NonExtensibleMessageFormat.unboundedNat.g_aux_step (acc: List {x: UInt32
   (h: m*(2^31) + (x.val.toNat - 2^31) ≠ 0)
   : g_aux acc (m*(2^31) + (x.val.toNat - 2^31)) = g_aux (x::acc) m
 := by
-  have hx := x.property
-  have hx' := x.val.toNat_lt
-  rw [g_aux.eq_def, ite_eq_right h]
+  rw [g_aux.eq_def]
   have hd : (⟨UInt32.ofNat ((m*(2^31) + (x.val.toNat - 2^31)) % 2^31 + 2^31), by grind⟩ : {x: UInt32 // ¬ (UInt32.toNat x < 2^31)}) = x := by
     ext
     grind
-  have hm : (m*(2^31) + (x.val.toNat - 2^31)) / 2^31 = m := by omega
-  rewrite [hm, hd]
-  rfl
+  grind
 
 theorem NonExtensibleMessageFormat.unboundedNat.g_aux_foldl (l acc: List {x: UInt32 // ¬ (UInt32.toNat x < 2^31)}) (a: Nat)
   (h_wf: a ≠ 0 ∨ ∀ h ∈ l.head?, h.val.toNat ≠ 2^31)
   : g_aux acc (l.foldl (fun acc n => acc*(2^31) + (n.val.toNat - 2^31)) a) = g_aux (l ++ acc) a
 := by
-  induction l generalizing a acc with
+  induction l generalizing a with
   | nil => grind
   | cons x l ih =>
-    have h_ne : a*(2^31) + (x.val.toNat - 2^31) ≠ 0 := by
-      rcases h_wf with h_wf | h_wf
-      · grind
-      · have := h_wf x rfl
-        grind
-    rewrite [List.foldl_cons, ih _ _ (Or.inl h_ne), g_aux_step _ _ _ h_ne]
-    rfl
+    grind [g_aux_step]
 
 theorem NonExtensibleMessageFormat.unboundedNat.left_inv: Function.LeftInverse NonExtensibleMessageFormat.unboundedNat.g NonExtensibleMessageFormat.unboundedNat.f := by
   intro ⟨⟨init, last⟩, hwf⟩
   ext
-  have hl := last.property
-  have hl' : last.val.toNat < 2^31 := hl
   show ListUntil.mk (g_aux [] ((init.foldl (fun acc n => acc*(2^31) + (n.val.toNat - 2^31)) 0 * 2^31 + last.val.toNat) / 2^31)) _ = ⟨init, last⟩
   congr 1
   · rewrite [show (init.foldl (fun acc n => acc*(2^31) + (n.val.toNat - 2^31)) 0 * 2^31 + last.val.toNat) / 2^31 = init.foldl (fun acc n => acc*(2^31) + (n.val.toNat - 2^31)) 0 by grind]
-    rewrite [g_aux_foldl _ _ _ (Or.inr _), List.append_nil]
-    · rewrite [g_aux.eq_def, ite_eq_left rfl]; grind
-    · intro h hh
-      unfold encodingWf at hwf
-      cases init with
-      | nil => cases hh
-      | cons y _ => cases hh; grind
+    rewrite [g_aux_foldl _ _ _ (Or.inr _)]
+    · grind [g_aux.eq_def]
+    · unfold encodingWf at hwf
+      intro _ -- ?
+      grind
   · ext
     grind [f]
 
@@ -1085,11 +1062,7 @@ def NonExtensibleMessageFormat.unboundedBytes.g (b: Bytes): (len: Nat) × { b: B
 local instance: LeftInverse (NonExtensibleMessageFormat.unboundedBytes.g (Bytes := Bytes)) (NonExtensibleMessageFormat.unboundedBytes.f) where
   left_inv := by
     simp only [Function.LeftInverse, NonExtensibleMessageFormat.unboundedBytes.f, NonExtensibleMessageFormat.unboundedBytes.g]
-    intro ⟨ a, ⟨ b, c ⟩ ⟩
-    simp only [Sigma.mk.injEq]
-    constructor
-    · assumption
-    congr 1 <;> grind
+    grind
 
 local instance: RightInverse (NonExtensibleMessageFormat.unboundedBytes.g (Bytes := Bytes)) (NonExtensibleMessageFormat.unboundedBytes.f) where
   right_inv := by simp [Function.RightInverse, Function.LeftInverse, NonExtensibleMessageFormat.unboundedBytes.f, NonExtensibleMessageFormat.unboundedBytes.g]
@@ -1117,11 +1090,7 @@ def NonExtensibleMessageFormat.unboundedString.g (s: String): (len: Nat) × {s: 
 local instance: LeftInverse (NonExtensibleMessageFormat.unboundedString.g) (NonExtensibleMessageFormat.unboundedString.f) where
   left_inv := by
     simp only [Function.LeftInverse, NonExtensibleMessageFormat.unboundedString.f, NonExtensibleMessageFormat.unboundedString.g]
-    intro ⟨ a, ⟨ b, d ⟩ ⟩
-    simp only [Sigma.mk.injEq]
-    constructor
-    · grind
-    congr 1 <;> grind
+    grind
 
 local instance: RightInverse (NonExtensibleMessageFormat.unboundedString.g) (NonExtensibleMessageFormat.unboundedString.f) where
   right_inv := by simp [Function.RightInverse, Function.LeftInverse, NonExtensibleMessageFormat.unboundedString.f, NonExtensibleMessageFormat.unboundedString.g]
