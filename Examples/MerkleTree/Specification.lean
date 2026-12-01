@@ -114,9 +114,9 @@ where
 #eval List.range 10 |>.map (fun n => (n, previousPowerOfTwo n))
 
 theorem previousPowerOfTwo_lt (n: Nat): 2 ≤ n → previousPowerOfTwo n < n := by
-  apply previousPowerOfTwo.go_lt
+  apply go
 where
-  previousPowerOfTwo.go_lt
+  go
     (n: Nat) (power: Nat) (h: power > 0)
     : power < n →
       previousPowerOfTwo.go n power h < n
@@ -126,9 +126,9 @@ where
 grind_pattern previousPowerOfTwo_lt => previousPowerOfTwo n
 
 theorem le_previousPowerOfTwo_mul_two (n: Nat): n ≤ (previousPowerOfTwo n)*2 := by
-  apply previousPowerOfTwo.le_go_mul_two
+  apply go
 where
-  previousPowerOfTwo.le_go_mul_two
+  go
     (n: Nat) (power: Nat) (h: power > 0)
     : n ≤ (previousPowerOfTwo.go n power h)*2
   := by

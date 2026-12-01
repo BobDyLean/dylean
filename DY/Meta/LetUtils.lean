@@ -135,7 +135,7 @@ def addLet
   : Expr
   :=
     let (arg, argInfo) := arg
-    let name := DY.Meta.prepend pre argInfo.name
+    let name := Meta.prepend pre argInfo.name
     .letE name argInfo.type arg e true
 
 meta

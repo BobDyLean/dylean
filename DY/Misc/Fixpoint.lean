@@ -54,7 +54,7 @@ def lfp {α: Type u} (f: Set α → Set α): Set α :=
     ∀ s: Set α, f s ⊆ s → s x
 
 public
-theorem map_lfp
+theorem lfp_fix
   {α: Type u}
   (f: Set α → Set α)
   (h_mono: Monotone f)

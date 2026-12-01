@@ -228,30 +228,30 @@ theorem vk_vkInvert
 
 public
 structure BrokenVkEvent where
-  brokenPk: Bytes
+  brokenVk: Bytes
 
 #combine into ExecTrace, Trace.BaseAttackerKnows from ProtocolEvent BrokenVkEvent
 
 variable [ExecTrace.Def] [ExecTrace.Has TracePart.Exec]
 
 public
-def ThisVkHasBeenBroken (brokenPk: Bytes) (tr: ExecTrace): Prop :=
-  tr.EventLogged ({brokenPk}: BrokenVkEvent)
+def ThisVkHasBeenBroken (brokenVk: Bytes) (tr: ExecTrace): Prop :=
+  tr.EventLogged ({brokenVk}: BrokenVkEvent)
 
 theorem ThisVkHasBeenBroken.mono
-  (brokenPk: Bytes) (tr1 tr2: ExecTrace)
+  (brokenVk: Bytes) (tr1 tr2: ExecTrace)
   : tr1 ≤ tr2 →
-    ThisVkHasBeenBroken brokenPk tr1 →
-    ThisVkHasBeenBroken brokenPk tr2
+    ThisVkHasBeenBroken brokenVk tr1 →
+    ThisVkHasBeenBroken brokenVk tr2
 := by
   simp only [ThisVkHasBeenBroken]
   grind
 
-grind_pattern ThisVkHasBeenBroken.mono => tr1 ≤ tr2, ThisVkHasBeenBroken brokenPk tr1
+grind_pattern ThisVkHasBeenBroken.mono => tr1 ≤ tr2, ThisVkHasBeenBroken brokenVk tr1
 
 public
 def OneVkHasBeenBroken (tr: ExecTrace): Prop :=
-  ∃ brokenPk, ThisVkHasBeenBroken brokenPk tr
+  ∃ brokenVk, ThisVkHasBeenBroken brokenVk tr
 
 theorem OneVkHasBeenBroken.mono
   (tr1 tr2: ExecTrace)
@@ -266,8 +266,8 @@ grind_pattern OneVkHasBeenBroken.mono => tr1 ≤ tr2, OneVkHasBeenBroken tr1
 
 @[expose]
 public
-def label (brokenPk: Bytes): Label where
-  IsCorrupt tr := ThisVkHasBeenBroken brokenPk tr
+def label (brokenVk: Bytes): Label where
+  IsCorrupt tr := ThisVkHasBeenBroken brokenVk tr
 
 variable [Bytes.Has Signature'.BytesPart.Functor]
 variable [ExecTrace.Has Network.TracePart.Exec]
@@ -275,7 +275,7 @@ variable [ExecTrace.Has Network.TracePart.Exec]
 public
 def breakVk (msgHandle: Nat): Traceful Nat := do
   let pk ← Network.receiveMessage msgHandle
-  ProtocolEvent.logEvent ({brokenPk := pk}: BrokenVkEvent)
+  ProtocolEvent.logEvent ({brokenVk := pk}: BrokenVkEvent)
   let sk ← vkInvert pk
   let handle ← Network.sendMessage sk
   return handle
@@ -830,7 +830,7 @@ variable [Bytes.Invariants.Has Signature'.BytesPart.invariants]
 theorem vkInvert.proof (pk: Bytes)
   : HoareTriple
     (vkInvert pk)
-    (fun tr => tr.erase.EventLogged ({brokenPk := pk}: Broken.BrokenVkEvent) ∧ pk.Publishable tr)
+    (fun tr => tr.erase.EventLogged ({brokenVk := pk}: Broken.BrokenVkEvent) ∧ pk.Publishable tr)
     (fun sk tr => sk.Publishable tr)
 := by
   apply HoareTriple.mk

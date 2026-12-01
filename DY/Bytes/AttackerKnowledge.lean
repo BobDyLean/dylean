@@ -197,14 +197,14 @@ theorem Bytes.AttackerKnows.mono
   simp only [AttackerKnows.attackerKnowledge, Bytes.AttackerKnows.merge, Fixpoint.combine, Fin.exists_fin_two]
   intro b
   intro h; cases h
-  · have h2 := Fixpoint.map_lfp (Bytes.AttackerKnows.attackerKnowledge tr2).Pred (Bytes.AttackerKnows.attackerKnowledge tr2).pred_monotone
+  · have h2 := Fixpoint.lfp_fix (Bytes.AttackerKnows.attackerKnowledge tr2).Pred (Bytes.AttackerKnows.attackerKnowledge tr2).pred_monotone
     unfold Bytes.AttackerKnows at *
     rewrite [← h2]
     simp_all [AttackerKnows.attackerKnowledge, Bytes.AttackerKnows.merge, Fixpoint.combine]
   · have h0: Trace.BaseAttackerKnows tr2 b := by
       grind [AttackerKnows.baseKnowledge, Bytes.AttackerKnows.Part.ofPred, AttackerKnows.baseKnowledge]
     have h1 := Bytes.AttackerKnows.attackerKnowledge.pred_of_base (Bytes.AttackerKnows · tr2) b tr2 h0
-    have h2 := Fixpoint.map_lfp (Bytes.AttackerKnows.attackerKnowledge tr2).Pred (Bytes.AttackerKnows.attackerKnowledge tr2).pred_monotone
+    have h2 := Fixpoint.lfp_fix (Bytes.AttackerKnows.attackerKnowledge tr2).Pred (Bytes.AttackerKnows.attackerKnowledge tr2).pred_monotone
     unfold Bytes.AttackerKnows at *
     simp_all
 
@@ -226,7 +226,7 @@ theorem Bytes.AttackerKnows.of_operation
 := by
   intro h
   have h1 := Bytes.AttackerKnows.attackerKnowledge.pred_of_operation att (Bytes.AttackerKnows · tr) b tr h
-  have h2 := Fixpoint.map_lfp (Bytes.AttackerKnows.attackerKnowledge tr).Pred (Bytes.AttackerKnows.attackerKnowledge tr).pred_monotone
+  have h2 := Fixpoint.lfp_fix (Bytes.AttackerKnows.attackerKnowledge tr).Pred (Bytes.AttackerKnows.attackerKnowledge tr).pred_monotone
   unfold Bytes.AttackerKnows at *
   simp_all
 
@@ -239,7 +239,7 @@ theorem Bytes.AttackerKnows.of_base
 := by
   intro h
   have h1 := Bytes.AttackerKnows.attackerKnowledge.pred_of_base (Bytes.AttackerKnows · tr) b tr h
-  have h2 := Fixpoint.map_lfp (Bytes.AttackerKnows.attackerKnowledge tr).Pred (Bytes.AttackerKnows.attackerKnowledge tr).pred_monotone
+  have h2 := Fixpoint.lfp_fix (Bytes.AttackerKnows.attackerKnowledge tr).Pred (Bytes.AttackerKnows.attackerKnowledge tr).pred_monotone
   unfold Bytes.AttackerKnows at *
   simp_all
 

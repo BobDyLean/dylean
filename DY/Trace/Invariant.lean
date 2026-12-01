@@ -114,7 +114,7 @@ class ProofTrace.Has
   [ExecTrace.Has ExecEntryT]
 extends TraceEntryHas ProofEntryT ProofTrace.Entry
 where
-  proj_eq_none_iff: ∀ x: ProofTrace.Entry, ((TraceEntryHas.proj x: Option ProofEntryT) = none) = ((TraceEntryHas.proj x.erase: Option ExecEntryT) = none)
+  proj_eq_none_iff_proj_erase_eq_none: ∀ x: ProofTrace.Entry, ((TraceEntryHas.proj x: Option ProofEntryT) = none) = ((TraceEntryHas.proj x.erase: Option ExecEntryT) = none)
   erase_commutes: ∀ entry: ProofEntryT, (TraceEntryHas.inj entry: ProofTrace.Entry).erase = TraceEntryHas.inj (ProofTrace.Part.erase entry)
 
 public
@@ -128,7 +128,7 @@ where
   proofInj: ProofEntryT1 → ProofEntryT2
   proofProj: ProofEntryT2 → Option ProofEntryT1
   proofProj_eq_some_iff_eq_proofInj: ∀ x y, (proofProj x = some y) = (x = proofInj y)
-  proofProj_eq_none_iff: ∀ x, ((proofProj x: Option ProofEntryT1) = none) = ((ExecTrace.HasStep.proj (ProofTrace.Part.erase x): Option ExecEntryT1) = none)
+  proofProj_eq_none_iff_proj_erase_eq_none: ∀ x, ((proofProj x: Option ProofEntryT1) = none) = ((ExecTrace.HasStep.proj (ProofTrace.Part.erase x): Option ExecEntryT1) = none)
   erase_commutes: ∀ entry, ProofTrace.Part.erase (proofInj entry) = ExecTrace.HasStep.inj (ProofTrace.Part.erase entry)
 
 public
@@ -139,7 +139,7 @@ where
   inj entry := entry
   proj entry := some entry
   proj_eq_some_iff_eq_inj := by grind
-  proj_eq_none_iff := by simp [TraceEntryHas.proj]
+  proj_eq_none_iff_proj_erase_eq_none := by simp [TraceEntryHas.proj]
   erase_commutes := by simp [TraceEntryHas.inj, ProofTrace.Entry.erase]
 
 public
@@ -165,12 +165,12 @@ where
     have := TraceEntryHas.proj_eq_some_iff_eq_inj (EntryT := ProofEntryT2) x
     have := ProofTrace.HasStep.proofProj_eq_some_iff_eq_proofInj (ProofEntryT1 := ProofEntryT1) (ProofEntryT2 := ProofEntryT2)
     grind
-  proj_eq_none_iff := by
+  proj_eq_none_iff_proj_erase_eq_none := by
     intro x
     have := TraceEntryHas.proj_eq_some_iff_eq_inj (EntryT := ExecEntryT2) (α := ExecTrace.Entry)
     have := TraceEntryHas.proj_eq_some_iff_eq_inj (EntryT := ProofEntryT2) (α := ProofTrace.Entry)
-    have := ProofTrace.Has.proj_eq_none_iff (ProofEntryT := ProofEntryT2)
-    have := ProofTrace.HasStep.proofProj_eq_none_iff (ProofEntryT1 := ProofEntryT1) (ProofEntryT2 := ProofEntryT2)
+    have := ProofTrace.Has.proj_eq_none_iff_proj_erase_eq_none (ProofEntryT := ProofEntryT2)
+    have := ProofTrace.HasStep.proofProj_eq_none_iff_proj_erase_eq_none (ProofEntryT1 := ProofEntryT1) (ProofEntryT2 := ProofEntryT2)
     have := ProofTrace.Has.erase_commutes (ProofEntryT := ProofEntryT2)
     simp [TraceEntryHas.proj]
     grind
@@ -213,7 +213,7 @@ where
   proofProj_eq_some_iff_eq_proofInj x y := by
     cases x
     grind
-  proofProj_eq_none_iff x := by
+  proofProj_eq_none_iff_proj_erase_eq_none x := by
     simp [ExecTrace.HasStep.proj, ProofTrace.Part.erase]
   erase_commutes _ := rfl
 
@@ -234,7 +234,7 @@ theorem ProofTrace.Entry.erase_eq_inj_iff
     )
 := by
   cases h: (TraceEntryHas.proj entry: Option ProofEntryT)
-  · have := ProofTrace.Has.proj_eq_none_iff (ProofEntryT := ProofEntryT) entry
+  · have := ProofTrace.Has.proj_eq_none_iff_proj_erase_eq_none (ProofEntryT := ProofEntryT) entry
     rewrite [← TraceEntryHas.proj_eq_some_iff_eq_inj]
     simp_all only [reduceCtorEq, false_iff, not_exists]
     intro x
@@ -259,7 +259,7 @@ theorem Trace.at?_erase_eq_none
   constructor
   all_goals
     intro _ h_i
-    have := ProofTrace.Has.proj_eq_none_iff (ProofEntryT := ProofEntryT) (tr.at i h_i)
+    have := ProofTrace.Has.proj_eq_none_iff_proj_erase_eq_none (ProofEntryT := ProofEntryT) (tr.at i h_i)
     have := Trace.at_erase tr i (by grind)
     grind
 

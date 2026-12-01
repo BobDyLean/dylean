@@ -108,7 +108,7 @@ def parseStepArgs (args: TSyntax ``DY.Step.stepArgs): TacticM StepArgs
           Tactic.elabTerm xGhost none
         )
     pure {
-      xGhostTerm := ← DY.Meta.mkTuple xGhostTerms
+      xGhostTerm := ← Meta.mkTuple xGhostTerms
       xGhostTermProvided := xGhosts.isSome
       preTactic := disch
     }
@@ -188,7 +188,7 @@ def introAndMassagePostX
     if ← isDefEq (← postXFv.getType) (.const ``True []) then
       goal.clear postXFv
     else
-      splitAndAt goal postXFv (DY.Meta.prepend "h_" (← xFv.getUserName))
+      splitAndAt goal postXFv (Meta.prepend "h_" (← xFv.getUserName))
   pure goal
 
 -- Cannot mark it `reducible`
