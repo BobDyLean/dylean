@@ -14,14 +14,14 @@ def NonExtensibleMessageFormat.isomorphic
   (f: a → b) (g: b → a)
   : NonExtensibleMessageFormat Bytes b
 :=
-  subsetIsomorphic mf (fun x => some (f x)) g
+  partiallyIsomorphic mf (fun x => some (f x)) g
 
 public
-class LeftInverse (g: b → a) (f: a → b) where
+class IsLeftInverse (g: b → a) (f: a → b) where
   left_inv (g f): Function.LeftInverse g f
 
 public
-class RightInverse (g: b → a) (f: a → b) where
+class IsRightInverse (g: b → a) (f: a → b) where
   right_inv (g f): Function.RightInverse g f
 
 namespace NonExtensibleMessageFormat.isomorphic
@@ -31,14 +31,14 @@ instance
   {a b: Type}
   (mf: NonExtensibleMessageFormat Bytes a)
   (f: a → b) (g: b → a)
-  [mf.IsNonAmbiguous]
-  [RightInverse g f]
-  : (isomorphic mf f g).IsNonAmbiguous
+  [mf.IsUnambiguous]
+  [IsRightInverse g f]
+  : (isomorphic mf f g).IsUnambiguous
 := by
   dsimp only [isomorphic]
-  have: SubsetRightInverse g (fun x => some (f x)) := by
-    apply SubsetRightInverse.mk
-    have := RightInverse.right_inv g f
+  have: IsPartialRightInverse g (fun x => some (f x)) := by
+    apply IsPartialRightInverse.mk
+    have := IsRightInverse.right_inv g f
     grind
   infer_instance
 
@@ -48,13 +48,13 @@ instance
   (mf: NonExtensibleMessageFormat Bytes a)
   (f: a → b) (g: b → a)
   [mf.HasUniqueRepresentation]
-  [LeftInverse g f]
+  [IsLeftInverse g f]
   : (isomorphic mf f g).HasUniqueRepresentation
 := by
   dsimp only [isomorphic]
-  have: SubsetLeftInverse g (fun x => some (f x)) := by
-    apply SubsetLeftInverse.mk
-    have := LeftInverse.left_inv g f
+  have: IsPartialLeftInverse g (fun x => some (f x)) := by
+    apply IsPartialLeftInverse.mk
+    have := IsLeftInverse.left_inv g f
     grind
   infer_instance
 
@@ -63,8 +63,8 @@ instance
   {a b: Type}
   (mf: NonExtensibleMessageFormat Bytes a)
   (f: a → b) (g: b → a)
-  [mf.ParseConsumes]
-  : (isomorphic mf f g).ParseConsumes
+  [mf.IsConsuming]
+  : (isomorphic mf f g).IsConsuming
 := by
   dsimp only [isomorphic]
   infer_instance
@@ -77,7 +77,7 @@ theorem wf_eq
   (f: a → b) (g: b → a)
   (pred: Bytes → Prop) [BytesCompatiblePred pred]
   (x: b)
-  : (isomorphic mf f g).wf pred x = mf.wf pred (g x)
+  : (isomorphic mf f g).Wf pred x = mf.Wf pred (g x)
 := by
   simp [isomorphic]
 
@@ -103,11 +103,11 @@ instance
   (f: a → b) (g: b → a)
   (h_left: Function.LeftInverse g f)
   (h_right: Function.RightInverse g f)
-  [mf.IsNonAmbiguous]
-  : (triviallyIsomorphic mf f g h_left h_right).IsNonAmbiguous
+  [mf.IsUnambiguous]
+  : (triviallyIsomorphic mf f g h_left h_right).IsUnambiguous
 := by
   dsimp only [triviallyIsomorphic]
-  have: RightInverse g f := { right_inv := h_right }
+  have: IsRightInverse g f := { right_inv := h_right }
   infer_instance
 
 public
@@ -121,7 +121,7 @@ instance
   : (triviallyIsomorphic mf f g h_left h_right).HasUniqueRepresentation
 := by
   dsimp only [triviallyIsomorphic]
-  have: LeftInverse g f := { left_inv := h_left }
+  have: IsLeftInverse g f := { left_inv := h_left }
   infer_instance
 
 public
@@ -131,8 +131,8 @@ instance
   (f: a → b) (g: b → a)
   (h_left: Function.LeftInverse g f)
   (h_right: Function.RightInverse g f)
-  [mf.ParseConsumes]
-  : (triviallyIsomorphic mf f g h_left h_right).ParseConsumes
+  [mf.IsConsuming]
+  : (triviallyIsomorphic mf f g h_left h_right).IsConsuming
 := by
   dsimp only [triviallyIsomorphic]
   infer_instance
@@ -147,7 +147,7 @@ theorem wf_eq
   (h_right: Function.RightInverse g f)
   (pred: Bytes → Prop) [BytesCompatiblePred pred]
   (x: b)
-  : (triviallyIsomorphic mf f g h_left h_right).wf pred x = mf.wf pred (g x)
+  : (triviallyIsomorphic mf f g h_left h_right).Wf pred x = mf.Wf pred (g x)
 := by
   simp [triviallyIsomorphic]
 
@@ -160,7 +160,7 @@ def ExtensibleMessageFormat.isomorphic
   (f: a → b) (g: b → a)
   : ExtensibleMessageFormat Bytes b
 :=
-  subsetIsomorphic mf (fun x => some (f x)) g
+  partiallyIsomorphic mf (fun x => some (f x)) g
 
 namespace ExtensibleMessageFormat.isomorphic
 
@@ -169,14 +169,14 @@ instance
   {a b: Type}
   (mf: ExtensibleMessageFormat Bytes a)
   (f: a → b) (g: b → a)
-  [mf.IsNonAmbiguous]
-  [RightInverse g f]
-  : (isomorphic mf f g).IsNonAmbiguous
+  [mf.IsUnambiguous]
+  [IsRightInverse g f]
+  : (isomorphic mf f g).IsUnambiguous
 := by
   dsimp only [isomorphic]
-  have: SubsetRightInverse g (fun x => some (f x)) := by
-    apply SubsetRightInverse.mk
-    have := RightInverse.right_inv g f
+  have: IsPartialRightInverse g (fun x => some (f x)) := by
+    apply IsPartialRightInverse.mk
+    have := IsRightInverse.right_inv g f
     grind
   infer_instance
 
@@ -186,13 +186,13 @@ instance
   (mf: ExtensibleMessageFormat Bytes a)
   (f: a → b) (g: b → a)
   [mf.HasUniqueRepresentation]
-  [LeftInverse g f]
+  [IsLeftInverse g f]
   : (isomorphic mf f g).HasUniqueRepresentation
 := by
   dsimp only [isomorphic]
-  have: SubsetLeftInverse g (fun x => some (f x)) := by
-    apply SubsetLeftInverse.mk
-    have := LeftInverse.left_inv g f
+  have: IsPartialLeftInverse g (fun x => some (f x)) := by
+    apply IsPartialLeftInverse.mk
+    have := IsLeftInverse.left_inv g f
     grind
   infer_instance
 
@@ -204,7 +204,7 @@ theorem wf_eq
   (f: a → b) (g: b → a)
   (pred: Bytes → Prop) [BytesCompatiblePred pred]
   (x: b)
-  : (isomorphic mf f g).wf pred x = mf.wf pred (g x)
+  : (isomorphic mf f g).Wf pred x = mf.Wf pred (g x)
 := by
   simp [isomorphic]
 
@@ -230,11 +230,11 @@ instance
   (f: a → b) (g: b → a)
   (h_left: Function.LeftInverse g f)
   (h_right: Function.RightInverse g f)
-  [mf.IsNonAmbiguous]
-  : (triviallyIsomorphic mf f g h_left h_right).IsNonAmbiguous
+  [mf.IsUnambiguous]
+  : (triviallyIsomorphic mf f g h_left h_right).IsUnambiguous
 := by
   dsimp only [triviallyIsomorphic]
-  have: RightInverse g f := { right_inv := h_right }
+  have: IsRightInverse g f := { right_inv := h_right }
   infer_instance
 
 public
@@ -248,7 +248,7 @@ instance
   : (triviallyIsomorphic mf f g h_left h_right).HasUniqueRepresentation
 := by
   dsimp only [triviallyIsomorphic]
-  have: LeftInverse g f := { left_inv := h_left }
+  have: IsLeftInverse g f := { left_inv := h_left }
   infer_instance
 
 @[simp]
@@ -261,7 +261,7 @@ theorem wf_eq
   (h_right: Function.RightInverse g f)
   (pred: Bytes → Prop) [BytesCompatiblePred pred]
   (x: b)
-  : (triviallyIsomorphic mf f g h_left h_right).wf pred x = mf.wf pred (g x)
+  : (triviallyIsomorphic mf f g h_left h_right).Wf pred x = mf.Wf pred (g x)
 := by
   simp [triviallyIsomorphic]
 
@@ -293,7 +293,7 @@ def NonExtensibleMessageFormat.subtype
   (p: a → Prop) [DecidablePred p]
   : NonExtensibleMessageFormat Bytes (Subtype p)
 :=
-  subsetIsomorphic mf subtype.f subtype.g
+  partiallyIsomorphic mf subtype.f subtype.g
 
 namespace NonExtensibleMessageFormat.subtype
 
@@ -302,12 +302,12 @@ instance
   {a: Type}
   (mf: NonExtensibleMessageFormat Bytes a)
   (p: a → Prop) [DecidablePred p]
-  [mf.IsNonAmbiguous]
-  : (mf.subtype p).IsNonAmbiguous
+  [mf.IsUnambiguous]
+  : (mf.subtype p).IsUnambiguous
 := by
   dsimp only [subtype]
-  have: SubsetRightInverse g (f (p := p)) := by
-    apply SubsetRightInverse.mk
+  have: IsPartialRightInverse g (f (p := p)) := by
+    apply IsPartialRightInverse.mk
     grind [f, g]
   infer_instance
 
@@ -320,8 +320,8 @@ instance
   : (mf.subtype p).HasUniqueRepresentation
 := by
   dsimp only [subtype]
-  have: SubsetLeftInverse g (f (p := p)) := by
-    apply SubsetLeftInverse.mk
+  have: IsPartialLeftInverse g (f (p := p)) := by
+    apply IsPartialLeftInverse.mk
     simp [f, g]
     grind
   infer_instance
@@ -331,8 +331,8 @@ instance
   {a: Type}
   (mf: NonExtensibleMessageFormat Bytes a)
   (p: a → Prop) [DecidablePred p]
-  [mf.ParseConsumes]
-  : (mf.subtype p).ParseConsumes
+  [mf.IsConsuming]
+  : (mf.subtype p).IsConsuming
 := by
   dsimp only [subtype]
   infer_instance
@@ -345,7 +345,7 @@ theorem wf_eq
   (p: a → Prop) [DecidablePred p]
   (pred: Bytes → Prop) [BytesCompatiblePred pred]
   (x: Subtype p)
-  : (subtype mf p).wf pred x = mf.wf pred x.val
+  : (subtype mf p).Wf pred x = mf.Wf pred x.val
 := by
   simp [subtype, subtype.g]
 
@@ -377,7 +377,7 @@ def ExtensibleMessageFormat.subtype
   (p: a → Prop) [DecidablePred p]
   : ExtensibleMessageFormat Bytes (Subtype p)
 :=
-  subsetIsomorphic mf subtype.f subtype.g
+  partiallyIsomorphic mf subtype.f subtype.g
 
 namespace ExtensibleMessageFormat.subtype
 
@@ -386,12 +386,12 @@ instance
   {a: Type}
   (mf: ExtensibleMessageFormat Bytes a)
   (p: a → Prop) [DecidablePred p]
-  [mf.IsNonAmbiguous]
-  : (mf.subtype p).IsNonAmbiguous
+  [mf.IsUnambiguous]
+  : (mf.subtype p).IsUnambiguous
 := by
   dsimp only [subtype]
-  have: SubsetRightInverse g (f (p := p)) := by
-    apply SubsetRightInverse.mk
+  have: IsPartialRightInverse g (f (p := p)) := by
+    apply IsPartialRightInverse.mk
     grind [f, g]
   infer_instance
 
@@ -404,8 +404,8 @@ instance
   : (mf.subtype p).HasUniqueRepresentation
 := by
   dsimp only [subtype]
-  have: SubsetLeftInverse g (f (p := p)) := by
-    apply SubsetLeftInverse.mk
+  have: IsPartialLeftInverse g (f (p := p)) := by
+    apply IsPartialLeftInverse.mk
     simp [f, g]
     grind
   infer_instance
@@ -418,7 +418,7 @@ theorem wf_eq
   (p: a → Prop) [DecidablePred p]
   (pred: Bytes → Prop) [BytesCompatiblePred pred]
   (x: Subtype p)
-  : (subtype mf p).wf pred x = mf.wf pred x.val
+  : (subtype mf p).Wf pred x = mf.Wf pred x.val
 := by
   simp [subtype, subtype.g]
 
@@ -443,10 +443,10 @@ def NonExtensibleMessageFormat.prod
 
 namespace NonExtensibleMessageFormat.prod
 
-local instance: RightInverse (@g a b) f where
+local instance: IsRightInverse (@g a b) f where
   right_inv := by simp [Function.RightInverse, Function.LeftInverse, f, g]
 
-local instance: LeftInverse (@g a b) f where
+local instance: IsLeftInverse (@g a b) f where
   left_inv := by simp [Function.LeftInverse, f, g]
 
 public
@@ -454,9 +454,9 @@ instance
   {a b: Type}
   (mfa: NonExtensibleMessageFormat Bytes a)
   (mfb: NonExtensibleMessageFormat Bytes b)
-  [mfa.IsNonAmbiguous]
-  [mfb.IsNonAmbiguous]
-  : (prod mfa mfb).IsNonAmbiguous
+  [mfa.IsUnambiguous]
+  [mfb.IsUnambiguous]
+  : (prod mfa mfb).IsUnambiguous
 := by
   dsimp only [prod]
   infer_instance
@@ -478,8 +478,8 @@ instance
   {a b: Type}
   (mfa: NonExtensibleMessageFormat Bytes a)
   (mfb: NonExtensibleMessageFormat Bytes b)
-  [mfa.ParseConsumes]
-  : (prod mfa mfb).ParseConsumes
+  [mfa.IsConsuming]
+  : (prod mfa mfb).IsConsuming
 := by
   dsimp only [prod]
   infer_instance
@@ -489,8 +489,8 @@ instance
   {a b: Type}
   (mfa: NonExtensibleMessageFormat Bytes a)
   (mfb: NonExtensibleMessageFormat Bytes b)
-  [mfb.ParseConsumes]
-  : (prod mfa mfb).ParseConsumes
+  [mfb.IsConsuming]
+  : (prod mfa mfb).IsConsuming
 := by
   dsimp only [prod]
   infer_instance
@@ -503,7 +503,7 @@ theorem wf_eq
   (mfb: NonExtensibleMessageFormat Bytes b)
   (pred: Bytes → Prop) [BytesCompatiblePred pred]
   (x: a × b)
-  : (prod mfa mfb).wf pred x = ((mfa.wf pred x.fst) ∧ (mfb.wf pred x.snd))
+  : (prod mfa mfb).Wf pred x = ((mfa.Wf pred x.fst) ∧ (mfb.Wf pred x.snd))
 := by
   simp [prod, g]
 
@@ -528,10 +528,10 @@ def ExtensibleMessageFormat.prod
 
 namespace ExtensibleMessageFormat.prod
 
-local instance: RightInverse (@g a b) f where
+local instance: IsRightInverse (@g a b) f where
   right_inv := by simp [Function.RightInverse, Function.LeftInverse, f, g]
 
-local instance: LeftInverse (@g a b) f where
+local instance: IsLeftInverse (@g a b) f where
   left_inv := by simp [Function.LeftInverse, f, g]
 
 public
@@ -539,9 +539,9 @@ instance
   {a b: Type}
   (mfa: NonExtensibleMessageFormat Bytes a)
   (mfb: ExtensibleMessageFormat Bytes b)
-  [mfa.IsNonAmbiguous]
-  [mfb.IsNonAmbiguous]
-  : (prod mfa mfb).IsNonAmbiguous
+  [mfa.IsUnambiguous]
+  [mfb.IsUnambiguous]
+  : (prod mfa mfb).IsUnambiguous
 := by
   dsimp only [prod]
   infer_instance
@@ -566,29 +566,29 @@ theorem wf_eq
   (mfb: ExtensibleMessageFormat Bytes b)
   (pred: Bytes → Prop) [BytesCompatiblePred pred]
   (x: a × b)
-  : (prod mfa mfb).wf pred x = ((mfa.wf pred x.fst) ∧ (mfb.wf pred x.snd))
+  : (prod mfa mfb).Wf pred x = ((mfa.Wf pred x.fst) ∧ (mfb.Wf pred x.snd))
 := by
   simp [prod, g]
 
 end ExtensibleMessageFormat.prod
 
-local instance: SubsetRightInverse BytesLike.fromByteArray (BytesLike.toByteArray (Bytes := Bytes)) where
-  right_inv := by grind [BytesLike.to_from_ByteArray]
+local instance: IsPartialRightInverse BytesLike.fromByteArray (BytesLike.toByteArray (Bytes := Bytes)) where
+  right_inv := by grind [BytesLike.toByteArray_fromByteArray]
 
-local instance: SubsetLeftInverse BytesLike.fromByteArray (BytesLike.toByteArray (Bytes := Bytes)) where
-  left_inv := by grind [BytesLike.from_to_ByteArray]
+local instance: IsPartialLeftInverse BytesLike.fromByteArray (BytesLike.toByteArray (Bytes := Bytes)) where
+  left_inv := by grind [BytesLike.fromByteArray_toByteArray]
 
 public
 def ExtensibleMessageFormat.byteArray: ExtensibleMessageFormat Bytes ByteArray :=
-  subsetIsomorphic ExtensibleMessageFormat.bytes BytesLike.toByteArray BytesLike.fromByteArray
-deriving IsNonAmbiguous, HasUniqueRepresentation
+  partiallyIsomorphic ExtensibleMessageFormat.bytes BytesLike.toByteArray BytesLike.fromByteArray
+deriving IsUnambiguous, HasUniqueRepresentation
 
 @[simp]
 public
 theorem ExtensibleMessageFormat.byteArray.wf_eq
   (pred: Bytes → Prop) [BytesCompatiblePred pred]
   (x: ByteArray)
-  : byteArray.wf pred x
+  : byteArray.Wf pred x
 := by
   simp [byteArray, BytesCompatiblePred.pred_fromByteArray]
 
@@ -598,23 +598,23 @@ def ExtensibleMessageFormat.string.f (x: Subtype ByteArray.IsValidUTF8): String 
 def ExtensibleMessageFormat.string.g (x: String): Subtype ByteArray.IsValidUTF8 :=
   ⟨ x.toByteArray, x.isValidUTF8 ⟩
 
-local instance: RightInverse ExtensibleMessageFormat.string.g ExtensibleMessageFormat.string.f where
+local instance: IsRightInverse ExtensibleMessageFormat.string.g ExtensibleMessageFormat.string.f where
   right_inv := by simp [Function.RightInverse, Function.LeftInverse, ExtensibleMessageFormat.string.f, ExtensibleMessageFormat.string.g]
 
-local instance: LeftInverse ExtensibleMessageFormat.string.g ExtensibleMessageFormat.string.f where
+local instance: IsLeftInverse ExtensibleMessageFormat.string.g ExtensibleMessageFormat.string.f where
   left_inv := by simp [Function.LeftInverse, ExtensibleMessageFormat.string.f, ExtensibleMessageFormat.string.g]
 
 public
 def ExtensibleMessageFormat.string: ExtensibleMessageFormat Bytes String :=
   isomorphic (subtype byteArray ByteArray.IsValidUTF8) string.f string.g
-deriving IsNonAmbiguous, HasUniqueRepresentation
+deriving IsUnambiguous, HasUniqueRepresentation
 
 @[simp]
 public
 theorem ExtensibleMessageFormat.string.wf_eq
   (pred: Bytes → Prop) [BytesCompatiblePred pred]
   (x: String)
-  : string.wf pred x
+  : string.Wf pred x
 := by
   simp [string]
 
@@ -624,15 +624,15 @@ def NonExtensibleMessageFormat.fixedLengthBytes
   : NonExtensibleMessageFormat Bytes ({ b: Bytes // BytesLike.length b = len})
 :=
   (ExtensibleMessageFormat.subtype ExtensibleMessageFormat.bytes (fun b => BytesLike.length b = len)).toNonExtensible len (by
-    simp only [ExtensibleMessageFormat.subtype, ExtensibleMessageFormat.subsetIsomorphic, ExtensibleMessageFormat.bytes, ExtensibleMessageFormat.subtype.g]
+    simp only [ExtensibleMessageFormat.subtype, ExtensibleMessageFormat.partiallyIsomorphic, ExtensibleMessageFormat.bytes, ExtensibleMessageFormat.subtype.g]
     grind
   )
-deriving IsNonAmbiguous, HasUniqueRepresentation
+deriving IsUnambiguous, HasUniqueRepresentation
 
 namespace NonExtensibleMessageFormat.fixedLengthBytes
 
 public
-instance (len: Nat) [NeZero len] : ParseConsumes (fixedLengthBytes len: NonExtensibleMessageFormat Bytes _) := by
+instance (len: Nat) [NeZero len] : IsConsuming (fixedLengthBytes len: NonExtensibleMessageFormat Bytes _) := by
   dsimp only [fixedLengthBytes]
   infer_instance
 
@@ -642,7 +642,7 @@ theorem wf_eq
   (len: Nat)
   (pred: Bytes → Prop) [BytesCompatiblePred pred]
   (x: { b: Bytes // BytesLike.length b = len})
-  : (fixedLengthBytes len).wf pred x = pred x.val
+  : (fixedLengthBytes len).Wf pred x = pred x.val
 := by
   simp [fixedLengthBytes]
 
@@ -656,37 +656,37 @@ def NonExtensibleMessageFormat.fixedLengthByteArray.f
   match _: BytesLike.toByteArray b.val with
   | none => none
   | some res =>
-    some ⟨ res, by grind [BytesLike.fromByteArray_length, BytesLike.from_to_ByteArray] ⟩
+    some ⟨ res, by grind [BytesLike.length_fromByteArray, BytesLike.fromByteArray_toByteArray] ⟩
 
 def NonExtensibleMessageFormat.fixedLengthByteArray.g
   (len: Nat)
   (b: { b: ByteArray // b.size = len}):
   { b: Bytes // BytesLike.length b = len }
 :=
-  ⟨ BytesLike.fromByteArray b.val, by grind [BytesLike.fromByteArray_length] ⟩
+  ⟨ BytesLike.fromByteArray b.val, by grind [BytesLike.length_fromByteArray] ⟩
 
-local instance (len: Nat): SubsetLeftInverse (NonExtensibleMessageFormat.fixedLengthByteArray.g (Bytes := Bytes) len) (NonExtensibleMessageFormat.fixedLengthByteArray.f len) where
+local instance (len: Nat): IsPartialLeftInverse (NonExtensibleMessageFormat.fixedLengthByteArray.g (Bytes := Bytes) len) (NonExtensibleMessageFormat.fixedLengthByteArray.f len) where
   left_inv := by
     simp [NonExtensibleMessageFormat.fixedLengthByteArray.f, NonExtensibleMessageFormat.fixedLengthByteArray.g]
-    grind [BytesLike.from_to_ByteArray]
+    grind [BytesLike.fromByteArray_toByteArray]
 
-local instance (len: Nat): SubsetRightInverse (NonExtensibleMessageFormat.fixedLengthByteArray.g (Bytes := Bytes) len) (NonExtensibleMessageFormat.fixedLengthByteArray.f len) where
+local instance (len: Nat): IsPartialRightInverse (NonExtensibleMessageFormat.fixedLengthByteArray.g (Bytes := Bytes) len) (NonExtensibleMessageFormat.fixedLengthByteArray.f len) where
   right_inv := by
     simp [NonExtensibleMessageFormat.fixedLengthByteArray.f, NonExtensibleMessageFormat.fixedLengthByteArray.g]
-    grind [BytesLike.to_from_ByteArray]
+    grind [BytesLike.toByteArray_fromByteArray]
 
 public
 def NonExtensibleMessageFormat.fixedLengthByteArray
   (len: Nat)
   : NonExtensibleMessageFormat Bytes ({ b: ByteArray // b.size = len})
 :=
-  subsetIsomorphic (NonExtensibleMessageFormat.fixedLengthBytes len) (fixedLengthByteArray.f len) (fixedLengthByteArray.g len)
-deriving IsNonAmbiguous, HasUniqueRepresentation
+  partiallyIsomorphic (NonExtensibleMessageFormat.fixedLengthBytes len) (fixedLengthByteArray.f len) (fixedLengthByteArray.g len)
+deriving IsUnambiguous, HasUniqueRepresentation
 
 namespace NonExtensibleMessageFormat.fixedLengthByteArray
 
 public
-instance (len: Nat) [NeZero len] : ParseConsumes (fixedLengthByteArray len: NonExtensibleMessageFormat Bytes _) := by
+instance (len: Nat) [NeZero len] : IsConsuming (fixedLengthByteArray len: NonExtensibleMessageFormat Bytes _) := by
   dsimp only [fixedLengthByteArray]
   infer_instance
 
@@ -696,7 +696,7 @@ theorem wf_eq
   (len: Nat)
   (pred: Bytes → Prop) [BytesCompatiblePred pred]
   (x: { b: ByteArray // b.size = len})
-  : (fixedLengthByteArray len).wf pred x
+  : (fixedLengthByteArray len).Wf pred x
 := by
   simp [fixedLengthByteArray, fixedLengthByteArray.g, BytesCompatiblePred.pred_fromByteArray]
 
@@ -738,7 +738,7 @@ theorem littleEndianToNat_natToLittleEndian
 theorem length_natToLittleEndian (len: Nat) (n: Nat) : (natToLittleEndian len n).length = len := by
   fun_induction natToLittleEndian len n <;> grind
 
-theorem littleEndianToNat_le
+theorem littleEndianToNat_lt
   (l: List UInt8)
   : littleEndianToNat l < 256^l.length
 := by
@@ -761,16 +761,16 @@ def NonExtensibleMessageFormat.bitVec.g
 :=
   ⟨ ByteArray.mk (natToLittleEndian w n.toNat).toArray,  by simp [ByteArray.size, length_natToLittleEndian] ⟩
 
-local instance (w: Nat): LeftInverse (NonExtensibleMessageFormat.bitVec.g (w := w)) (NonExtensibleMessageFormat.bitVec.f) where
+local instance (w: Nat): IsLeftInverse (NonExtensibleMessageFormat.bitVec.g (w := w)) (NonExtensibleMessageFormat.bitVec.f) where
   left_inv := by
     simp only [Function.LeftInverse, NonExtensibleMessageFormat.bitVec.f, NonExtensibleMessageFormat.bitVec.g]
     intro ⟨ ⟨ ⟨ x ⟩ ⟩, h_x ⟩
     have: 2^(8*w) = 256^w := by simp [Nat.pow_mul]
-    have := littleEndianToNat_le x
+    have := littleEndianToNat_lt x
     have: x.length = w := by simp_all [ByteArray.size]
     grind [natToLittleEndian_littleEndianToNat]
 
-local instance (w: Nat): RightInverse (NonExtensibleMessageFormat.bitVec.g (w := w)) (NonExtensibleMessageFormat.bitVec.f) where
+local instance (w: Nat): IsRightInverse (NonExtensibleMessageFormat.bitVec.g (w := w)) (NonExtensibleMessageFormat.bitVec.f) where
   right_inv := by
     simp only [Function.LeftInverse, Function.RightInverse, NonExtensibleMessageFormat.bitVec.f, NonExtensibleMessageFormat.bitVec.g]
     intro x
@@ -780,12 +780,12 @@ local instance (w: Nat): RightInverse (NonExtensibleMessageFormat.bitVec.g (w :=
 public
 def NonExtensibleMessageFormat.bitVec (w: Nat): NonExtensibleMessageFormat Bytes (BitVec (8*w)) :=
   isomorphic (fixedLengthByteArray w) NonExtensibleMessageFormat.bitVec.f NonExtensibleMessageFormat.bitVec.g
-deriving IsNonAmbiguous, HasUniqueRepresentation
+deriving IsUnambiguous, HasUniqueRepresentation
 
 namespace NonExtensibleMessageFormat.bitVec
 
 public
-instance (w: Nat) [NeZero w]: ParseConsumes (bitVec w: NonExtensibleMessageFormat Bytes _) := by
+instance (w: Nat) [NeZero w]: IsConsuming (bitVec w: NonExtensibleMessageFormat Bytes _) := by
   dsimp only [bitVec]
   infer_instance
 
@@ -795,92 +795,92 @@ theorem wf_eq
   (w: Nat)
   (pred: Bytes → Prop) [BytesCompatiblePred pred]
   (x: BitVec (8*w))
-  : (bitVec w).wf pred x
+  : (bitVec w).Wf pred x
 := by
   simp [bitVec]
 
 end NonExtensibleMessageFormat.bitVec
 
-local instance: @LeftInverse UInt8 (BitVec (8*1)) UInt8.toBitVec UInt8.ofBitVec where
+local instance: @IsLeftInverse UInt8 (BitVec (8*1)) UInt8.toBitVec UInt8.ofBitVec where
   left_inv := by simp [Function.LeftInverse]
 
-local instance: @RightInverse UInt8 (BitVec (8*1)) UInt8.toBitVec UInt8.ofBitVec where
+local instance: @IsRightInverse UInt8 (BitVec (8*1)) UInt8.toBitVec UInt8.ofBitVec where
   right_inv := by simp [Function.RightInverse, Function.LeftInverse]
 
 public
 def NonExtensibleMessageFormat.uint8: NonExtensibleMessageFormat Bytes UInt8 :=
   isomorphic (bitVec 1) UInt8.ofBitVec UInt8.toBitVec
-deriving IsNonAmbiguous, HasUniqueRepresentation, ParseConsumes
+deriving IsUnambiguous, HasUniqueRepresentation, IsConsuming
 
 @[simp]
 public
 theorem NonExtensibleMessageFormat.uint8.wf_eq
   (pred: Bytes → Prop) [BytesCompatiblePred pred]
   (x: UInt8)
-  : uint8.wf pred x
+  : uint8.Wf pred x
 := by
   simp only [uint8]
   apply NonExtensibleMessageFormat.bitVec.wf_eq
 
-local instance: @LeftInverse UInt16 (BitVec (8*2)) UInt16.toBitVec UInt16.ofBitVec where
+local instance: @IsLeftInverse UInt16 (BitVec (8*2)) UInt16.toBitVec UInt16.ofBitVec where
   left_inv := by simp [Function.LeftInverse]
 
-local instance: @RightInverse UInt16 (BitVec (8*2)) UInt16.toBitVec UInt16.ofBitVec where
+local instance: @IsRightInverse UInt16 (BitVec (8*2)) UInt16.toBitVec UInt16.ofBitVec where
   right_inv := by simp [Function.RightInverse, Function.LeftInverse]
 
 public
 def NonExtensibleMessageFormat.uint16: NonExtensibleMessageFormat Bytes UInt16 :=
   isomorphic (bitVec 2) UInt16.ofBitVec UInt16.toBitVec
-deriving IsNonAmbiguous, HasUniqueRepresentation, ParseConsumes
+deriving IsUnambiguous, HasUniqueRepresentation, IsConsuming
 
 @[simp]
 public
 theorem NonExtensibleMessageFormat.uint16.wf_eq
   (pred: Bytes → Prop) [BytesCompatiblePred pred]
   (x: UInt16)
-  : uint16.wf pred x
+  : uint16.Wf pred x
 := by
   simp only [uint16]
   apply NonExtensibleMessageFormat.bitVec.wf_eq
 
-local instance: @LeftInverse UInt32 (BitVec (8*4)) UInt32.toBitVec UInt32.ofBitVec where
+local instance: @IsLeftInverse UInt32 (BitVec (8*4)) UInt32.toBitVec UInt32.ofBitVec where
   left_inv := by simp [Function.LeftInverse]
 
-local instance: @RightInverse UInt32 (BitVec (8*4)) UInt32.toBitVec UInt32.ofBitVec where
+local instance: @IsRightInverse UInt32 (BitVec (8*4)) UInt32.toBitVec UInt32.ofBitVec where
   right_inv := by simp [Function.RightInverse, Function.LeftInverse]
 
 public
 def NonExtensibleMessageFormat.uint32: NonExtensibleMessageFormat Bytes UInt32 :=
   isomorphic (bitVec 4) UInt32.ofBitVec UInt32.toBitVec
-deriving IsNonAmbiguous, HasUniqueRepresentation, ParseConsumes
+deriving IsUnambiguous, HasUniqueRepresentation, IsConsuming
 
 @[simp]
 public
 theorem NonExtensibleMessageFormat.uint32.wf_eq
   (pred: Bytes → Prop) [BytesCompatiblePred pred]
   (x: UInt32)
-  : uint32.wf pred x
+  : uint32.Wf pred x
 := by
   simp only [uint32]
   apply NonExtensibleMessageFormat.bitVec.wf_eq
 
-local instance: @LeftInverse UInt64 (BitVec (8*8)) UInt64.toBitVec UInt64.ofBitVec where
+local instance: @IsLeftInverse UInt64 (BitVec (8*8)) UInt64.toBitVec UInt64.ofBitVec where
   left_inv := by simp [Function.LeftInverse]
 
-local instance: @RightInverse UInt64 (BitVec (8*8)) UInt64.toBitVec UInt64.ofBitVec where
+local instance: @IsRightInverse UInt64 (BitVec (8*8)) UInt64.toBitVec UInt64.ofBitVec where
   right_inv := by simp [Function.RightInverse, Function.LeftInverse]
 
 public
 def NonExtensibleMessageFormat.uint64: NonExtensibleMessageFormat Bytes UInt64 :=
   isomorphic (bitVec 8) UInt64.ofBitVec UInt64.toBitVec
-deriving IsNonAmbiguous, HasUniqueRepresentation, ParseConsumes
+deriving IsUnambiguous, HasUniqueRepresentation, IsConsuming
 
 @[simp]
 public
 theorem NonExtensibleMessageFormat.uint64.wf_eq
   (pred: Bytes → Prop) [BytesCompatiblePred pred]
   (x: UInt64)
-  : uint64.wf pred x
+  : uint64.Wf pred x
 := by
   simp only [uint64]
   apply NonExtensibleMessageFormat.bitVec.wf_eq
@@ -891,16 +891,16 @@ def NonExtensibleMessageFormat.fin8.f (n: Nat) (_: n ≤ 256) (x: { x: UInt8 // 
 def NonExtensibleMessageFormat.fin8.g (n: Nat) (_: n ≤ 256) (x: Fin n): { x: UInt8 // x.toNat < n } :=
   ⟨ UInt8.ofNatLT x.val (by grind), by simp ⟩
 
-local instance (n: Nat) (h: n ≤ 256): LeftInverse (NonExtensibleMessageFormat.fin8.g n h) (NonExtensibleMessageFormat.fin8.f n h) where
+local instance (n: Nat) (h: n ≤ 256): IsLeftInverse (NonExtensibleMessageFormat.fin8.g n h) (NonExtensibleMessageFormat.fin8.f n h) where
   left_inv := by simp [Function.LeftInverse, NonExtensibleMessageFormat.fin8.f, NonExtensibleMessageFormat.fin8.g]
 
-local instance (n: Nat) (h: n ≤ 256): RightInverse (NonExtensibleMessageFormat.fin8.g n h) (NonExtensibleMessageFormat.fin8.f n h) where
+local instance (n: Nat) (h: n ≤ 256): IsRightInverse (NonExtensibleMessageFormat.fin8.g n h) (NonExtensibleMessageFormat.fin8.f n h) where
   right_inv := by simp [Function.RightInverse, Function.LeftInverse, NonExtensibleMessageFormat.fin8.f, NonExtensibleMessageFormat.fin8.g]
 
 public
 def NonExtensibleMessageFormat.fin8 (n: Nat) (h: n ≤ 256): NonExtensibleMessageFormat Bytes (Fin n) :=
   isomorphic (subtype uint8 (fun x => x.toNat < n)) (fin8.f n h) (fin8.g n h)
-deriving IsNonAmbiguous, HasUniqueRepresentation, ParseConsumes
+deriving IsUnambiguous, HasUniqueRepresentation, IsConsuming
 
 @[simp]
 public
@@ -908,7 +908,7 @@ theorem NonExtensibleMessageFormat.fin8.wf_eq
   (n: Nat) (h: n ≤ 256)
   (pred: Bytes → Prop) [BytesCompatiblePred pred]
   (x: Fin n)
-  : (fin8 n h).wf pred x
+  : (fin8 n h).Wf pred x
 := by
   simp [fin8]
 
@@ -918,23 +918,23 @@ def NonExtensibleMessageFormat.bool.f (x: Fin 2): Bool :=
 def NonExtensibleMessageFormat.bool.g (x: Bool): Fin 2 :=
   if x then 1 else 0
 
-local instance: LeftInverse (NonExtensibleMessageFormat.bool.g) (NonExtensibleMessageFormat.bool.f) where
+local instance: IsLeftInverse (NonExtensibleMessageFormat.bool.g) (NonExtensibleMessageFormat.bool.f) where
   left_inv := by simp [Function.LeftInverse, NonExtensibleMessageFormat.bool.f, NonExtensibleMessageFormat.bool.g]
 
-local instance: RightInverse (NonExtensibleMessageFormat.bool.g) (NonExtensibleMessageFormat.bool.f) where
+local instance: IsRightInverse (NonExtensibleMessageFormat.bool.g) (NonExtensibleMessageFormat.bool.f) where
   right_inv := by simp [Function.RightInverse, Function.LeftInverse, NonExtensibleMessageFormat.bool.f, NonExtensibleMessageFormat.bool.g]
 
 public
 def NonExtensibleMessageFormat.bool: NonExtensibleMessageFormat Bytes Bool :=
   isomorphic (fin8 2 (by decide)) bool.f bool.g
-deriving IsNonAmbiguous, HasUniqueRepresentation, ParseConsumes
+deriving IsUnambiguous, HasUniqueRepresentation, IsConsuming
 
 @[simp]
 public
 theorem NonExtensibleMessageFormat.bool.wf_eq
   (pred: Bytes → Prop) [BytesCompatiblePred pred]
   (x: Bool)
-  : bool.wf pred x
+  : bool.Wf pred x
 := by
   simp [bool]
 
@@ -1029,27 +1029,27 @@ theorem NonExtensibleMessageFormat.unboundedNat.left_inv: Function.LeftInverse N
   · ext
     grind [f]
 
-local instance: LeftInverse (NonExtensibleMessageFormat.unboundedNat.g) (NonExtensibleMessageFormat.unboundedNat.f) where
+local instance: IsLeftInverse (NonExtensibleMessageFormat.unboundedNat.g) (NonExtensibleMessageFormat.unboundedNat.f) where
   left_inv := NonExtensibleMessageFormat.unboundedNat.left_inv
 
 theorem NonExtensibleMessageFormat.unboundedNat.right_inv: Function.RightInverse NonExtensibleMessageFormat.unboundedNat.g NonExtensibleMessageFormat.unboundedNat.f := by
   grind [f, g, foldl_g_aux]
 
-local instance: RightInverse (NonExtensibleMessageFormat.unboundedNat.g) (NonExtensibleMessageFormat.unboundedNat.f) where
+local instance: IsRightInverse (NonExtensibleMessageFormat.unboundedNat.g) (NonExtensibleMessageFormat.unboundedNat.f) where
   right_inv := NonExtensibleMessageFormat.unboundedNat.right_inv
 
 -- unbounded unary coding
 public
 def NonExtensibleMessageFormat.unboundedNat: NonExtensibleMessageFormat Bytes Nat :=
   isomorphic (subtype (listUntil uint32 (UInt32.toNat · < 2^31)) unboundedNat.encodingWf) unboundedNat.f unboundedNat.g
-deriving IsNonAmbiguous, HasUniqueRepresentation, ParseConsumes
+deriving IsUnambiguous, HasUniqueRepresentation, IsConsuming
 
 @[simp]
 public
 theorem NonExtensibleMessageFormat.unboundedNat.wf_eq
   (pred: Bytes → Prop) [BytesCompatiblePred pred]
   (x: Nat)
-  : unboundedNat.wf pred x
+  : unboundedNat.Wf pred x
 := by
   simp [unboundedNat]
 
@@ -1059,25 +1059,25 @@ def NonExtensibleMessageFormat.unboundedBytes.f (x: (len: Nat) × { b: Bytes // 
 def NonExtensibleMessageFormat.unboundedBytes.g (b: Bytes): (len: Nat) × { b: Bytes // BytesLike.length b = len} :=
   ⟨ BytesLike.length b, ⟨ b, rfl ⟩ ⟩
 
-local instance: LeftInverse (NonExtensibleMessageFormat.unboundedBytes.g (Bytes := Bytes)) (NonExtensibleMessageFormat.unboundedBytes.f) where
+local instance: IsLeftInverse (NonExtensibleMessageFormat.unboundedBytes.g (Bytes := Bytes)) (NonExtensibleMessageFormat.unboundedBytes.f) where
   left_inv := by
     simp only [Function.LeftInverse, NonExtensibleMessageFormat.unboundedBytes.f, NonExtensibleMessageFormat.unboundedBytes.g]
     grind
 
-local instance: RightInverse (NonExtensibleMessageFormat.unboundedBytes.g (Bytes := Bytes)) (NonExtensibleMessageFormat.unboundedBytes.f) where
+local instance: IsRightInverse (NonExtensibleMessageFormat.unboundedBytes.g (Bytes := Bytes)) (NonExtensibleMessageFormat.unboundedBytes.f) where
   right_inv := by simp [Function.RightInverse, Function.LeftInverse, NonExtensibleMessageFormat.unboundedBytes.f, NonExtensibleMessageFormat.unboundedBytes.g]
 
 public
 def NonExtensibleMessageFormat.unboundedBytes: NonExtensibleMessageFormat Bytes Bytes :=
   isomorphic (sigma unboundedNat fixedLengthBytes) unboundedBytes.f unboundedBytes.g
-deriving IsNonAmbiguous, HasUniqueRepresentation, ParseConsumes
+deriving IsUnambiguous, HasUniqueRepresentation, IsConsuming
 
 @[simp]
 public
 theorem NonExtensibleMessageFormat.unboundedBytes.wf_eq
   (pred: Bytes → Prop) [BytesCompatiblePred pred]
   (x: Bytes)
-  : unboundedBytes.wf pred x = pred x
+  : unboundedBytes.Wf pred x = pred x
 := by
   simp [unboundedBytes, unboundedBytes.g]
 
@@ -1087,27 +1087,27 @@ def NonExtensibleMessageFormat.unboundedString.f (x: (len: Nat) × {s: String //
 def NonExtensibleMessageFormat.unboundedString.g (s: String): (len: Nat) × {s: String // s.utf8ByteSize = len} :=
   ⟨ s.utf8ByteSize, ⟨ s, rfl ⟩ ⟩
 
-local instance: LeftInverse (NonExtensibleMessageFormat.unboundedString.g) (NonExtensibleMessageFormat.unboundedString.f) where
+local instance: IsLeftInverse (NonExtensibleMessageFormat.unboundedString.g) (NonExtensibleMessageFormat.unboundedString.f) where
   left_inv := by
     simp only [Function.LeftInverse, NonExtensibleMessageFormat.unboundedString.f, NonExtensibleMessageFormat.unboundedString.g]
     grind
 
-local instance: RightInverse (NonExtensibleMessageFormat.unboundedString.g) (NonExtensibleMessageFormat.unboundedString.f) where
+local instance: IsRightInverse (NonExtensibleMessageFormat.unboundedString.g) (NonExtensibleMessageFormat.unboundedString.f) where
   right_inv := by simp [Function.RightInverse, Function.LeftInverse, NonExtensibleMessageFormat.unboundedString.f, NonExtensibleMessageFormat.unboundedString.g]
 
 public
 def NonExtensibleMessageFormat.unboundedString: NonExtensibleMessageFormat Bytes String :=
   isomorphic (sigma unboundedNat (fun len => (ExtensibleMessageFormat.subtype .string (fun s => s.utf8ByteSize = len)).toNonExtensible len (by
-    simp [ExtensibleMessageFormat.subtype, ExtensibleMessageFormat.string, ExtensibleMessageFormat.subsetIsomorphic, ExtensibleMessageFormat.isomorphic, ExtensibleMessageFormat.subtype.g, ExtensibleMessageFormat.string.g, ExtensibleMessageFormat.byteArray, ExtensibleMessageFormat.bytes, BytesLike.fromByteArray_length]
+    simp [ExtensibleMessageFormat.subtype, ExtensibleMessageFormat.string, ExtensibleMessageFormat.partiallyIsomorphic, ExtensibleMessageFormat.isomorphic, ExtensibleMessageFormat.subtype.g, ExtensibleMessageFormat.string.g, ExtensibleMessageFormat.byteArray, ExtensibleMessageFormat.bytes, BytesLike.length_fromByteArray]
   ))) unboundedString.f unboundedString.g
-  deriving IsNonAmbiguous, HasUniqueRepresentation, ParseConsumes
+  deriving IsUnambiguous, HasUniqueRepresentation, IsConsuming
 
 @[simp]
 public
 theorem NonExtensibleMessageFormat.unboundedString.wf_eq
   (pred: Bytes → Prop) [BytesCompatiblePred pred]
   (x: String)
-  : unboundedString.wf pred x
+  : unboundedString.Wf pred x
 := by
   simp [unboundedString, unboundedString.g]
 

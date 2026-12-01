@@ -45,7 +45,7 @@ instance [ExecTrace.Def] [ProofTrace.Def] [Trace.Invariant.Def]: WP Traceful whe
 
 @[expose]
 public
-def hoareTriple [ExecTrace.Def] [ProofTrace.Def] [Trace.Invariant.Def] [WP m] (f: m a) (pre: ProofTrace → Prop) (post: a → ProofTrace → Prop): Prop :=
+def Triple [ExecTrace.Def] [ProofTrace.Def] [Trace.Invariant.Def] [WP m] (f: m a) (pre: ProofTrace → Prop) (post: a → ProofTrace → Prop): Prop :=
   ∀ tr,
     pre tr →
     Trace.Invariant tr →
@@ -108,11 +108,11 @@ where
 
 public
 class HoareTripleGhost [ExecTrace.Def] [ProofTrace.Def] [Trace.Invariant.Def] [WP m] (f: m a) [HasGhostArgumentType f g] (ghost: g) (pre: outParam (ProofTrace → Prop)) (post: outParam (a → ProofTrace → Prop)) where
-  pf: hoareTriple f pre post
+  pf: Triple f pre post
 
 public
 class HoareTriple [ExecTrace.Def] [ProofTrace.Def] [Trace.Invariant.Def] [WP m] (f: m a) (pre: outParam (ProofTrace → Prop)) (post: outParam (a → ProofTrace → Prop)) where
-  pf: hoareTriple f pre post
+  pf: Triple f pre post
 
 public
 instance
@@ -183,7 +183,7 @@ where
   pf := by
     have := ht.pf
     have := wplift.pf x
-    grind [hoareTriple]
+    grind [Triple]
 
 public
 instance [ExecTrace.Def] [ProofTrace.Def] [Trace.Invariant.Def]: WPLift Err Traceful where
@@ -192,7 +192,7 @@ instance [ExecTrace.Def] [ProofTrace.Def] [Trace.Invariant.Def]: WPLift Err Trac
     grind
 
 public
-theorem Traceful.bind_wp
+theorem Traceful.wp_bind
   [ExecTrace.Def] [ProofTrace.Def] [Trace.Invariant.Def]
   {a b g}
   (ghost: g)
@@ -214,11 +214,11 @@ theorem Traceful.bind_wp
   : WP.wp (x >>= f) (post_f) tr
   := by
     have := ht.pf
-    simp_all only [WP.wp, hoareTriple, Traceful.run_bind]
+    simp_all only [WP.wp, Triple, Traceful.run_bind]
     grind [Trace.le_trans]
 
 public
-theorem Traceful.finish_wp
+theorem Traceful.wp_of_triple
   [ExecTrace.Def] [ProofTrace.Def] [Trace.Invariant.Def]
   {a g}
   (ghost: g)
@@ -240,7 +240,7 @@ theorem Traceful.finish_wp
   : WP.wp x post tr
   := by
     have := ht.pf
-    simp_all only [WP.wp, hoareTriple]
+    simp_all only [WP.wp, Triple]
     grind
 
 public
@@ -266,7 +266,7 @@ instance [ExecTrace.Def] [ProofTrace.Def] (x: a) (pre: ProofTrace → Prop) (pos
   pf := HoareTriplePure.pf
 
 public
-theorem apply_hoare_triple_pure
+theorem HoareTriplePureGhost.post_of_pre
   [ExecTrace.Def] [ProofTrace.Def]
   {a g}
   (ghost: g) (x: a)
@@ -306,7 +306,7 @@ instance [ExecTrace.Def] [ProofTrace.Def] [Trace.Invariant.Def] (b: Bool) (pre: 
 where
   pf := by
     have := ht.pf
-    simp [hoareTriple, wp, guard]
+    simp [Triple, wp, guard]
     intro tr h_pre h_inv
     exists tr
     cases b
@@ -323,7 +323,7 @@ instance (priority := low) [ExecTrace.Def] [ProofTrace.Def] [Trace.Invariant.Def
     (fun () _ => b)
 where
   pf := by
-    simp only [hoareTriple, wp, guard]
+    simp only [Triple, wp, guard]
     intro tr h_pre h_inv
     exists tr
     by_cases b
@@ -341,7 +341,7 @@ instance
     (fun res _ => res = x)
 where
   pf := by
-    simp only [hoareTriple, forall_const]
+    simp only [Triple, forall_const]
     intro tr h_inv
     exists tr
     grind [Traceful.run_pure]
@@ -355,7 +355,7 @@ instance
     (fun _ _ => False)
 where
   pf := by
-    simp only [hoareTriple, forall_const]
+    simp only [Triple, forall_const]
     intro tr h_inv
     exists tr
     grind [Traceful.run_failure]
@@ -367,7 +367,7 @@ def appendEntry
   : Traceful Nat
 :=
   Traceful.mk (fun tr =>
-    (some tr.length, ⟨ tr.append entry, by simp [Trace.append_le] ⟩ )
+    (some tr.length, ⟨ tr.append entry, by simp [Trace.le_append] ⟩ )
   )
 
 public
@@ -401,17 +401,17 @@ theorem appendEntry.proof
     (fun tr =>
       ∀ time,
       ProofTrace.Part.erase (mkProofEntry time) = execEntry ∧
-      Trace.Invariant.Part.invariant tr (mkProofEntry time)
+      Trace.Invariant.Part.Invariant tr (mkProofEntry time)
     )
     (fun time tr =>
       tr.at? time = some (mkProofEntry time)
     )
 := by
   apply HoareTripleGhost.mk
-  simp only [hoareTriple, wp, appendEntry, Traceful.run_mk]
+  simp only [Triple, wp, appendEntry, Traceful.run_mk]
   intro trProof h_pre h_inv
   exists trProof.append (mkProofEntry trProof.length)
-  simp_all [Trace.erase_append, Trace.append_le, Trace.invariant_append, Trace.at?_append, Trace.erase_length]
+  simp_all [Trace.erase_append, Trace.le_append, Trace.invariant_append, Trace.at?_append_length, Trace.length_erase]
 
 public
 def getEntry
@@ -442,11 +442,11 @@ theorem getEntry.proof
     (fun entry tr =>
       ∃ proofEntry: ProofEntryT,
       entry = ProofTrace.Part.erase proofEntry ∧
-      Trace.Invariant.Part.invariant (tr.prefix timestamp) proofEntry
+      Trace.Invariant.Part.Invariant (tr.prefix timestamp) proofEntry
     )
 := by
   apply HoareTriple.mk
-  simp only [hoareTriple, wp, getEntry, Traceful.run_mk]
+  simp only [Triple, wp, getEntry, Traceful.run_mk]
   intro trProof h_pre h_inv
   exists trProof
   split
@@ -454,14 +454,14 @@ theorem getEntry.proof
   simp only [h_inv, Trace.le_refl, and_true]
   rename_i trProof execEntry heq
   cases h: (tr_proof'.at? timestamp: Option ProofEntryT)
-  · simp_all [ProofTrace.Entry.at?_eq_none_erase]
+  · simp_all [Trace.at?_erase_eq_none]
   rename_i proofEntry
   exists proofEntry
-  have := ProofTrace.Entry.at?_eq_some_erase tr_proof' timestamp proofEntry h
+  have := Trace.at?_erase_eq_some tr_proof' timestamp proofEntry h
   constructor
   · grind
-  rewrite [← Trace.Invariant.Has.inv_commutes]
-  grind [Trace.at?_eq_some, Trace.invariant_at]
+  rewrite [← Trace.Invariant.Has.invariant_commutes]
+  grind [Trace.at?_eq_some_iff, Trace.invariant_at]
 
 public
 theorem getEntry.preservesReachability
@@ -494,7 +494,7 @@ theorem getTimestamp.proof [ExecTrace.Def] [ProofTrace.Def] [Trace.Invariant.Def
     (fun _ _ => True)
 := by
   apply HoareTriple.mk
-  simp [hoareTriple, wp, getTimestamp, Traceful.run_mk]
+  simp [Triple, wp, getTimestamp, Traceful.run_mk]
   intro tr h_inv
   exists tr
 
@@ -504,15 +504,15 @@ structure LoopInvariantAndProof'
   {α : Type} {xs : List α} {β : Type}
   (f: (a: α) → a ∈ xs → β → Traceful (ForInStep β))
 where
-  inv: List.Cursor xs × β → ProofTrace → Prop
+  Inv: List.Cursor xs × β → ProofTrace → Prop
   step:
     ∀ pref cur suff (h : xs = pref ++ cur :: suff) b,
       HoareTriple
         (f cur (by simp [h]) b)
-        (inv (⟨pref, cur::suff, h.symm⟩, b))
+        (Inv (⟨pref, cur::suff, h.symm⟩, b))
         (fun r => match r with
-          | .yield b' => inv (⟨pref ++ [cur], suff, by simp [h]⟩, b')
-          | .done b' => inv (⟨xs, [], by simp⟩, b')
+          | .yield b' => Inv (⟨pref ++ [cur], suff, by simp [h]⟩, b')
+          | .done b' => Inv (⟨xs, [], by simp⟩, b')
         )
 
 public
@@ -536,27 +536,27 @@ theorem forIn'.proof
   : HoareTripleGhost
     (forIn' xs init f)
     (invAndProof)
-    (invAndProof.inv (⟨[], xs, rfl⟩, init))
-    (fun b => invAndProof.inv (⟨xs, [], by simp⟩, b))
+    (invAndProof.Inv (⟨[], xs, rfl⟩, init))
+    (fun b => invAndProof.Inv (⟨xs, [], by simp⟩, b))
 := by
   apply HoareTripleGhost.mk
   suffices h : ∀ c,
-    hoareTriple
+    Triple
       (forIn' (m:=Traceful) c.suffix init (fun a ha b => f a (by simp [←c.property, ha]) b))
-      (invAndProof.inv (c, init))
-      (fun b => invAndProof.inv (⟨xs, [], by simp⟩, b))
+      (invAndProof.Inv (c, init))
+      (fun b => invAndProof.Inv (⟨xs, [], by simp⟩, b))
   from h ⟨[], xs, rfl⟩
   intro ⟨ pref, suff, h ⟩
   induction suff generalizing pref init
-  · simp only [hoareTriple]
+  · simp only [Triple]
     intro tr h h_inv
     exists tr
     grind [Traceful.run_pure]
   rename_i head tail ih
-  simp only [hoareTriple, List.forIn'_cons]
+  simp only [Triple, List.forIn'_cons]
   intro tr h h_inv
   have := invAndProof.step pref head tail (by grind) init
-  apply Traceful.bind_wp ()
+  apply Traceful.wp_bind ()
   · assumption
   · assumption
   intro tr res h' h_inv h_le
@@ -572,15 +572,15 @@ structure LoopInvariantAndProof
   {α : Type} (xs : List α) {β : Type}
   (f: (a: α) → β → Traceful (ForInStep β))
 where
-  inv: List.Cursor xs × β → ProofTrace → Prop
+  Inv: List.Cursor xs × β → ProofTrace → Prop
   step:
     ∀ pref cur suff (h : xs = pref ++ cur :: suff) b,
       HoareTriple
         (f cur b)
-        (inv (⟨pref, cur::suff, h.symm⟩, b))
+        (Inv (⟨pref, cur::suff, h.symm⟩, b))
         (fun r => match r with
-          | .yield b' => inv (⟨pref ++ [cur], suff, by simp [h]⟩, b')
-          | .done b' => inv (⟨xs, [], by simp⟩, b')
+          | .yield b' => Inv (⟨pref ++ [cur], suff, by simp [h]⟩, b')
+          | .done b' => Inv (⟨xs, [], by simp⟩, b')
         )
 
 public
@@ -604,11 +604,11 @@ theorem forIn.proof
   : HoareTripleGhost
     (forIn xs init f)
     invAndProof
-    (invAndProof.inv (⟨[], xs, rfl⟩, init))
-    (fun b => invAndProof.inv (⟨xs, [], by simp⟩, b))
+    (invAndProof.Inv (⟨[], xs, rfl⟩, init))
+    (fun b => invAndProof.Inv (⟨xs, [], by simp⟩, b))
 := by
   apply HoareTripleGhost.mk
   simp only [← forIn'_eq_forIn]
-  exact (forIn'.proof xs init ⟨ invAndProof.inv, invAndProof.step ⟩).pf
+  exact (forIn'.proof xs init ⟨ invAndProof.Inv, invAndProof.step ⟩).pf
 
 end DY

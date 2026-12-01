@@ -15,9 +15,9 @@ class HasProofTrace extends HasExecTrace where
   [traceProof: ProofTrace.Def]
   [traceProof0: ProofTrace has% Network]
   [traceProof1: ProofTrace has% Random]
-  [traceProof2: ProofTrace has% ProtocolEvent SignedDHKEMEvent]
-  [traceProof3: ProofTrace has% PersistentLocalState.CompromisableState ClientInitiateDHState]
-  [traceProof4: ProofTrace has% PersistentLocalState.CompromisableState ClientInitiateKEMState]
+  [traceProof2: ProofTrace has% ProtocolEvent SignedDhKemEvent]
+  [traceProof3: ProofTrace has% PersistentLocalState.CompromisableState ClientInitiateDhState]
+  [traceProof4: ProofTrace has% PersistentLocalState.CompromisableState ClientInitiateKemState]
   [traceProof5: ProofTrace has% PersistentLocalState.CompromisableState ClientFinishState]
   [traceProof6: ProofTrace has% PersistentLocalState.CompromisableState ServerFinishState]
   [traceProof7: ProofTrace has% LongTermKeys "SignedDHKEM PKI"]
@@ -48,25 +48,25 @@ def clientDhLabel
   (me: Participant) (xPk: Bytes)
   : Label
 where
-  isCorrupt tr := ClientEphemeralDHStateCompromised me xPk tr
+  IsCorrupt tr := ClientEphemeralDhStateCompromised me xPk tr
 
 
 def clientKemLabel
   (me: Participant) (zPk: Bytes)
   : Label
 where
-  isCorrupt tr := ClientEphemeralKEMStateCompromised me zPk tr
+  IsCorrupt tr := ClientEphemeralKemStateCompromised me zPk tr
 
 def serverLabel
   (me: Participant) (xPk yPk zPk: Bytes)
   : Label
 where
-  isCorrupt tr := ServerEphemeralStateCompromised me xPk yPk zPk tr
+  IsCorrupt tr := ServerEphemeralStateCompromised me xPk yPk zPk tr
 
 structure LongTermKeyUsage where
   principal: Participant
 
-instance : ParseableSerializeable LongTermKeyUsage := .make <|
+instance : ParseableSerializable LongTermKeyUsage := .mk <|
   .triviallyIsomorphic
     (.string)
     (fun principal => { principal })
@@ -74,24 +74,24 @@ instance : ParseableSerializeable LongTermKeyUsage := .make <|
 
 
 @[grind]
-def mkLongTermUsage (me: Participant): Usage := {
+def mkLongTermKeyUsage (me: Participant): Usage := {
   type := "SigKey",
   tag := "SignedDHKEM PKI",
   data := serialize ({ principal := me }: LongTermKeyUsage)
 }
 
 @[grind inj]
-theorem mkLongTermUsage_inj:
-  Function.Injective mkLongTermUsage
+theorem mkLongTermKeyUsage_injective:
+  Function.Injective mkLongTermKeyUsage
   := by
-    simp [Function.Injective, mkLongTermUsage]
+    simp [Function.Injective, mkLongTermKeyUsage]
     grind
 
 instance SignedDHKEMSignPred
   : Signature'.SignPred
 where
-  pred skUsg _vk msg tr :=
-    ∃ server, skUsg = mkLongTermUsage server ∧ (
+  Pred skUsg _vk msg tr :=
+    ∃ server, skUsg = mkLongTermKeyUsage server ∧ (
       match parse msg with
       | none => False
       | some (msg: SigInput) => (
@@ -103,7 +103,7 @@ where
           msg.ct = encapResult.fst ∧
           entropy.WellFormed tr ∧
           entropy.label tr = (serverLabel server msg.xPk msg.yPk msg.zPk).join (msg.zPk.kemSkLabel tr) ∧
-          tr.erase.EventLogged (SignedDHKEMEvent.ServerFinishEvent server msg.xPk msg.yPk msg.zPk (Hash.hash (Concat.concat dhss encapResult.snd)))
+          tr.erase.EventLogged (SignedDhKemEvent.serverFinish server msg.xPk msg.yPk msg.zPk (Hash.hash (Concat.concat dhss encapResult.snd)))
       )
     )
 
@@ -115,11 +115,11 @@ instance
   [Bytes.Invariants has% KEM]
   : Signature'.SignPred.Lawful
 where
-  pred_later := by
+  pred_mono := by
     intro _ _ _ _ _ _ _ _ _ _ _
     intro ⟨ server, h ⟩
     exists server
-    grind [DiffieHellman'.dhPk.WellFormed]
+    grind [DiffieHellman'.dhPk.wellFormed]
 
 end BytesInvariants
 
@@ -153,134 +153,134 @@ public section TraceInvariant
 
 variable [HasBytesInvariants]
 
-instance ClientInitiateDHStateInv : PersistentLocalState.CompromisableLocalStateInv ClientInitiateDHState
+instance ClientInitiateDhStateInv : PersistentLocalState.CompromisableLocalStateInv ClientInitiateDhState
 where
-  invariant me st tr :=
+  Invariant me st tr :=
     let { xPk, xSk } := st
     xPk = DiffieHellman'.dhPk xSk ∧
     xPk.Publishable tr ∧
     xSk.Invariant tr ∧
     xSk.label tr = (clientDhLabel me xPk).join (DiffieHellman'.Broken.label xPk)
-  invariant_later := by grind
-  invariant_implies_KnowableBy participant state tr := by
-    have: ((clientDhLabel participant state.xPk).join (DiffieHellman'.Broken.label state.xPk)).canFlow (PersistentLocalState.label participant state) tr.erase := by
+  invariant_mono := by grind
+  knowableBy_of_invariant participant state tr := by
+    have: ((clientDhLabel participant state.xPk).join (DiffieHellman'.Broken.label state.xPk)).CanFlow (PersistentLocalState.label participant state) tr.erase := by
       cases state
-      simp [Label.canFlow, clientDhLabel, ClientEphemeralDHStateCompromised]
+      simp [Label.CanFlow, clientDhLabel, ClientEphemeralDhStateCompromised]
       grind
-    grind [canFlowTrans]
+    grind [Label.canFlow_trans]
 
 -- for monotonicity
-theorem ClientInitiateDHStateInv_imp_Invariant
-  (participant: Participant) (st: ClientInitiateDHState)
-  : PersistentLocalState.LocalStateInv.invariant participant st tr → (
+theorem ClientInitiateDhState.invariant_of_localStateInv
+  (participant: Participant) (st: ClientInitiateDhState)
+  : PersistentLocalState.LocalStateInv.Invariant participant st tr → (
       st.xSk.Invariant tr ∧
       st.xPk.Invariant tr
     )
 := by
-  simp [PersistentLocalState.LocalStateInv.invariant]
+  simp [PersistentLocalState.LocalStateInv.Invariant]
   grind
 
-grind_pattern [grind_later] ClientInitiateDHStateInv_imp_Invariant => PersistentLocalState.LocalStateInv.invariant participant st tr
+grind_pattern [grind_mono] ClientInitiateDhState.invariant_of_localStateInv => PersistentLocalState.LocalStateInv.Invariant participant st tr
 
-instance ClientInitiateKEMStateInv : PersistentLocalState.CompromisableLocalStateInv ClientInitiateKEMState
+instance ClientInitiateKemStateInv : PersistentLocalState.CompromisableLocalStateInv ClientInitiateKemState
 where
-  invariant me st tr :=
+  Invariant me st tr :=
     let { zPk, zSk } := st
     zPk = KEM.kemPk zSk ∧
     zPk.Publishable tr ∧
     zSk.Invariant tr ∧
     zSk.label tr = (clientKemLabel me zPk).join (KEM.Broken.label zPk)
-  invariant_later := by grind
-  invariant_implies_KnowableBy participant state tr := by
-    have: ((clientKemLabel participant state.zPk).join (KEM.Broken.label state.zPk)).canFlow (PersistentLocalState.label participant state) tr.erase := by
+  invariant_mono := by grind
+  knowableBy_of_invariant participant state tr := by
+    have: ((clientKemLabel participant state.zPk).join (KEM.Broken.label state.zPk)).CanFlow (PersistentLocalState.label participant state) tr.erase := by
       cases state
-      simp [Label.canFlow, clientKemLabel, ClientEphemeralKEMStateCompromised]
+      simp [Label.CanFlow, clientKemLabel, ClientEphemeralKemStateCompromised]
       grind
-    grind [canFlowTrans]
+    grind [Label.canFlow_trans]
 
 -- for monotonicity
-theorem ClientInitiateKEMStateInv_imp_Invariant
-  (participant: Participant) (st: ClientInitiateKEMState)
-  : PersistentLocalState.LocalStateInv.invariant participant st tr → (
+theorem ClientInitiateKemState.invariant_of_localStateInv
+  (participant: Participant) (st: ClientInitiateKemState)
+  : PersistentLocalState.LocalStateInv.Invariant participant st tr → (
       st.zSk.Invariant tr ∧
       st.zPk.Invariant tr
     )
 := by
-  simp [PersistentLocalState.LocalStateInv.invariant]
+  simp [PersistentLocalState.LocalStateInv.Invariant]
   grind
 
-grind_pattern [grind_later] ClientInitiateKEMStateInv_imp_Invariant => PersistentLocalState.LocalStateInv.invariant participant st tr
+grind_pattern [grind_mono] ClientInitiateKemState.invariant_of_localStateInv => PersistentLocalState.LocalStateInv.Invariant participant st tr
 
 
 instance ClientFinishStateInv : PersistentLocalState.CompromisableLocalStateInv ClientFinishState
 where
-  invariant me st tr :=
+  Invariant me st tr :=
     let { xPk, zPk, kC } := st
     xPk.Publishable tr ∧
     zPk.Publishable tr ∧
     kC.Invariant tr ∧
-    (kC.label tr).canFlow ((clientDhLabel me xPk).meet (clientKemLabel me zPk)) tr.erase
-  invariant_later := by grind
-  invariant_implies_KnowableBy participant state tr := by
-    have: ((clientDhLabel participant state.xPk).meet (clientKemLabel participant state.zPk)).canFlow (PersistentLocalState.label participant state) tr.erase := by
+    (kC.label tr).CanFlow ((clientDhLabel me xPk).meet (clientKemLabel me zPk)) tr.erase
+  invariant_mono := by grind
+  knowableBy_of_invariant participant state tr := by
+    have: ((clientDhLabel participant state.xPk).meet (clientKemLabel participant state.zPk)).CanFlow (PersistentLocalState.label participant state) tr.erase := by
       cases state
-      simp [Label.canFlow, clientDhLabel, clientKemLabel, ClientEphemeralDHStateCompromised, ClientEphemeralKEMStateCompromised, PersistentLocalState.label_isCorrupt]
+      simp [Label.CanFlow, clientDhLabel, clientKemLabel, ClientEphemeralDhStateCompromised, ClientEphemeralKemStateCompromised, PersistentLocalState.isCorrupt_label]
       grind
-    grind [canFlowTrans]
+    grind [Label.canFlow_trans]
 
 instance ServerFinishStateInv : PersistentLocalState.CompromisableLocalStateInv ServerFinishState
 where
-  invariant me st tr :=
+  Invariant me st tr :=
     let { xPk, yPk, zPk, kS } := st
     xPk.Publishable tr ∧
     yPk.Publishable tr ∧
     zPk.Publishable tr ∧
     kS.Invariant tr ∧
-    (kS.label tr).canFlow (serverLabel me xPk yPk zPk) tr.erase
-  invariant_later := by grind
-  invariant_implies_KnowableBy participant state tr := by
-    have: (serverLabel participant state.xPk state.yPk state.zPk).canFlow (PersistentLocalState.label participant state) tr.erase := by
+    (kS.label tr).CanFlow (serverLabel me xPk yPk zPk) tr.erase
+  invariant_mono := by grind
+  knowableBy_of_invariant participant state tr := by
+    have: (serverLabel participant state.xPk state.yPk state.zPk).CanFlow (PersistentLocalState.label participant state) tr.erase := by
       cases state
-      simp [Label.canFlow, serverLabel, ServerEphemeralStateCompromised]
+      simp [Label.CanFlow, serverLabel, ServerEphemeralStateCompromised]
       grind
-    grind [canFlowTrans]
+    grind [Label.canFlow_trans]
 
-def mkLongTermLabel (p: Participant) (vk: Bytes): Label :=
+def mkLongTermKeyLabel (p: Participant) (vk: Bytes): Label :=
   (LongTermKeys.label "SignedDHKEM PKI" p vk).join (Signature'.Broken.label vk)
 
 @[grind]
-instance : LongTermKeys.ProofConfig "SignedDHKEM PKI" mkLongTermUsage mkLongTermLabel
+instance : LongTermKeys.ProofConfig "SignedDHKEM PKI" mkLongTermKeyUsage mkLongTermKeyLabel
 where
   IsLongTermPublicKey who vk tr :=
     vk.Publishable tr ∧
-    vk.signkeyLabel' tr = mkLongTermLabel who vk ∧
-    vk.SignkeyHasUsage' (mkLongTermUsage who) tr
+    vk.signKeyLabel' tr = mkLongTermKeyLabel who vk ∧
+    vk.SignKeyHasUsage' (mkLongTermKeyUsage who) tr
 
-  label_canFlow := by simp [mkLongTermLabel]; grind
+  label_canFlow := by simp [mkLongTermKeyLabel]; grind
 
-  IsLongTermPublicKey_implied := by
+  isLongTermPublicKey_of_invariant := by
     simp_all [Bytes.Publishable]
-    grind [Signature'.vk.Invariant, mkLongTermLabel]
+    grind [Signature'.vk.invariant, mkLongTermKeyLabel]
 
-instance SignedDHKEMEventInv : ProtocolEvent.EventInv (SignedDHKEMEvent)
+instance SignedDhKemEventInv : ProtocolEvent.EventInv (SignedDhKemEvent)
 where
-  invariant tr ev :=
+  Invariant tr ev :=
     match ev with
-    | .ClientInitiateEvent client xPk _zPk => (
+    | .clientInitiate client xPk _zPk => (
       xPk.Invariant tr ∧
       xPk.dhSkLabel' tr = (clientDhLabel client xPk).join (DiffieHellman'.Broken.label xPk)
     )
-    | .ServerFinishEvent server xPk yPk zPk kS => (
+    | .serverFinish server xPk yPk zPk kS => (
       kS.Invariant tr ∧
       xPk.Invariant tr ∧
       kS.label tr = (((serverLabel server xPk yPk zPk).join (DiffieHellman'.Broken.label yPk)).join (xPk.dhSkLabel' tr)).meet ((serverLabel server xPk yPk zPk).join (zPk.kemSkLabel tr))
     )
-    | .ClientFinishEvent client server xPk yPk zPk kC => (
+    | .clientFinish client server xPk yPk zPk kC => (
       (
-        tr.erase.EventLogged (SignedDHKEMEvent.ServerFinishEvent server xPk yPk zPk kC) ∧
+        tr.erase.EventLogged (SignedDhKemEvent.serverFinish server xPk yPk zPk kC) ∧
         kC.Invariant tr ∧
         kC.label tr = (((clientDhLabel client xPk).join (DiffieHellman'.Broken.label xPk)).join ((serverLabel server xPk yPk zPk).join (DiffieHellman'.Broken.label yPk))).meet (((clientKemLabel client zPk).join (KEM.Broken.label zPk)).join (serverLabel server xPk yPk zPk))
-      ) ∨ (∃ spk, (mkLongTermLabel server spk).isCorrupt tr.erase)
+      ) ∨ (∃ spk, (mkLongTermKeyLabel server spk).IsCorrupt tr.erase)
     )
 
 end TraceInvariant
@@ -292,17 +292,17 @@ class HasTraceInvariant extends HasBytesInvariants where
   [traceInv: Trace.Invariant.Def]
   [traceInv0: Trace.Invariant has% Network]
   [traceInv1: Trace.Invariant has% Random]
-  [traceInv2: Trace.Invariant has% ProtocolEvent SignedDHKEMEvent]
-  [traceInv3: Trace.Invariant has% PersistentLocalState.CompromisableState ClientInitiateDHState]
-  [traceInv4: Trace.Invariant has% PersistentLocalState.CompromisableState ClientInitiateKEMState]
+  [traceInv2: Trace.Invariant has% ProtocolEvent SignedDhKemEvent]
+  [traceInv3: Trace.Invariant has% PersistentLocalState.CompromisableState ClientInitiateDhState]
+  [traceInv4: Trace.Invariant has% PersistentLocalState.CompromisableState ClientInitiateKemState]
   [traceInv5: Trace.Invariant has% PersistentLocalState.CompromisableState ClientFinishState]
   [traceInv6: Trace.Invariant has% PersistentLocalState.CompromisableState ServerFinishState]
   [traceInv7: Trace.Invariant has% LongTermKeys "SignedDHKEM PKI"]
   [traceInv8: Trace.Invariant has% KEM.Broken]
   [traceInv9: Trace.Invariant has% DiffieHellman'.Broken]
   [traceInv10: Trace.Invariant has% Signature'.Broken]
-  [attBaseThm: Trace.BaseAttackerKnows_implies_Publishable.Proof]
-  [attThm: Bytes.AttackerKnows_implies_Publishable.Proof]
+  [attBaseThm: Trace.publishable_of_baseAttackerKnows.Proof]
+  [attThm: Bytes.publishable_of_attackerKnows.Proof]
 
 attribute [reducible, scoped instance] HasTraceInvariant.traceInv
 attribute [           scoped instance] HasTraceInvariant.traceInv0
@@ -325,15 +325,15 @@ public section Proofs
 
 variable [HasTraceInvariant]
 
-attribute [local grind] ProtocolEvent.EventInv.invariant
-attribute [local grind] SignedDHKEMEventInv
-attribute [local grind] ClientInitiateDHStateInv
-attribute [local grind] ClientInitiateKEMStateInv
+attribute [local grind] ProtocolEvent.EventInv.Invariant
+attribute [local grind] SignedDhKemEventInv
+attribute [local grind] ClientInitiateDhStateInv
+attribute [local grind] ClientInitiateKemStateInv
 attribute [local grind] ClientFinishStateInv
 attribute [local grind] ServerFinishStateInv
-attribute [local grind] Signature'.SignPred.pred
+attribute [local grind] Signature'.SignPred.Pred
 attribute [local grind] SignedDHKEMSignPred
-attribute [local grind] PersistentLocalState.LocalStateInv.invariant
+attribute [local grind] PersistentLocalState.LocalStateInv.Invariant
 attribute [local grind] PersistentLocalState.CompromisableLocalStateInv.toLocalStateInv
 attribute [local grind] LongTermKeys.IsLongTermPublicKey
 attribute [local grind] LongTermKeys.IsLongTermSecretKey
@@ -352,10 +352,10 @@ theorem Client.initiate.proof (me: Participant):
   step
   step
   step by
-    simp only [PersistentLocalState.LocalStateInv.invariant]
+    simp only [PersistentLocalState.LocalStateInv.Invariant]
     grind
   step by
-    simp only [PersistentLocalState.LocalStateInv.invariant]
+    simp only [PersistentLocalState.LocalStateInv.Invariant]
     grind
   step
   step
@@ -402,10 +402,10 @@ theorem Server.receive.proof (me: Participant) (skHandle: Nat) (msgHandle: Nat):
   step_intro
   step_intro -- interesting stuff: we will prove things on `sig` later on, because we need to log the event before
   step
-  step_let sig with ⟨ mkLongTermUsage me ⟩
+  step_let sig with ⟨ mkLongTermKeyUsage me ⟩
   step by
-    simp only [PersistentLocalState.LocalStateInv.invariant]
-    have: (dhss.label tr).canFlow (ySk.label tr) tr.erase := by grind
+    simp only [PersistentLocalState.LocalStateInv.Invariant]
+    have: (dhss.label tr).CanFlow (ySk.label tr) tr.erase := by grind
     grind
   step by
     have: sig_msg.Publishable tr := by grind -- TODO how to infer this automatically?
@@ -429,21 +429,21 @@ theorem Client.finish.proof (me: Participant) (server: Participant) (pkHandle: N
   split
   rename_i zPk zSk _
   step
-  step with ⟨ mkLongTermUsage server ⟩ by
-    simp_all only [PersistentLocalState.LocalStateInv.invariant]
+  step with ⟨ mkLongTermKeyUsage server ⟩ by
+    simp_all only [PersistentLocalState.LocalStateInv.Invariant]
     grind
   step by
-    simp_all only [PersistentLocalState.LocalStateInv.invariant]
+    simp_all only [PersistentLocalState.LocalStateInv.Invariant]
     grind
   step by
-    simp_all only [PersistentLocalState.LocalStateInv.invariant]
+    simp_all only [PersistentLocalState.LocalStateInv.Invariant]
     grind
   hoist
   step
   step
   step by
-    simp_all only [PersistentLocalState.LocalStateInv.invariant]
-    simp only [ProtocolEvent.EventInv.invariant]
+    simp_all only [PersistentLocalState.LocalStateInv.Invariant]
+    simp only [ProtocolEvent.EventInv.Invariant]
     have:
       ∀ entropy,
         let (ct, ss) := KEM.kemEncap (KEM.kemPk zSk) entropy
@@ -452,22 +452,22 @@ theorem Client.finish.proof (me: Participant) (server: Participant) (pkHandle: N
     := by
       intro entropy
       -- should these be grind patterns?
-      have := KEM.kemEncap.ss_label (KEM.kemPk zSk) entropy
+      have := KEM.kemEncap.label_snd (KEM.kemPk zSk) entropy
       have := KEM.kemDecap_kemEncap zSk entropy
       grind
     grind
   step by
-    simp_all only [PersistentLocalState.LocalStateInv.invariant, Label.canFlow]
+    simp_all only [PersistentLocalState.LocalStateInv.Invariant, Label.CanFlow]
     grind
   grind
 
 @[instance]
-theorem ClientInitiateDHState.compromise.proof (stHandle: Nat): HoareTriple (ClientInitiateDHState.compromise stHandle) (fun _ => True) (fun _ _ => True)
-:= by unfold ClientInitiateDHState.compromise; step; grind
+theorem ClientInitiateDhState.compromise.proof (stHandle: Nat): HoareTriple (ClientInitiateDhState.compromise stHandle) (fun _ => True) (fun _ _ => True)
+:= by unfold ClientInitiateDhState.compromise; step; grind
 
 @[instance]
-theorem ClientInitiateKEMState.compromise.proof (stHandle: Nat): HoareTriple (ClientInitiateKEMState.compromise stHandle) (fun _ => True) (fun _ _ => True)
-:= by unfold ClientInitiateKEMState.compromise; step; grind
+theorem ClientInitiateKemState.compromise.proof (stHandle: Nat): HoareTriple (ClientInitiateKemState.compromise stHandle) (fun _ => True) (fun _ _ => True)
+:= by unfold ClientInitiateKemState.compromise; step; grind
 
 @[instance]
 theorem ClientFinishState.compromise.proof (stHandle: Nat): HoareTriple (ClientFinishState.compromise stHandle) (fun _ => True) (fun _ _ => True)
@@ -485,24 +485,24 @@ variable [HasTraceInvariant]
 
 -- Future work: the following section is boilerplate that could be meta-programmed
 section
-public instance: Trace.Reachable_implies_Invariant.Part Client.initiate.transitionSystem := .mk (fun me => Client.initiate.proof me)
-public instance: Trace.Reachable_implies_Invariant.Part Server.receive.transitionSystem := .mk (fun (me, skHandle, msgHandle) => Server.receive.proof me skHandle msgHandle)
-public instance: Trace.Reachable_implies_Invariant.Part Client.finish.transitionSystem := .mk (fun (me, server, pkHandle, msgHandle, dhStHandle, kemStHandle) => Client.finish.proof me server pkHandle msgHandle dhStHandle kemStHandle)
-public instance: Trace.Reachable_implies_Invariant.Part ClientInitiateDHState.compromise.transitionSystem := .mk (fun (stHandle) => ClientInitiateDHState.compromise.proof stHandle)
-public instance: Trace.Reachable_implies_Invariant.Part ClientInitiateKEMState.compromise.transitionSystem := .mk (fun (stHandle) => ClientInitiateKEMState.compromise.proof stHandle)
-public instance: Trace.Reachable_implies_Invariant.Part ClientFinishState.compromise.transitionSystem := .mk (fun (stHandle) => ClientFinishState.compromise.proof stHandle)
-public instance: Trace.Reachable_implies_Invariant.Part ServerFinishState.compromise.transitionSystem := .mk (fun (stHandle) => ServerFinishState.compromise.proof stHandle)
+public instance: Trace.invariant_of_reachable.Part Client.initiate.transitionSystem := .mk (fun me => Client.initiate.proof me)
+public instance: Trace.invariant_of_reachable.Part Server.receive.transitionSystem := .mk (fun (me, skHandle, msgHandle) => Server.receive.proof me skHandle msgHandle)
+public instance: Trace.invariant_of_reachable.Part Client.finish.transitionSystem := .mk (fun (me, server, pkHandle, msgHandle, dhStHandle, kemStHandle) => Client.finish.proof me server pkHandle msgHandle dhStHandle kemStHandle)
+public instance: Trace.invariant_of_reachable.Part ClientInitiateDhState.compromise.transitionSystem := .mk (fun (stHandle) => ClientInitiateDhState.compromise.proof stHandle)
+public instance: Trace.invariant_of_reachable.Part ClientInitiateKemState.compromise.transitionSystem := .mk (fun (stHandle) => ClientInitiateKemState.compromise.proof stHandle)
+public instance: Trace.invariant_of_reachable.Part ClientFinishState.compromise.transitionSystem := .mk (fun (stHandle) => ClientFinishState.compromise.proof stHandle)
+public instance: Trace.invariant_of_reachable.Part ServerFinishState.compromise.transitionSystem := .mk (fun (stHandle) => ServerFinishState.compromise.proof stHandle)
 end
 
-#combine into Trace.Reachable_implies_Invariant from
+#combine into Trace.invariant_of_reachable from
   Network,
   Random,
   LongTermKeys "SignedDHKEM PKI",
   Client.initiate,
   Server.receive,
   Client.finish,
-  ClientInitiateDHState.compromise,
-  ClientInitiateKEMState.compromise,
+  ClientInitiateDhState.compromise,
+  ClientInitiateKemState.compromise,
   ClientFinishState.compromise,
   ServerFinishState.compromise,
   KEM.Broken.breakKemPk,

@@ -11,7 +11,7 @@ public import Lean.Data.UnionFind
 
 namespace DY.ALaCarte
 
-theorem BareContainer.decideEquality.aux
+theorem Array.attachWith_eq_attachWith_iff
   {α: Type} [SizeOf α]
   (l1 l2: Array α)
   (h1: ∀ x, x ∈ l1 → sizeOf x < max (sizeOf l1) (sizeOf l2))
@@ -20,7 +20,7 @@ theorem BareContainer.decideEquality.aux
 := by
   grind [Array.unattach_attachWith]
 
-def BareContainer.decideEquality
+def BareContainer.decEq
   {CtorId} {ctors: Ctors CtorId}
   [DecidableEq CtorId]
   [∀ id, DecidableEq (ctors id).Data]
@@ -38,11 +38,11 @@ def BareContainer.decideEquality
     · simp only [decide_eq_true_eq] at h_data
       subst h_data
       simp only [true_and]
-      rewrite [← BareContainer.decideEquality.aux]
+      rewrite [← Array.attachWith_eq_attachWith_iff]
       · refine @Array.instDecidableEq _ ?_ _ _
         intro ⟨x1, h_x1⟩ ⟨x2, h_x2⟩
         simp only [Subtype.mk.injEq]
-        apply BareContainer.decideEquality
+        apply BareContainer.decEq
       all_goals
       intro x h_x
       have := Array.sizeOf_lt_of_mem h_x
@@ -54,7 +54,7 @@ def BareContainer.decideEquality
 termination_by max (sizeOf x1) (sizeOf x2)
 
 public
-def Container.decideEquality
+def Container.decEq
   {CtorId} {ctors: Ctors CtorId}
   [DecidableEq CtorId]
   [∀ id, DecidableEq (ctors id).Data]
@@ -64,14 +64,14 @@ def Container.decideEquality
   cases x1
   cases x2
   rewrite [Subtype.mk.injEq]
-  apply BareContainer.decideEquality
+  apply BareContainer.decEq
 
 public
 class RepresentableDecidableEq (f: Type → Type) [FunctorSizeOf f] [Representable f] where
-  ctorid_deq: DecidableEq (Representable.CtorId f) := by
+  ctorIdDecEq: DecidableEq (Representable.CtorId f) := by
     simp only [DY.ALaCarte.Representable.CtorId]
     exact inferInstance
-  ctor_data_deq: ∀ id, DecidableEq (Representable.ctors (f := f) id).Data := by
+  ctorDataDecEq: ∀ id, DecidableEq (Representable.ctors (f := f) id).Data := by
     intro id
     simp only [DY.ALaCarte.Representable.ctors]
     cases id <;>
@@ -246,7 +246,7 @@ unsafe def beqUnsafe (x1 x2: @& BareContainer ctors): Bool :=
 @[implemented_by beqUnsafe]
 public
 def beq (x1 x2: @& BareContainer ctors): Bool :=
-  @decide _ (BareContainer.decideEquality x1 x2)
+  @decide _ (BareContainer.decEq x1 x2)
 
 public
 theorem beq_iff (x1 x2: BareContainer ctors): BareContainer.beq x1 x2 = true ↔ x1 = x2 := by
@@ -267,18 +267,18 @@ end Runtime
 public
 instance (f: Type → Type) [FunctorSizeOf f] [Representable f] [RepresentableDecidableEq f]: DecidableEq (ContainerFor f) :=
   fun x1 x2 =>
-    have := RepresentableDecidableEq.ctorid_deq (f := f)
-    have := RepresentableDecidableEq.ctor_data_deq (f := f)
+    have := RepresentableDecidableEq.ctorIdDecEq (f := f)
+    have := RepresentableDecidableEq.ctorDataDecEq (f := f)
     decidable_of_iff (Container.beq x1 x2 = true) (Container.beq_iff x1 x2)
 
 public
 instance {a: Type} [DecidableEq a] (fs: a → Type → Type) [∀ id, FunctorSizeOf (fs id)] [∀ id, Representable (fs id)] [∀ id, RepresentableDecidableEq (fs id)]: RepresentableDecidableEq (FunctorUnion fs) where
-  ctorid_deq := by
+  ctorIdDecEq := by
     intro { idHead := idHead1, idTail := idTail1 } { idHead := idHead2, idTail := idTail2 }
     by_cases decide (idHead1 = idHead2) <;> rename_i h_idHead
     · simp only [decide_eq_true_eq] at h_idHead
       subst h_idHead
-      have := RepresentableDecidableEq.ctorid_deq (f := fs idHead1)
+      have := RepresentableDecidableEq.ctorIdDecEq (f := fs idHead1)
       by_cases (decide (idTail1 = idTail2))
       · apply Decidable.isTrue
         grind
@@ -286,6 +286,6 @@ instance {a: Type} [DecidableEq a] (fs: a → Type → Type) [∀ id, FunctorSiz
         grind
     · apply Decidable.isFalse
       grind
-  ctor_data_deq id := (RepresentableDecidableEq.ctor_data_deq (f := fs id.idHead)) id.idTail
+  ctorDataDecEq id := (RepresentableDecidableEq.ctorDataDecEq (f := fs id.idHead)) id.idTail
 
 end DY.ALaCarte

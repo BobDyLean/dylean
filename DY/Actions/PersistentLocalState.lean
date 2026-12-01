@@ -27,27 +27,27 @@ instance
   [Bytes has% Literal] [Bytes.length has% Literal]
   [Bytes has% Concat] [Bytes.length has% Concat]
   (StateT: Type)
-  [Comparse.ParseableSerializeable StateT]
-  : Comparse.ParseableSerializeable (LocalState StateT)
-:= .make <|
+  [Comparse.ParseableSerializable StateT]
+  : Comparse.ParseableSerializable (LocalState StateT)
+:= .mk <|
   .triviallyIsomorphic
-    (.prod .unboundedString Comparse.ParseableSerializeable.mf)
+    (.prod .unboundedString Comparse.ParseableSerializable.mf)
     (fun ⟨ participant, state ⟩ => { participant, state })
     (fun { participant, state } => ⟨ participant, state ⟩)
 
 public -- it is useful to implement attacker programs
-theorem LocalState.IsWellFormed_eq
+theorem LocalState.isWellFormed_eq
   [Bytes.Def] [Bytes.length.Def]
   [Bytes has% Literal] [Bytes.length has% Literal]
   [Bytes has% Concat] [Bytes.length has% Concat]
-  {StateT: Type} [Comparse.ParseableSerializeable StateT]
+  {StateT: Type} [Comparse.ParseableSerializable StateT]
   (pre: Bytes → τ → Prop) [Comparse.BytesCompatibleTracePred pre]
   (x: LocalState StateT) (tr: τ):
   Comparse.IsWellFormed pre x tr = Comparse.IsWellFormed pre x.state tr
 := by
-  simp [Comparse.IsWellFormed, Comparse.ParseableSerializeable.mf]
+  simp [Comparse.IsWellFormed, Comparse.ParseableSerializable.mf]
 
-grind_pattern LocalState.IsWellFormed_eq => Comparse.IsWellFormed pre x tr
+grind_pattern LocalState.isWellFormed_eq => Comparse.IsWellFormed pre x tr
 
 namespace State
 
@@ -82,14 +82,14 @@ section Proof
 
 public
 class LocalStateInv [ExecTrace.Def] [ProofTrace.Def] (StateT: Type) where
-  invariant: Participant → StateT → ProofTrace → Prop
-  invariant_later: ∀ p st tr1 tr2,
+  Invariant: Participant → StateT → ProofTrace → Prop
+  invariant_mono: ∀ p st tr1 tr2,
     tr1 ≤ tr2 →
-    invariant p st tr1 →
-    invariant p st tr2
+    Invariant p st tr1 →
+    Invariant p st tr2
 
-grind_pattern LocalStateInv.invariant_later => tr1 ≤ tr2, LocalStateInv.invariant p st tr1
-grind_pattern [grind_later] LocalStateInv.invariant_later => tr1 ≤ tr2, LocalStateInv.invariant p st tr1
+grind_pattern LocalStateInv.invariant_mono => tr1 ≤ tr2, LocalStateInv.Invariant p st tr1
+grind_pattern [grind_mono] LocalStateInv.invariant_mono => tr1 ≤ tr2, LocalStateInv.Invariant p st tr1
 
 namespace State
 
@@ -99,13 +99,13 @@ instance
   (StateT: Type) [LocalStateInv StateT]
   : PersistentGlobalState.GlobalStateInv (LocalState StateT)
 where
-  invariant st tr := LocalStateInv.invariant st.participant st.state tr
-  invariant_later st tr1 tr2 := LocalStateInv.invariant_later st.participant st.state tr1 tr2
+  Invariant st tr := LocalStateInv.Invariant st.participant st.state tr
+  invariant_mono st tr1 tr2 := LocalStateInv.invariant_mono st.participant st.state tr1 tr2
 
 #combine (StateT: Type) into
   ProofTrace,
   Trace.Invariant [LocalStateInv StateT],
-  Trace.BaseAttackerKnows_implies_Publishable [LocalStateInv StateT],
+  Trace.publishable_of_baseAttackerKnows [LocalStateInv StateT],
 from
   PersistentGlobalState.State (LocalState StateT)
 
@@ -121,11 +121,11 @@ theorem storeLocalState.proof
   (participant: Participant) (state: StateT)
   : HoareTriple
     (storeLocalState participant state)
-    (fun tr => LocalStateInv.invariant participant state tr)
+    (fun tr => LocalStateInv.Invariant participant state tr)
     (fun _ _ => True)
 := by
   unfold storeLocalState
-  step by simp_all [PersistentGlobalState.GlobalStateInv.invariant]
+  step by simp_all [PersistentGlobalState.GlobalStateInv.Invariant]
   grind
 
 @[instance]
@@ -139,13 +139,13 @@ theorem getLocalState.proof
   : HoareTriple
     (getLocalState participant handle: Traceful StateT)
     (fun _ => True)
-    (fun st tr => LocalStateInv.invariant participant st tr)
+    (fun st tr => LocalStateInv.Invariant participant st tr)
 := by
   unfold getLocalState
   step
   step
   step
-  simp_all [PersistentGlobalState.GlobalStateInv.invariant]
+  simp_all [PersistentGlobalState.GlobalStateInv.Invariant]
 
 end Proof
 
@@ -168,7 +168,7 @@ def compromise
   [Bytes.Def] [Bytes.length.Def]
   [Bytes has% Literal] [Bytes.length has% Literal]
   [Bytes has% Concat] [Bytes.length has% Concat]
-  [Comparse.ParseableSerializeable StateT]
+  [Comparse.ParseableSerializable StateT]
   [ExecTrace.Def]
   [ExecTrace has% Network]
   [ExecTrace has% State StateT]
@@ -189,7 +189,7 @@ def LocalStateCompromised
   PersistentGlobalState.GlobalStateCompromised ({ participant, state }: LocalState StateT) tr
 
 public
-theorem LocalStateCompromised_le
+theorem LocalStateCompromised.mono
   {StateT: Type}
   [ExecTrace.Def] [ExecTrace has% Compromise StateT]
   (participant: Participant) (state: StateT)
@@ -201,8 +201,8 @@ theorem LocalStateCompromised_le
   simp [LocalStateCompromised]
   grind
 
-grind_pattern LocalStateCompromised_le => tr1 ≤ tr2, LocalStateCompromised participant state tr1
-grind_pattern [grind_later] LocalStateCompromised_le => tr1 ≤ tr2, LocalStateCompromised participant state tr1
+grind_pattern LocalStateCompromised.mono => tr1 ≤ tr2, LocalStateCompromised participant state tr1
+grind_pattern [grind_mono] LocalStateCompromised.mono => tr1 ≤ tr2, LocalStateCompromised participant state tr1
 
 end Execution
 
@@ -213,7 +213,7 @@ namespace Compromise
 #combine (StateT: Type) into
   ProofTrace,
   Trace.Invariant,
-  Trace.BaseAttackerKnows_implies_Publishable,
+  Trace.publishable_of_baseAttackerKnows,
 from
   PersistentGlobalState.Compromise (LocalState StateT)
 
@@ -228,16 +228,16 @@ def label
   PersistentGlobalState.label ({ participant, state }: LocalState StateT)
 
 public
-theorem label_isCorrupt
+theorem isCorrupt_label
   {StateT: Type}
   [ExecTrace.Def] [ExecTrace has% Compromise StateT]
   (participant: Participant) (state: StateT)
   (tr: ExecTrace)
-  : (label participant state).isCorrupt tr = LocalStateCompromised participant state tr
+  : (label participant state).IsCorrupt tr = LocalStateCompromised participant state tr
 := by
   grind [label, LocalStateCompromised]
 
-grind_pattern label_isCorrupt => (label participant state).isCorrupt tr
+grind_pattern isCorrupt_label => (label participant state).IsCorrupt tr
 
 public
 class CompromisableLocalStateInv
@@ -247,14 +247,14 @@ class CompromisableLocalStateInv
   [Bytes.length.Def]
   [Bytes has% Literal] [Bytes.length has% Literal]
   [Bytes has% Concat] [Bytes.length has% Concat]
-  [Comparse.ParseableSerializeable StateT]
+  [Comparse.ParseableSerializable StateT]
   [ExecTrace has% Compromise StateT]
 extends
   LocalStateInv StateT
 where
-  invariant_implies_KnowableBy:
+  knowableBy_of_invariant:
     ∀ (participant: Participant) (state: StateT) tr,
-      LocalStateInv.invariant participant state tr →
+      LocalStateInv.Invariant participant state tr →
       Comparse.IsWellFormed (Bytes.KnowableBy (label participant state)) state tr
 
 instance
@@ -263,16 +263,16 @@ instance
   [Bytes has% Literal] [Bytes.length has% Literal] [Bytes.Invariants has% Literal]
   [Bytes has% Concat] [Bytes.length has% Concat] [Bytes.Invariants has% Concat]
   (StateT: Type)
-  [Comparse.ParseableSerializeable StateT]
+  [Comparse.ParseableSerializable StateT]
   [ExecTrace has% Compromise StateT]
   [CompromisableLocalStateInv StateT]
   : PersistentGlobalState.CompromisableGlobalStateInv (LocalState StateT)
 where
-  invariant_implies_KnowableBy := by
+  knowableBy_of_invariant := by
     intro { participant, state } tr
-    have := CompromisableLocalStateInv.invariant_implies_KnowableBy participant state tr
+    have := CompromisableLocalStateInv.knowableBy_of_invariant participant state tr
     simp [label] at this
-    simp [PersistentGlobalState.GlobalStateInv.invariant]
+    simp [PersistentGlobalState.GlobalStateInv.Invariant]
     grind
 
 @[instance]
@@ -282,7 +282,7 @@ theorem compromise.proof
   [Bytes.Def] [Bytes.length.Def]
   [Bytes has% Literal] [Bytes.length has% Literal]
   [Bytes has% Concat] [Bytes.length has% Concat]
-  [Comparse.ParseableSerializeable StateT]
+  [Comparse.ParseableSerializable StateT]
   [ExecTrace.Def] [ProofTrace.Def] [Trace.Invariant.Def]
   [ExecTrace has% Network]
   [ProofTrace has% Network]
@@ -293,7 +293,7 @@ theorem compromise.proof
   [Bytes.Invariants.Def] [Bytes.Invariants.Lawful]
   [Bytes.Invariants has% Literal]
   [Bytes.Invariants has% Concat]
-  [Comparse.ParseableSerializeable StateT]
+  [Comparse.ParseableSerializable StateT]
   [CompromisableLocalStateInv StateT]
   [Trace.Invariant has% Network]
   [Trace.Invariant has% State StateT]
@@ -329,11 +329,11 @@ from
   (StateT: Type)
   [Bytes.Def] [Bytes.Invariants.Def]
   [Bytes.length.Def] [Bytes has% Literal] [Bytes.length has% Literal] [Bytes has% Concat] [Bytes.length has% Concat]
-  [Comparse.ParseableSerializeable StateT] [ExecTrace has% CompromisableState StateT]
+  [Comparse.ParseableSerializable StateT] [ExecTrace has% CompromisableState StateT]
   [CompromisableLocalStateInv StateT]
 into
   Trace.Invariant,
-  Trace.BaseAttackerKnows_implies_Publishable__noExecHas,
+  Trace.publishable_of_baseAttackerKnows__noExecHas,
 from
   State StateT,
   Compromise StateT,

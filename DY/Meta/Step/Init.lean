@@ -41,7 +41,7 @@ def preservesInvariantTelescope
     trace[Step] "Theorem after forall intro: {type}"
     let (fName, args) := type.getAppFnArgs
     trace[Step] "function name: {fName}, arguments: {args}"
-    if fName = ``DY.hoareTriple then
+    if fName = ``DY.Triple then
       guard (args.size = 9)
       pure (xs_and_bi, StepSpecTheorem.hoareTriple args[6]! args[7]! args[8]!)
     else if fName = ``DY.wp then
@@ -53,7 +53,7 @@ def preservesInvariantTelescope
       throwError "not a constant"
 
 inductive SpecType where
-  | let_binding (x:Expr) (xName:Name)
+  | letBinding (x:Expr) (xName:Name)
   | bind (x:Expr) (f:Expr) (xName:Name)
   | final (x:Expr)
 
@@ -66,7 +66,7 @@ def specTypeTelescope
     let type ← type.sanitize
     match type with
     | .letE declName _type value _body _nondep =>
-      pure (.let_binding value declName)
+      pure (.letBinding value declName)
     | .app _ _ =>
       let (funcName, args) := type.getAppFnArgs
       trace[Step] "specTypeTelescope: got {funcName} and {args}"
@@ -108,7 +108,7 @@ def parseStepArgs (args: TSyntax ``DY.Step.stepArgs): TacticM StepArgs
           Tactic.elabTerm xGhost none
         )
     pure {
-      xGhostTerm := ← makeTuple xGhostTerms
+      xGhostTerm := ← Meta.mkTuple xGhostTerms
       xGhostTermProvided := xGhosts.isSome
       preTactic := disch
     }
@@ -188,7 +188,7 @@ def introAndMassagePostX
     if ← isDefEq (← postXFv.getType) (.const ``True []) then
       goal.clear postXFv
     else
-      splitAndAt goal postXFv (prepend "h_" (← xFv.getUserName))
+      splitAndAt goal postXFv (Meta.prepend "h_" (← xFv.getUserName))
   pure goal
 
 -- Cannot mark it `reducible`
@@ -196,17 +196,17 @@ def introAndMassagePostX
 -- unfolds every reducible definition.
 @[expose, grind, simp]
 public
-def nonMono (α : Sort u) : Sort u := α
+def NonMono (α : Sort u) : Sort u := α
 
 public
-theorem makeNonMono {p: Prop} (h: p): Step.nonMono p := h
+theorem NonMono.intro {p: Prop} (h: p): Step.NonMono p := h
 
-syntax (name := make_non_monotone) "mark_non_monotone " ident : tactic
+syntax (name := mark_non_monotone) "mark_non_monotone " ident : tactic
 
 macro_rules
   | `(tactic| mark_non_monotone $t) =>
     `(tactic|
-      replace $t := DY.Step.makeNonMono $t
+      replace $t := DY.Step.NonMono.intro $t
     )
 
 -- Revert every fvar starting from `fvFrom` except the one satisfying `p`
@@ -229,10 +229,10 @@ def revertAllStartingFromExcept (mvarId : MVarId) (fvFrom: FVarId) (p: FVarId �
 
 -- adapted from Lean.MVarId.assert
 meta
-def myAssert (goal: Goal) (name: Name) (type: Expr): SymM (Goal × Goal) := do
+def assertHyp (goal: Goal) (name: Name) (type: Expr): SymM (Goal × Goal) := do
   let mvarId := goal.mvarId
   let (valMvarId, mvarId) ← mvarId.withContext do
-    mvarId.checkNotAssigned `myAssert
+    mvarId.checkNotAssigned `assertHyp
     let tag    ← mvarId.getTag
     let target ← mvarId.getType
     let newType := Lean.mkForall name BinderInfo.default type target
@@ -264,7 +264,7 @@ def getFirstBinderName (goal: Goal): SymM Name :=
   revert all assumptions (except the core ones about traces such as trace invariant etc)
   and re-introduce them one by one, applying monotonicity lemmas if needed.
   We prove the monotonized hypothesis using `grind`,
-  via the grind-set `grind_later`.
+  via the grind-set `grind_mono`.
   Because the context only grows, we use SymM,
   which allows to use incremental internalization and e-matching in grind.
 -/
@@ -338,8 +338,8 @@ def monotonizeContext
     -- hot-take: low generation limit is for cowards who don't trust their grind patterns
     gen := 1000,
   }
-  -- params emulate: grind only [grind_later]
-  let params ← mkParams config #[DY.grindLaterExt.getState (← Lean.getEnv)]
+  -- params emulate: grind only [grind_mono]
+  let params ← mkParams config #[DY.grindMonoExt.getState (← Lean.getEnv)]
 
   -- Introduce each assumption one by one,
   -- and register old assumptions that were monotonized
@@ -379,7 +379,7 @@ def monotonizeContext
         let ty ← hypFv.getType
         let ty ← ty.sanitize
         let (name, _) := ty.getAppFnArgs
-        pure (name = ``Step.nonMono: Bool)
+        pure (name = ``Step.NonMono: Bool)
 
       let dependsOnOldTrace: Bool ←
         goal.withContext do
@@ -398,7 +398,7 @@ def monotonizeContext
           let oldHypType ← hypFv.getType
           let newHypType := oldHypType.replaceFVarId trOldFv (mkFVar trMidFv)
           trace[Step] "new hypothesis {oldHypType} to {newHypType}"
-          myAssert goal hypUserName newHypType
+          assertHyp goal hypUserName newHypType
         goal := newGoal
 
         trace[Step] "grinding"
@@ -661,7 +661,7 @@ def evalStepBind
   : TacticM Unit
   := do
     evalStepAux args {
-      theoremName := ``DY.Traceful.bind_wp
+      theoremName := ``DY.Traceful.wp_bind
       nbArgs := 18
       nbUnifiedArgs := 17
       ghostPosition := 6,
@@ -679,7 +679,7 @@ def evalStepFinal
   : TacticM Unit
   := do
     evalStepAux args {
-      theoremName := ``DY.Traceful.finish_wp
+      theoremName := ``DY.Traceful.wp_of_triple
       nbArgs := 16
       nbUnifiedArgs := 15
       ghostPosition := 5
@@ -695,13 +695,13 @@ meta
 def applyLetTheorem (args: StepArgs) (goal: MVarId) (letFv: FVarId): TacticM Unit :=
   goal.withContext do
   withTraceNode `Step (fun _ => pure m!"Apply let theorem") do
-    -- applyTheoremExprForall = apply_hoare_triple_pure
-    let applyTheoremExprForall ← Term.mkConst ``DY.apply_hoare_triple_pure
+    -- applyTheoremExprForall = HoareTriplePureGhost.post_of_pre
+    let applyTheoremExprForall ← Term.mkConst ``DY.HoareTriplePureGhost.post_of_pre
     -- applyTheoremTypeForall = ∀ ghost x ..., post x tr
     let applyTheoremTypeForall ← inferType applyTheoremExprForall
     -- applyTheoremType = post x tr
     let (applyMVars, _, applyTheoremType) ← forallMetaTelescope applyTheoremTypeForall
-    -- applyTheoremExpr = apply_hoare_triple_pure ?ghost ?x ?...
+    -- applyTheoremExpr = HoareTriplePureGhost.post_of_pre ?ghost ?x ?...
     let applyTheoremExpr := mkAppN applyTheoremExprForall applyMVars
     let applyMVars := applyMVars.map (·.mvarId!)
 
@@ -747,7 +747,7 @@ def evalStep (args: StepArgs): TacticM Unit := do
   | (_, .wp func _post _tr) =>
     trace[Step] "goal is `preserves_invariant_on` on function {func}"
     match ← specTypeTelescope func with
-    | .let_binding _x _xName =>
+    | .letBinding _x _xName =>
       evalStepLet args
     | .bind x f xName =>
       trace[Step] "function is a bind, x={x}, x name={xName}, f={f}"
@@ -758,7 +758,7 @@ def evalStep (args: StepArgs): TacticM Unit := do
   | (_, .hoareTriple func _pre _post) =>
     trace[Step] "goal is `preserves_invariant` on function {func}, unfolding and recursing"
     let goal ← getMainGoal
-    let goal ← Lean.Meta.unfoldTarget goal ``DY.hoareTriple
+    let goal ← Lean.Meta.unfoldTarget goal ``DY.Triple
     let (_trFv, goal) ← goal.intro1P
     let (preFv, goal) ← goal.intro1
     let goal ← clearFvIfTrue goal preFv

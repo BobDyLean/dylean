@@ -23,7 +23,7 @@ instance: HasExecBytes where
 from
   Network,
   Random,
-  ProtocolEvent TheEvent,
+  ProtocolEvent MerkleTreeEvent,
   PersistentLocalState.CompromisableState ServerState,
   LongTermKeys "MerkleTree PKI",
 
@@ -34,7 +34,7 @@ instance: HasExecTrace where
 from
   Network,
   Random,
-  ProtocolEvent TheEvent,
+  ProtocolEvent MerkleTreeEvent,
   PersistentLocalState.CompromisableState ServerState,
   LongTermKeys "MerkleTree PKI",
 
@@ -51,15 +51,15 @@ instance: HasBytesInvariants where
 
 #combine +toplevel into
   Trace.Invariant,
-  Trace.BaseAttackerKnows_implies_Publishable,
+  Trace.publishable_of_baseAttackerKnows,
 from
   Network,
   Random,
-  ProtocolEvent TheEvent,
+  ProtocolEvent MerkleTreeEvent,
   PersistentLocalState.CompromisableState ServerState,
   LongTermKeys "MerkleTree PKI",
 
-#combine +toplevel into Bytes.AttackerKnows_implies_Publishable from
+#combine +toplevel into Bytes.publishable_of_attackerKnows from
   Literal,
   Concat,
   Hash,

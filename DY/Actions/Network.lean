@@ -16,7 +16,7 @@ structure TracePart.Exec where
 
 public
 def TracePart.baseAttackerKnows [ExecTrace.Def]: Trace.BaseAttackerKnows.Part TracePart.Exec where
-  attackerKnows _ entry msg := msg = entry.msg
+  AttackerKnows _ entry msg := msg = entry.msg
 
 public
 def sendMessage [ExecTrace.Def] [ExecTrace has% Network] (msg: Bytes): Traceful Nat :=
@@ -47,7 +47,7 @@ def _root_.DY.Trace.MessageSent
   exists i, tr.MessageSentAt b i
 
 public
-def _root_.DY.Trace.getMessageSentAt
+def _root_.DY.Trace.messageSentAt?
   [ExecTrace.Def] [ExecTrace has% Network]
   (i: Nat)
   (tr: ExecTrace)
@@ -58,17 +58,17 @@ def _root_.DY.Trace.getMessageSentAt
   | some entry => entry.msg
 
 public
-theorem _root_.DY.Trace.MessageSentAt_eq_getMessageSentAt
+theorem _root_.DY.Trace.messageSentAt_iff_messageSentAt?_eq_some
   [ExecTrace.Def]
   [ExecTrace has% Network]
   (msg: Bytes) (i: Nat) (tr: ExecTrace)
-  : tr.MessageSentAt msg i = (tr.getMessageSentAt i = some msg)
+  : tr.MessageSentAt msg i = (tr.messageSentAt? i = some msg)
 := by
-  dsimp only [Trace.MessageSentAt, Trace.getMessageSentAt]
+  dsimp only [Trace.MessageSentAt, Trace.messageSentAt?]
   grind [cases TracePart.Exec]
 
 public
-theorem _root_.DY.Trace.MessageSentAt_implies_AttackerKnows
+theorem _root_.DY.Trace.attackerKnows_of_messageSentAt
   [ExecTrace.Def] [ExecTrace has% Network]
   [Trace.BaseAttackerKnows.Def] [Bytes.AttackerKnows.Def]
   [Trace.BaseAttackerKnows has% Network]
@@ -78,8 +78,8 @@ theorem _root_.DY.Trace.MessageSentAt_implies_AttackerKnows
 := by
   dsimp only [Trace.MessageSentAt]
   intro h
-  apply Bytes.AttackerKnows.prove_from_base
-  apply Trace.prove_BaseAttackerKnows TracePart.baseAttackerKnows tr { msg := b } b i
+  apply Bytes.AttackerKnows.of_base
+  apply Trace.BaseAttackerKnows.intro TracePart.baseAttackerKnows tr { msg := b } b i
   · grind
   simp [TracePart.baseAttackerKnows]
 
@@ -101,7 +101,7 @@ instance TracePart.invariant
   [ExecTrace.Def] [ProofTrace.Def] [Bytes.Invariants.Def]
   : Trace.Invariant.Part TracePart.Proof
 where
-  invariant tr entry :=
+  Invariant tr entry :=
     entry.msg.Publishable tr
 
 public
@@ -110,10 +110,10 @@ instance
   [ExecTrace has% Network]
   [ProofTrace has% Network]
   [Trace.Invariant has% Network]:
-  Trace.BaseAttackerKnows_implies_Publishable.Part TracePart.Proof TracePart.baseAttackerKnows
+  Trace.publishable_of_baseAttackerKnows.Part TracePart.Proof TracePart.baseAttackerKnows
 where
   pf trBefore entry b := by
-    simp [Trace.Invariant.Part.invariant, TracePart.baseAttackerKnows, ProofTrace.Part.erase]
+    simp [Trace.Invariant.Part.Invariant, TracePart.baseAttackerKnows, ProofTrace.Part.erase]
     grind
 
 @[instance]
@@ -132,7 +132,7 @@ theorem sendMessage.proof
 := by
   unfold sendMessage
   dsimp only
-  step with ⟨ fun _ => TracePart.Exec.mk msg ⟩ by simp_all [ProofTrace.Part.erase, Trace.Invariant.Part.invariant]
+  step with ⟨ fun _ => TracePart.Exec.mk msg ⟩ by simp_all [ProofTrace.Part.erase, Trace.Invariant.Part.Invariant]
   grind
 
 @[instance]
@@ -151,7 +151,7 @@ theorem receiveMessage.proof
 := by
   unfold receiveMessage
   step
-  have: msg.msg.Publishable tr := by simp_all [ProofTrace.Part.erase, Trace.Invariant.Part.invariant]; grind
+  have: msg.msg.Publishable tr := by simp_all [ProofTrace.Part.erase, Trace.Invariant.Part.Invariant]; grind
   rename_i h_msg; clear h_msg
   step
   grind
@@ -178,33 +178,33 @@ theorem receiveMessage.preservesReachability
 := by
   dsimp only [receiveMessage, Traceful.PreservesReachability]
   intro tr h_reach h_pre
-  apply Traceful.PreservesReachabilityFrom_bind
+  apply Traceful.PreservesReachabilityFrom.bind
   · apply getEntry.preservesReachability
   · grind
   · grind
   intro entry tr h_post h_reach h_le
 
-  apply Traceful.PreservesReachabilityFrom_pure
+  apply Traceful.PreservesReachabilityFrom.pure
   · grind
 
-  apply Bytes.AttackerKnows.prove_from_base
-  apply Trace.prove_BaseAttackerKnows TracePart.baseAttackerKnows tr entry entry.msg msgHandle
+  apply Bytes.AttackerKnows.of_base
+  apply Trace.BaseAttackerKnows.intro TracePart.baseAttackerKnows tr entry entry.msg msgHandle
   · grind
   simp [TracePart.baseAttackerKnows]
 
 variable [ProofTrace.Def] [Trace.Invariant.Def]
 variable [Bytes.Invariants.Def] [Bytes.Invariants.Lawful]
 variable [ProofTrace has% Network] [Trace.Invariant has% Network]
-variable [Trace.BaseAttackerKnows_implies_Publishable.Proof] [Bytes.AttackerKnows_implies_Publishable.Proof]
+variable [Trace.publishable_of_baseAttackerKnows.Proof] [Bytes.publishable_of_attackerKnows.Proof]
 
 public
-instance: Trace.Reachable_implies_Invariant.Part transitionSystem
+instance: Trace.invariant_of_reachable.Part transitionSystem
 where
   pf b := by
     apply HoareTriple.mk
     have := (sendMessage.proof b).pf
-    unfold hoareTriple at *
-    grind [Bytes.AttackerKnows_implies_Publishable]
+    unfold Triple at *
+    grind [Bytes.publishable_of_attackerKnows]
 
 end Reachability
 

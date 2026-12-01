@@ -32,7 +32,7 @@ def merkleTreeHash_reduceCollision
   if l1 = l2 then
     (Comparse.BytesLike.empty, Comparse.BytesLike.empty)
   else if ¬ (hashInput1 = hashInput2) then
-    ((MerkleTreeNode.mf mf).serialize hashInput1, (MerkleTreeNode.mf mf).serialize hashInput2)
+    ((MerkleTreeNode.format mf).serialize hashInput1, (MerkleTreeNode.format mf).serialize hashInput2)
   else
     if _: l1 matches _::_::_ ∧ l2 matches _::_::_ then
       let k1 := previousPowerOfTwo l1.length
@@ -57,7 +57,7 @@ theorem merkleTreeHash_reduceCollision_correct
   [Comparse.BytesLike Bytes] [DY.Hash.CanHash Bytes]
   {α: Type} (mf: Comparse.ExtensibleMessageFormat Bytes α)
   [DecidableEq Bytes] [DecidableEq α]
-  [mf.IsNonAmbiguous]
+  [mf.IsUnambiguous]
   (l1 l2: List α)
   (h: merkleTreeHash mf l1 = merkleTreeHash mf l2)
   : l1 = l2 ∨
@@ -66,7 +66,7 @@ theorem merkleTreeHash_reduceCollision_correct
   fun_induction merkleTreeHash_reduceCollision mf l1 l2
   · left; rfl
   · right
-    grind [merkleTreeHash, IsHashCollision, Comparse.ExtensibleMessageFormat.IsNonAmbiguous.parse_serialize_inv]
+    grind [merkleTreeHash, IsHashCollision, Comparse.ExtensibleMessageFormat.IsUnambiguous.parse_serialize]
   · right
     grind [merkleTreeHashInput, merkleTreeHash]
   · right
@@ -90,7 +90,7 @@ def checkInclusionProof_reduceHashCollision
   if l[i]? = some leaf then
     (Comparse.BytesLike.empty, Comparse.BytesLike.empty)
   else if ¬ (hashInput1 = hashInput2) then
-    ((MerkleTreeNode.mf mf).serialize hashInput1, (MerkleTreeNode.mf mf).serialize hashInput2)
+    ((MerkleTreeNode.format mf).serialize hashInput1, (MerkleTreeNode.format mf).serialize hashInput2)
   else
     match proof with
     | _::proofTail =>
@@ -106,7 +106,7 @@ theorem checkInclusionProof_reduceHashCollision_correct
   [Comparse.BytesLike Bytes] [DY.Hash.CanHash Bytes]
   {α: Type} (mf: Comparse.ExtensibleMessageFormat Bytes α)
   [DecidableEq Bytes] [DecidableEq α]
-  [mf.IsNonAmbiguous]
+  [mf.IsUnambiguous]
   (proof: List Bytes) (leaf: α)
   (i: Nat)
   (l: List α)
@@ -117,7 +117,7 @@ theorem checkInclusionProof_reduceHashCollision_correct
   fun_induction checkInclusionProof_reduceHashCollision mf proof leaf i l
   · left; assumption
   · right
-    grind [checkInclusionProof, inclusionProofToRootHash, merkleTreeHash, IsHashCollision, Comparse.ExtensibleMessageFormat.IsNonAmbiguous.parse_serialize_inv]
+    grind [checkInclusionProof, inclusionProofToRootHash, merkleTreeHash, IsHashCollision, Comparse.ExtensibleMessageFormat.IsUnambiguous.parse_serialize]
   · have := merkleTreeHashInput.eq_def mf -- ?
     grind [checkInclusionProof, inclusionProofToRootHashInput]
   · have := merkleTreeHashInput.eq_def mf -- ?
@@ -136,7 +136,7 @@ class HasProofTrace extends HasExecTrace where
   [traceProof: ProofTrace.Def]
   [traceProof0: ProofTrace has% Network]
   [traceProof1: ProofTrace has% Random]
-  [traceProof2: ProofTrace has% ProtocolEvent TheEvent]
+  [traceProof2: ProofTrace has% ProtocolEvent MerkleTreeEvent]
   [traceProof3: ProofTrace has% LongTermKeys "MerkleTree PKI"]
   [traceProof4: ProofTrace has% PersistentLocalState.CompromisableState ServerState]
 
@@ -156,7 +156,7 @@ variable [HasProofTrace]
 structure LongTermKeyUsage where
   principal: Participant
 
-instance : Comparse.ParseableSerializeable LongTermKeyUsage := .make <|
+instance : Comparse.ParseableSerializable LongTermKeyUsage := .mk <|
   .triviallyIsomorphic
     (.string)
     (fun principal => { principal })
@@ -172,7 +172,7 @@ def mkLongTermKeyUsage (me: Participant): Usage := {
 instance MerkleTreeSignPred
   : Signature.SignPred
 where
-  pred skUsg _vk msg tr :=
+  Pred skUsg _vk msg tr :=
     ∃ server, skUsg = mkLongTermKeyUsage server ∧ (
       match Comparse.parse msg with
       | none => False
@@ -180,7 +180,7 @@ where
         ∃ elements,
           tbs.rootHash = merkleTreeHash .bytes elements ∧
           tbs.length = elements.length ∧
-          (∀ element, element ∈ elements → tr.erase.EventLogged (TheEvent.ServerAuthenticated server element))
+          (∀ element, element ∈ elements → tr.erase.EventLogged (MerkleTreeEvent.serverAuthenticated server element))
       )
     )
 
@@ -189,8 +189,8 @@ instance
   [Bytes.Invariants.Def]
   : Signature.SignPred.Lawful
 where
-  pred_later := by
-    simp [Signature.SignPred.pred]
+  pred_mono := by
+    simp [Signature.SignPred.Pred]
     grind
 
 end BytesInvariants
@@ -221,34 +221,34 @@ public section TraceInvariant
 
 variable [HasBytesInvariants]
 
-instance TheEvent.invariant [HasProofTrace] : ProtocolEvent.EventInv (TheEvent)
+instance MerkleTreeEvent.invariant [HasProofTrace] : ProtocolEvent.EventInv (MerkleTreeEvent)
 where
-  invariant tr ev :=
+  Invariant tr ev :=
     match ev with
-    | .ServerAuthenticated .. => True
-    | .ClientAccept server element =>
-      tr.erase.EventLogged (TheEvent.ServerAuthenticated server element) ∨
-      (∃ spk, (LongTermKeys.label "MerkleTree PKI" server spk).isCorrupt tr.erase)
+    | .serverAuthenticated .. => True
+    | .clientAccept server element =>
+      tr.erase.EventLogged (MerkleTreeEvent.serverAuthenticated server element) ∨
+      (∃ spk, (LongTermKeys.label "MerkleTree PKI" server spk).IsCorrupt tr.erase)
 
 @[grind]
 instance : LongTermKeys.ProofConfig "MerkleTree PKI" mkLongTermKeyUsage (LongTermKeys.label "MerkleTree PKI")
 where
   IsLongTermPublicKey who vk tr :=
     vk.Publishable tr ∧
-    vk.signkeyLabel tr = LongTermKeys.label "MerkleTree PKI" who vk ∧
-    vk.SignkeyHasUsage (mkLongTermKeyUsage who) tr
+    vk.signKeyLabel tr = LongTermKeys.label "MerkleTree PKI" who vk ∧
+    vk.SignKeyHasUsage (mkLongTermKeyUsage who) tr
 
-  IsLongTermPublicKey_implied := by
+  isLongTermPublicKey_of_invariant := by
     simp_all [Bytes.Publishable]
     grind
 
 instance ServerStateInv : PersistentLocalState.CompromisableLocalStateInv ServerState
 where
-  invariant me st tr :=
+  Invariant me st tr :=
     Comparse.IsWellFormed Bytes.Publishable st tr
-  invariant_later := by grind
-  invariant_implies_KnowableBy participant state tr := by
-    grind [canFlowTrans]
+  invariant_mono := by grind
+  knowableBy_of_invariant participant state tr := by
+    grind [Label.canFlow_trans]
 
 end TraceInvariant
 
@@ -259,11 +259,11 @@ class HasTraceInvariant extends HasBytesInvariants where
   [traceInv: Trace.Invariant.Def]
   [traceInv0: Trace.Invariant has% Network]
   [traceInv1: Trace.Invariant has% Random]
-  [traceInv2: Trace.Invariant has% ProtocolEvent TheEvent]
+  [traceInv2: Trace.Invariant has% ProtocolEvent MerkleTreeEvent]
   [traceInv3: Trace.Invariant has% LongTermKeys "MerkleTree PKI"]
   [traceInv4: Trace.Invariant has% PersistentLocalState.CompromisableState ServerState]
-  [attBaseThm: Trace.BaseAttackerKnows_implies_Publishable.Proof]
-  [attThm: Bytes.AttackerKnows_implies_Publishable.Proof]
+  [attBaseThm: Trace.publishable_of_baseAttackerKnows.Proof]
+  [attThm: Bytes.publishable_of_attackerKnows.Proof]
 
 attribute [reducible, scoped instance] HasTraceInvariant.traceInv
 attribute [           scoped instance] HasTraceInvariant.traceInv0
@@ -283,13 +283,13 @@ theorem pred_merkleTreeHash
   {α: Type} (mf: Comparse.ExtensibleMessageFormat Bytes α)
   (l: List α)
   (pred: Bytes → Prop) [Comparse.BytesCompatiblePred pred] (h_pred: ∀ b, pred b → pred (Hash.hash b))
-  : (∀ x ∈ l, mf.wf pred x) →
+  : (∀ x ∈ l, mf.Wf pred x) →
     pred (merkleTreeHash mf l)
 := by
   intro h_l
   simp only [merkleTreeHash]
   apply h_pred
-  suffices (MerkleTreeNode.mf mf).wf pred (merkleTreeHashInput mf l) by simp_all [Comparse.ExtensibleMessageFormat.wf_eq]
+  suffices (MerkleTreeNode.format mf).Wf pred (merkleTreeHashInput mf l) by simp_all [Comparse.ExtensibleMessageFormat.wf_eq]
   exact match _: l with
   | [] => by
     simp [merkleTreeHashInput]
@@ -309,7 +309,7 @@ theorem pred_mkInclusionProof
   {α: Type} (mf: Comparse.ExtensibleMessageFormat Bytes α)
   (l: List α) (i: Nat) (h_i: i < l.length)
   (pred: Bytes → Prop) [Comparse.BytesCompatiblePred pred] (h_pred: ∀ b, pred b → pred (Hash.hash b))
-  : (∀ x ∈ l, mf.wf pred x) →
+  : (∀ x ∈ l, mf.Wf pred x) →
     (∀ x ∈ mkInclusionProof mf l i h_i, pred x)
 :=
   match _: l with
@@ -334,7 +334,7 @@ attribute [local grind] LongTermKeys.IsLongTermPublicKey
 attribute [local grind] LongTermKeys.IsLongTermSecretKey
 
 @[grind]
-def Server.authenticate.loopInv
+def Server.authenticate.LoopInv
   [HasTraceInvariant]
   (server: Participant)
   (handles: List Nat)
@@ -343,21 +343,21 @@ def Server.authenticate.loopInv
   fun (_, elements) tr =>
     ∀ msg, msg ∈ elements → (
       msg.Publishable tr ∧
-      tr.erase.EventLogged (TheEvent.ServerAuthenticated server msg)
+      tr.erase.EventLogged (MerkleTreeEvent.serverAuthenticated server msg)
     )
 
-theorem Server.authenticate.loopInv_le
+theorem Server.authenticate.LoopInv.mono
   [HasTraceInvariant]
   (server: Participant) (handles: List Nat)
   (x: handles.Cursor × Array Bytes)
   (tr1 tr2: ProofTrace)
   : tr1 ≤ tr2 →
-    Server.authenticate.loopInv server handles x tr1 →
-    Server.authenticate.loopInv server handles x tr2
+    Server.authenticate.LoopInv server handles x tr1 →
+    Server.authenticate.LoopInv server handles x tr2
 := by
-  grind [Server.authenticate.loopInv]
+  grind [Server.authenticate.LoopInv]
 
-grind_pattern [grind_later] Server.authenticate.loopInv_le => tr1 ≤ tr2, Server.authenticate.loopInv server handles x tr1
+grind_pattern [grind_mono] Server.authenticate.LoopInv.mono => tr1 ≤ tr2, Server.authenticate.LoopInv server handles x tr1
 
 @[instance]
 theorem Server.authenticate.proof
@@ -370,7 +370,7 @@ theorem Server.authenticate.proof
 := by
   unfold Server.authenticate
   step_intro
-  step with ⟨({ inv := loopInv server msgHandles, step := ?_ }: LoopInvariantAndProof _ _)⟩ by grind
+  step with ⟨({ Inv := LoopInv server msgHandles, step := ?_ }: LoopInvariantAndProof _ _)⟩ by grind
   step_intro
   step
   step_intro
@@ -381,20 +381,20 @@ theorem Server.authenticate.proof
     have := pred_merkleTreeHash .bytes elements.toList (Bytes.Publishable · tr) (by simp [Bytes.Publishable]) (by simp; grind)
     grind
   step with ⟨ mkLongTermKeyUsage server ⟩ by
-    dsimp only [Signature.SignPred.pred]
+    dsimp only [Signature.SignPred.Pred]
     grind
   step_intro
   have: tbsBytes.Publishable tr := by grind
   have: sig.Publishable tr := by grind
   step
-  step by dsimp only [PersistentLocalState.LocalStateInv.invariant]; grind
+  step by dsimp only [PersistentLocalState.LocalStateInv.Invariant]; grind
   step
   grind
 where finally
   · intro pref cur suff h messages
     step_intro
     step
-    step by simp [ProtocolEvent.EventInv.invariant]
+    step by simp [ProtocolEvent.EventInv.Invariant]
     step_intro
     step
     simp_all
@@ -415,9 +415,9 @@ theorem Server.proveInclusion.proof
   split
   · step
   step_intro
-  have: elements[i].Publishable tr := by simp_all [PersistentLocalState.LocalStateInv.invariant]; grind
+  have: elements[i].Publishable tr := by simp_all [PersistentLocalState.LocalStateInv.Invariant]; grind
   have: ∀ element, element ∈ mkInclusionProof .bytes elements i (by grind) → element.Publishable tr := by
-    have := pred_mkInclusionProof .bytes elements i (by grind) (Bytes.Publishable · tr) (by simp [Bytes.Publishable]) (by simp_all [PersistentLocalState.LocalStateInv.invariant]; grind)
+    have := pred_mkInclusionProof .bytes elements i (by grind) (Bytes.Publishable · tr) (by simp [Bytes.Publishable]) (by simp_all [PersistentLocalState.LocalStateInv.Invariant]; grind)
     grind
   step
   grind
@@ -441,8 +441,8 @@ theorem Client.checkInclusion.proof
   step
   step by
     have := checkInclusionProof_reduceHashCollision_correct .bytes element.inclusionProof element.element element.i
-    simp [ProtocolEvent.EventInv.invariant]
-    simp_all [Signature.SignPred.pred]
+    simp [ProtocolEvent.EventInv.Invariant]
+    simp_all [Signature.SignPred.Pred]
     grind [Hash.hash_inj, IsHashCollision]
   grind
 
@@ -458,13 +458,13 @@ variable [HasTraceInvariant]
 
 -- Future work: the following section is boilerplate that could be meta-programmed
 section
-public instance: Trace.Reachable_implies_Invariant.Part Server.authenticate.transitionSystem := .mk (fun (server, msgHandles, skHandle) => Server.authenticate.proof server msgHandles skHandle)
-public instance: Trace.Reachable_implies_Invariant.Part Server.proveInclusion.transitionSystem := .mk (fun (server, i, stHandle) => Server.proveInclusion.proof server i stHandle)
-public instance: Trace.Reachable_implies_Invariant.Part Client.checkInclusion.transitionSystem := .mk (fun (server, msgSigHandle, msgInclHandle, pkHandle) => Client.checkInclusion.proof server msgSigHandle msgInclHandle pkHandle)
-public instance: Trace.Reachable_implies_Invariant.Part ServerState.compromise.transitionSystem := .mk (fun (stHandle) => ServerState.compromise.proof stHandle)
+public instance: Trace.invariant_of_reachable.Part Server.authenticate.transitionSystem := .mk (fun (server, msgHandles, skHandle) => Server.authenticate.proof server msgHandles skHandle)
+public instance: Trace.invariant_of_reachable.Part Server.proveInclusion.transitionSystem := .mk (fun (server, i, stHandle) => Server.proveInclusion.proof server i stHandle)
+public instance: Trace.invariant_of_reachable.Part Client.checkInclusion.transitionSystem := .mk (fun (server, msgSigHandle, msgInclHandle, pkHandle) => Client.checkInclusion.proof server msgSigHandle msgInclHandle pkHandle)
+public instance: Trace.invariant_of_reachable.Part ServerState.compromise.transitionSystem := .mk (fun (stHandle) => ServerState.compromise.proof stHandle)
 end
 
-#combine into Trace.Reachable_implies_Invariant from
+#combine into Trace.invariant_of_reachable from
   Network,
   Random,
   LongTermKeys "MerkleTree PKI",

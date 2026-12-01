@@ -7,20 +7,20 @@ class BytesLike (Bytes:Type) where
   length: Bytes → Nat
 
   empty: Bytes
-  empty_length: length empty = 0
+  length_empty: length empty = 0
 
   recognizeEmpty: Bytes → Bool
-  recognizeEmpty_correct:
+  recognizeEmpty_iff:
     ∀ b:Bytes,
     recognizeEmpty b ↔ b = empty
 
   concat: Bytes → Bytes → Bytes
-  concat_length:
+  length_concat:
     ∀ b1 b2:Bytes,
     length (concat b1 b2) = (length b1) + (length b2)
 
   split: Bytes → Nat → Option (Bytes × Bytes)
-  split_length:
+  length_split:
     ∀ b: Bytes, ∀ i: Nat,
     match split b i with
     | none => True
@@ -39,13 +39,13 @@ class BytesLike (Bytes:Type) where
   toByteArray (b: Bytes): Option ByteArray
   fromByteArray (b: ByteArray): Bytes
 
-  fromByteArray_length:
+  length_fromByteArray:
     ∀ b: ByteArray, length (fromByteArray b) = b.size
 
-  to_from_ByteArray:
+  toByteArray_fromByteArray:
     ∀ b: ByteArray, toByteArray (fromByteArray b) = some b
 
-  from_to_ByteArray:
+  fromByteArray_toByteArray:
     ∀ b: Bytes,
       match toByteArray b with
       | none => True
@@ -74,21 +74,21 @@ def concatPrefixes (prefixes: List Bytes) (suffix: Bytes) :=
   List.foldr BytesLike.concat suffix prefixes
 
 public
-class NonExtensibleMessageFormat.IsNonAmbiguous {a: Type} (mf: NonExtensibleMessageFormat Bytes a) where
-  parse_serialize_inv (mf):
+class NonExtensibleMessageFormat.IsUnambiguous {a: Type} (mf: NonExtensibleMessageFormat Bytes a) where
+  parse_serialize (mf):
     ∀ x: a, ∀ suffix: Bytes,
     mf.parse (concatPrefixes (mf.serialize x) suffix) = some ⟨x, suffix⟩
 
 public
 class NonExtensibleMessageFormat.HasUniqueRepresentation {a: Type} (mf: NonExtensibleMessageFormat Bytes a) where
-  serialize_parse_inv (mf):
+  serialize_parse (mf):
     ∀ buf: Bytes,
     match mf.parse buf with
     | none => True
     | some ⟨x, suffix⟩ => buf = concatPrefixes (mf.serialize x) suffix
 
 public
-class NonExtensibleMessageFormat.ParseConsumes {a: Type} (mf: NonExtensibleMessageFormat Bytes a) where
+class NonExtensibleMessageFormat.IsConsuming {a: Type} (mf: NonExtensibleMessageFormat Bytes a) where
   parse_consumes (mf):
     ∀ buf,
       match mf.parse buf with
@@ -97,14 +97,14 @@ class NonExtensibleMessageFormat.ParseConsumes {a: Type} (mf: NonExtensibleMessa
         BytesLike.length suffix < BytesLike.length buf
 
 public
-class ExtensibleMessageFormat.IsNonAmbiguous {a: Type} (mf: ExtensibleMessageFormat Bytes a) where
-  parse_serialize_inv (mf):
+class ExtensibleMessageFormat.IsUnambiguous {a: Type} (mf: ExtensibleMessageFormat Bytes a) where
+  parse_serialize (mf):
     ∀ x: a,
     mf.parse (mf.serialize x) = some x
 
 public
 class ExtensibleMessageFormat.HasUniqueRepresentation {a: Type} (mf: ExtensibleMessageFormat Bytes a) where
-  serialize_parse_inv (mf):
+  serialize_parse (mf):
     ∀ buf: Bytes,
     match mf.parse buf with
     | none => True
@@ -121,7 +121,7 @@ class BytesCompatiblePred (pred: Bytes → Prop) where
   pred_fromByteArray: ∀ b, pred (BytesLike.fromByteArray b)
 
 public
-def ExtensibleMessageFormat.wf
+def ExtensibleMessageFormat.Wf
   {a: Type}
   (mf: ExtensibleMessageFormat Bytes a)
   (pred: Bytes → Prop)
@@ -131,7 +131,7 @@ def ExtensibleMessageFormat.wf
   pred (mf.serialize x)
 
 public
-def NonExtensibleMessageFormat.wf
+def NonExtensibleMessageFormat.Wf
   {a: Type}
   (mf: NonExtensibleMessageFormat Bytes a)
   (pred: Bytes → Prop)
@@ -146,8 +146,8 @@ theorem ExtensibleMessageFormat.wf_eq
   (mf: ExtensibleMessageFormat Bytes a)
   (pred: Bytes → Prop)
   (x: a)
-  : mf.wf pred x = pred (mf.serialize x)
+  : mf.Wf pred x = pred (mf.serialize x)
 := by
-  simp [ExtensibleMessageFormat.wf]
+  simp [ExtensibleMessageFormat.Wf]
 
 end Comparse

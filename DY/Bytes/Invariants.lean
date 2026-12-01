@@ -30,14 +30,14 @@ public
 def Bytes.WellFormed [Bytes.WellFormed.Def] (b: Bytes) : BytesWellFormedT :=
   Bytes.rec Bytes.WellFormed.Def.whole b
 
-@[has_suffix BytesPart.invariants.well_formed]
+@[has_suffix BytesPart.invariants.WellFormed]
 public
 class Bytes.WellFormed.Has [Bytes.WellFormed.Def] {SubF: Type → Type} [Bytes.Part SubF] [Bytes.Has SubF] (binv: outParam (Bytes.Function.Part SubF BytesWellFormedT)) where
   pf: Bytes.Function.Has binv Bytes.WellFormed.Def.whole
 
 @[simp]
 public
-theorem Bytes.WellFormed.eq
+theorem Bytes.wellFormed_pack
   {SubF: Type → Type} [Bytes.Part SubF] [Bytes.Has SubF]
   [Bytes.WellFormed.Def]
   {binv: Bytes.Function.Part SubF BytesWellFormedT}
@@ -48,19 +48,19 @@ theorem Bytes.WellFormed.eq
 := by
   apply congrFun
   have := tc.pf
-  apply Bytes.rec_eq
+  apply Bytes.rec_pack
 
-grind_pattern Bytes.WellFormed.eq => b.pack.WellFormed tr
+grind_pattern Bytes.wellFormed_pack => b.pack.WellFormed tr
 
 -- Well formed later
 
 public
-class Bytes.WellFormed.later.Proof [Bytes.WellFormed.Def] where
+class Bytes.WellFormed.mono.Proof [Bytes.WellFormed.Def] where
   whole: Bytes.Proof1 Bytes.WellFormed.Def.whole (fun bwf => ∀ tr1 tr2, tr1 ≤ tr2 → bwf tr1 → bwf tr2)
 
 public
-theorem Bytes.WellFormed.later
-  [Bytes.WellFormed.Def] [Bytes.WellFormed.later.Proof]
+theorem Bytes.WellFormed.mono
+  [Bytes.WellFormed.Def] [Bytes.WellFormed.mono.Proof]
   (b: Bytes)
   (tr1 tr2: ProofTrace)
   :
@@ -68,9 +68,9 @@ theorem Bytes.WellFormed.later
   Bytes.WellFormed b tr1 →
   Bytes.WellFormed b tr2
 := by
-  apply Bytes.WellFormed.later.Proof.whole.prove
+  apply Bytes.WellFormed.mono.Proof.whole.apply
 
-grind_pattern Bytes.WellFormed.later => Bytes.WellFormed b tr1, tr1 ≤ tr2
+grind_pattern Bytes.WellFormed.mono => Bytes.WellFormed b tr1, tr1 ≤ tr2
 
 -- Usage
 
@@ -88,27 +88,27 @@ def Usage.nothing: Usage where
   data := none
 
 public
-abbrev GetUsageT := ProofTrace → Usage
+abbrev BytesUsageT := ProofTrace → Usage
 
 public
 class Bytes.usage.Def where
-  whole: Bytes.Function GetUsageT
+  whole: Bytes.Function BytesUsageT
 
 public
-def Bytes.usage [Bytes.usage.Def] (b: Bytes) : GetUsageT :=
+def Bytes.usage [Bytes.usage.Def] (b: Bytes) : BytesUsageT :=
   Bytes.rec Bytes.usage.Def.whole b
 
 @[has_suffix BytesPart.invariants.usage]
 public
-class Bytes.usage.Has [Bytes.usage.Def] {SubF: Type → Type} [Bytes.Part SubF] [Bytes.Has SubF] (binv: outParam (Bytes.Function.Part SubF GetUsageT)) where
+class Bytes.usage.Has [Bytes.usage.Def] {SubF: Type → Type} [Bytes.Part SubF] [Bytes.Has SubF] (binv: outParam (Bytes.Function.Part SubF BytesUsageT)) where
   pf: Bytes.Function.Has binv Bytes.usage.Def.whole
 
 @[simp]
 public
-theorem Bytes.usage.eq
+theorem Bytes.usage_pack
   {SubF: Type → Type} [Bytes.Part SubF] [Bytes.Has SubF]
   [Bytes.usage.Def]
-  {binv: Bytes.Function.Part SubF GetUsageT}
+  {binv: Bytes.Function.Part SubF BytesUsageT}
   [tc: Bytes.usage.Has binv]
   (b: BytesView SubF)
   (tr: ProofTrace)
@@ -116,19 +116,19 @@ theorem Bytes.usage.eq
 := by
   apply congrFun
   have := tc.pf
-  apply Bytes.rec_eq
+  apply Bytes.rec_pack
 
-grind_pattern Bytes.usage.eq => (b.pack).usage tr
+grind_pattern Bytes.usage_pack => (b.pack).usage tr
 
 -- Usage later
 
 public
-class Bytes.usage_later.Proof [Bytes.WellFormed.Def] [Bytes.usage.Def] where
+class Bytes.usage.mono.Proof [Bytes.WellFormed.Def] [Bytes.usage.Def] where
   whole: Bytes.Proof2 Bytes.WellFormed.Def.whole Bytes.usage.Def.whole (fun (wf, usg) => ∀ tr1 tr2: ProofTrace, tr1 ≤ tr2 → wf tr1 → usg tr1 = usg tr2)
 
 public
-theorem Bytes.usage_later
-  [Bytes.WellFormed.Def] [Bytes.usage.Def] [Bytes.usage_later.Proof]
+theorem Bytes.usage.mono
+  [Bytes.WellFormed.Def] [Bytes.usage.Def] [Bytes.usage.mono.Proof]
   (b: Bytes)
   (tr1 tr2: ProofTrace)
   :
@@ -136,34 +136,34 @@ theorem Bytes.usage_later
   Bytes.WellFormed b tr1 →
   Bytes.usage b tr1 = Bytes.usage b tr2
 := by
-  apply Bytes.usage_later.Proof.whole.prove
+  apply Bytes.usage.mono.Proof.whole.apply
 
-grind_pattern Bytes.usage_later => Bytes.usage b tr1, tr1 ≤ tr2
+grind_pattern Bytes.usage.mono => Bytes.usage b tr1, tr1 ≤ tr2
 
 -- Label
 
 public
-abbrev GetLabelT := ProofTrace → Label
+abbrev BytesLabelT := ProofTrace → Label
 
 public
 class Bytes.label.Def where
-  whole: Bytes.Function GetLabelT
+  whole: Bytes.Function BytesLabelT
 
 public
-def Bytes.label [Bytes.label.Def] (b: Bytes) : GetLabelT :=
+def Bytes.label [Bytes.label.Def] (b: Bytes) : BytesLabelT :=
   Bytes.rec Bytes.label.Def.whole b
 
 @[has_suffix BytesPart.invariants.label]
 public
-class Bytes.label.Has [Bytes.label.Def] {SubF: Type → Type} [Bytes.Part SubF] [Bytes.Has SubF] (binv: outParam (Bytes.Function.Part SubF GetLabelT)) where
+class Bytes.label.Has [Bytes.label.Def] {SubF: Type → Type} [Bytes.Part SubF] [Bytes.Has SubF] (binv: outParam (Bytes.Function.Part SubF BytesLabelT)) where
   pf: Bytes.Function.Has binv Bytes.label.Def.whole
 
 @[simp]
 public
-theorem Bytes.label.eq
+theorem Bytes.label_pack
   {SubF: Type → Type} [Bytes.Part SubF] [Bytes.Has SubF]
   [Bytes.label.Def]
-  {binv: Bytes.Function.Part SubF GetLabelT}
+  {binv: Bytes.Function.Part SubF BytesLabelT}
   [tc: Bytes.label.Has binv]
   (b: BytesView SubF)
   (tr: ProofTrace)
@@ -171,19 +171,19 @@ theorem Bytes.label.eq
 := by
   apply congrFun
   have := tc.pf
-  apply Bytes.rec_eq
+  apply Bytes.rec_pack
 
-grind_pattern Bytes.label.eq => b.pack.label tr
+grind_pattern Bytes.label_pack => b.pack.label tr
 
 -- Label later
 
 public
-class Bytes.label_later.Proof [Bytes.WellFormed.Def] [Bytes.label.Def] where
+class Bytes.label.mono.Proof [Bytes.WellFormed.Def] [Bytes.label.Def] where
   whole: Bytes.Proof2 Bytes.WellFormed.Def.whole Bytes.label.Def.whole (fun (wf, lbl) => ∀ tr1 tr2: ProofTrace, tr1 ≤ tr2 → wf tr1 → lbl tr1 = lbl tr2)
 
 public
-theorem Bytes.label_later
-  [Bytes.WellFormed.Def] [Bytes.label.Def] [Bytes.label_later.Proof]
+theorem Bytes.label.mono
+  [Bytes.WellFormed.Def] [Bytes.label.Def] [Bytes.label.mono.Proof]
   (b: Bytes)
   (tr1 tr2: ProofTrace)
   :
@@ -191,9 +191,9 @@ theorem Bytes.label_later
   Bytes.WellFormed b tr1 →
   Bytes.label b tr1 = Bytes.label b tr2
 := by
-  apply Bytes.label_later.Proof.whole.prove
+  apply Bytes.label.mono.Proof.whole.apply
 
-grind_pattern Bytes.label_later => Bytes.label b tr1, tr1 ≤ tr2
+grind_pattern Bytes.label.mono => Bytes.label b tr1, tr1 ≤ tr2
 
 -- Invariant
 
@@ -208,14 +208,14 @@ public
 def Bytes.Invariant [Bytes.Invariant.Def] (b: Bytes) (tr: ProofTrace) : Prop :=
   Bytes.rec Bytes.Invariant.Def.whole b tr
 
-@[has_suffix BytesPart.invariants.invariant]
+@[has_suffix BytesPart.invariants.Invariant]
 public
 class Bytes.Invariant.Has [Bytes.Invariant.Def] {SubF: Type → Type} [Bytes.Part SubF] [Bytes.Has SubF] (binv: outParam (Bytes.Function.Part SubF BytesInvariantT)) where
   pf: Bytes.Function.Has binv Bytes.Invariant.Def.whole
 
 @[simp]
 public
-theorem Bytes.Invariant.eq
+theorem Bytes.invariant_pack
   {SubF: Type → Type} [Bytes.Part SubF] [Bytes.Has SubF]
   [Bytes.Invariant.Def]
   {binv: Bytes.Function.Part SubF BytesInvariantT}
@@ -226,38 +226,38 @@ theorem Bytes.Invariant.eq
 := by
   apply congrFun
   have := tc.pf
-  apply Bytes.rec_eq
+  apply Bytes.rec_pack
 
-grind_pattern Bytes.Invariant.eq => Bytes.Invariant (b.pack) tr
+grind_pattern Bytes.invariant_pack => Bytes.Invariant (b.pack) tr
 
 -- Invariant implies well formed
 
 public
-class Bytes.Invariant_implies_WellFormed.Proof [Bytes.WellFormed.Def] [Bytes.Invariant.Def] where
+class Bytes.wellFormed_of_invariant.Proof [Bytes.WellFormed.Def] [Bytes.Invariant.Def] where
   whole: Bytes.Proof2 Bytes.Invariant.Def.whole Bytes.WellFormed.Def.whole (fun (binv, bwf) => ∀ tr, binv tr → bwf tr)
 
 public
-theorem Bytes.Invariant_implies_WellFormed
-  [Bytes.WellFormed.Def] [Bytes.Invariant.Def] [Bytes.Invariant_implies_WellFormed.Proof]
+theorem Bytes.wellFormed_of_invariant
+  [Bytes.WellFormed.Def] [Bytes.Invariant.Def] [Bytes.wellFormed_of_invariant.Proof]
   (b: Bytes)
   (tr: ProofTrace)
   :
   Bytes.Invariant b tr →
   Bytes.WellFormed b tr
 := by
-  apply Bytes.Invariant_implies_WellFormed.Proof.whole.prove
+  apply Bytes.wellFormed_of_invariant.Proof.whole.apply
 
-grind_pattern Bytes.Invariant_implies_WellFormed => Bytes.WellFormed b tr
+grind_pattern Bytes.wellFormed_of_invariant => Bytes.WellFormed b tr
 
 -- Invariant later
 
 public
-class Bytes.Invariant.later.Proof [Bytes.Invariant.Def] where
+class Bytes.Invariant.mono.Proof [Bytes.Invariant.Def] where
   whole: Bytes.Proof1 Bytes.Invariant.Def.whole (fun binv => ∀ tr1 tr2, tr1 ≤ tr2 → binv tr1 → binv tr2)
 
 public
-theorem Bytes.Invariant.later
-  [Bytes.Invariant.Def] [Bytes.Invariant.later.Proof]
+theorem Bytes.Invariant.mono
+  [Bytes.Invariant.Def] [Bytes.Invariant.mono.Proof]
   (b: Bytes)
   (tr1 tr2: ProofTrace)
   :
@@ -265,9 +265,9 @@ theorem Bytes.Invariant.later
   Bytes.Invariant b tr1 →
   Bytes.Invariant b tr2
 := by
-  apply Bytes.Invariant.later.Proof.whole.prove
+  apply Bytes.Invariant.mono.Proof.whole.apply
 
-grind_pattern Bytes.Invariant.later => Bytes.Invariant b tr1, tr1 ≤ tr2
+grind_pattern Bytes.Invariant.mono => Bytes.Invariant b tr1, tr1 ≤ tr2
 
 /--
   To reduce the boilerplate required to combine all (sub-)invariants,
@@ -284,10 +284,10 @@ grind_pattern Bytes.Invariant.later => Bytes.Invariant b tr1, tr1 ≤ tr2
 -/
 public
 structure Bytes.Invariants.Part (SubF: Type → Type) [Bytes.Part SubF] where
-  well_formed: Bytes.Function.Part SubF BytesWellFormedT
-  usage: Bytes.Function.Part SubF GetUsageT
-  label: [Bytes.usage.Def] → Bytes.Function.Part SubF GetLabelT
-  invariant: [Bytes.WellFormed.Def] → [Bytes.usage.Def] → [Bytes.label.Def] → Bytes.Function.Part SubF BytesInvariantT
+  WellFormed: Bytes.Function.Part SubF BytesWellFormedT
+  usage: Bytes.Function.Part SubF BytesUsageT
+  label: [Bytes.usage.Def] → Bytes.Function.Part SubF BytesLabelT
+  Invariant: [Bytes.WellFormed.Def] → [Bytes.usage.Def] → [Bytes.label.Def] → Bytes.Function.Part SubF BytesInvariantT
 
 public
 class Bytes.Invariants.Def where
@@ -295,7 +295,7 @@ class Bytes.Invariants.Def where
 
 public
 instance [Bytes.Invariants.Def]: Bytes.WellFormed.Def where
-  whole := Bytes.Invariants.Def.whole.well_formed
+  whole := Bytes.Invariants.Def.whole.WellFormed
 
 public
 instance [Bytes.Invariants.Def]: Bytes.usage.Def where
@@ -307,45 +307,45 @@ instance [Bytes.Invariants.Def]: Bytes.label.Def where
 
 public
 instance [Bytes.Invariants.Def]: Bytes.Invariant.Def where
-  whole := Bytes.Invariants.Def.whole.invariant
+  whole := Bytes.Invariants.Def.whole.Invariant
 
 /-
   Note: in the tactic scripts provided below,
   we would want to allow `grind` to unfold definitions of `DY.ALaCarte.FunctorSizeOf.sizeOf`.
   Unfortunately, this doesn't work because of lean4#11708.
   Therefore, we put it in the `simp_all`,
-  however this might not work for `FunctorSizeOf.sizeOf` instantiated by the lemma `Bytes.sizeOf_view`.
+  however this might not work for `FunctorSizeOf.sizeOf` instantiated by the lemma `Bytes.sizeOf_view?_le_sizeOf`.
   In this case, the workaround is to write
   a custom lemma proving the unfolding of `FunctorSizeOf.sizeOf`
   and adding a grind pattern.
 -/
 public
 structure Bytes.Invariants.Part.Lawful [Bytes.Invariants.Def] {SubF: Type → Type} [Bytes.Part SubF] (invs: Bytes.Invariants.Part SubF) where
-  well_formed_later: Bytes.Proof1.Part invs.well_formed Bytes.WellFormed
+  wellFormed_mono: Bytes.Proof1.Part invs.WellFormed Bytes.WellFormed
     (fun bwf => ∀ tr1 tr2, tr1 ≤ tr2 → bwf tr1 → bwf tr2) := by
     intro x rec tr1 tr2
     cases x
     simp_all [invariants, DY.ALaCarte.FunctorSizeOf.sizeOf] <;> grind
 
-  usage_later: Bytes.Proof2.Part invs.well_formed invs.usage Bytes.WellFormed Bytes.usage
+  usage_mono: Bytes.Proof2.Part invs.WellFormed invs.usage Bytes.WellFormed Bytes.usage
     (fun (wf, usg) => ∀ tr1 tr2: ProofTrace, tr1 ≤ tr2 → wf tr1 → usg tr1 = usg tr2) := by
     intro x rec tr1 tr2
     cases x
     simp_all [invariants, DY.ALaCarte.FunctorSizeOf.sizeOf] <;> grind
 
-  label_later: [Bytes.usage_later.Proof] → Bytes.Proof2.Part invs.well_formed invs.label Bytes.WellFormed Bytes.label
+  label_mono: [Bytes.usage.mono.Proof] → Bytes.Proof2.Part invs.WellFormed invs.label Bytes.WellFormed Bytes.label
     (fun (wf, lbl) => ∀ tr1 tr2: ProofTrace, tr1 ≤ tr2 → wf tr1 → lbl tr1 = lbl tr2) := by
     intro _ x rec tr1 tr2
     cases x
     simp_all [invariants, DY.ALaCarte.FunctorSizeOf.sizeOf] <;> grind
 
-  invariant_implies_wellformed: Bytes.Proof2.Part invs.invariant invs.well_formed Bytes.Invariant Bytes.WellFormed
+  wellFormed_of_invariant: Bytes.Proof2.Part invs.Invariant invs.WellFormed Bytes.Invariant Bytes.WellFormed
     (fun (binv, bwf) => ∀ tr, binv tr → bwf tr) := by
     intro x rec tr
     cases x
     simp_all [invariants, DY.ALaCarte.FunctorSizeOf.sizeOf] <;> grind
 
-  invariant_later: [Bytes.WellFormed.later.Proof] → [Bytes.usage_later.Proof] → [Bytes.label_later.Proof] → [Bytes.Invariant_implies_WellFormed.Proof] → Bytes.Proof1.Part invs.invariant Bytes.Invariant
+  invariant_mono: [Bytes.WellFormed.mono.Proof] → [Bytes.usage.mono.Proof] → [Bytes.label.mono.Proof] → [Bytes.wellFormed_of_invariant.Proof] → Bytes.Proof1.Part invs.Invariant Bytes.Invariant
     (fun binv => ∀ tr1 tr2, tr1 ≤ tr2 → binv tr1 → binv tr2) := by
     intro _ _ _ _ x rec tr1 tr2
     cases x
@@ -356,24 +356,24 @@ class Bytes.Invariants.Lawful [Bytes.Invariants.Def] where
   whole: Bytes.Invariants.Part.Lawful (Bytes.Invariants.Def.whole)
 
 public
-instance [Bytes.Invariants.Def] [Bytes.Invariants.Lawful]: Bytes.WellFormed.later.Proof where
-  whole := Bytes.Invariants.Lawful.whole.well_formed_later
+instance [Bytes.Invariants.Def] [Bytes.Invariants.Lawful]: Bytes.WellFormed.mono.Proof where
+  whole := Bytes.Invariants.Lawful.whole.wellFormed_mono
 
 public
-instance [Bytes.Invariants.Def] [Bytes.Invariants.Lawful]: Bytes.usage_later.Proof where
-  whole := Bytes.Invariants.Lawful.whole.usage_later
+instance [Bytes.Invariants.Def] [Bytes.Invariants.Lawful]: Bytes.usage.mono.Proof where
+  whole := Bytes.Invariants.Lawful.whole.usage_mono
 
 public
-instance [Bytes.Invariants.Def] [Bytes.Invariants.Lawful]: Bytes.label_later.Proof where
-  whole := Bytes.Invariants.Lawful.whole.label_later
+instance [Bytes.Invariants.Def] [Bytes.Invariants.Lawful]: Bytes.label.mono.Proof where
+  whole := Bytes.Invariants.Lawful.whole.label_mono
 
 public
-instance [Bytes.Invariants.Def] [Bytes.Invariants.Lawful]: Bytes.Invariant_implies_WellFormed.Proof where
-  whole := Bytes.Invariants.Lawful.whole.invariant_implies_wellformed
+instance [Bytes.Invariants.Def] [Bytes.Invariants.Lawful]: Bytes.wellFormed_of_invariant.Proof where
+  whole := Bytes.Invariants.Lawful.whole.wellFormed_of_invariant
 
 public
-instance [Bytes.Invariants.Def] [Bytes.Invariants.Lawful]: Bytes.Invariant.later.Proof where
-  whole := Bytes.Invariants.Lawful.whole.invariant_later
+instance [Bytes.Invariants.Def] [Bytes.Invariants.Lawful]: Bytes.Invariant.mono.Proof where
+  whole := Bytes.Invariants.Lawful.whole.invariant_mono
 
 public
 class Bytes.Invariants.HasStep
@@ -384,10 +384,10 @@ class Bytes.Invariants.HasStep
   (partialInvs1: outParam (Bytes.Invariants.Part SubF1))
   (partialInvs2: Bytes.Invariants.Part SubF2)
 where
-  [well_formed_sub: Bytes.Function.HasStep partialInvs1.well_formed partialInvs2.well_formed]
+  [wellFormed_sub: Bytes.Function.HasStep partialInvs1.WellFormed partialInvs2.WellFormed]
   [usage_sub: Bytes.Function.HasStep partialInvs1.usage partialInvs2.usage]
   [label_sub: Bytes.Function.HasStep partialInvs1.label partialInvs2.label]
-  [invariant_sub: Bytes.Function.HasStep partialInvs1.invariant partialInvs2.invariant]
+  [invariant_sub: Bytes.Function.HasStep partialInvs1.Invariant partialInvs2.Invariant]
 
 @[has_suffix BytesPart.invariants]
 public
@@ -398,10 +398,10 @@ class Bytes.Invariants.Has
   [Bytes.Has SubF]
   (partialInvs: outParam (Bytes.Invariants.Part SubF))
 where
-  [well_formed_sub: Bytes.Function.Has partialInvs.well_formed Bytes.WellFormed.Def.whole]
+  [wellFormed_sub: Bytes.Function.Has partialInvs.WellFormed Bytes.WellFormed.Def.whole]
   [usage_sub: Bytes.Function.Has partialInvs.usage Bytes.usage.Def.whole]
   [label_sub: Bytes.Function.Has partialInvs.label Bytes.label.Def.whole]
-  [invariant_sub: Bytes.Function.Has partialInvs.invariant Bytes.Invariant.Def.whole]
+  [invariant_sub: Bytes.Function.Has partialInvs.Invariant Bytes.Invariant.Def.whole]
 
 public
 def Bytes.Invariants.combine
@@ -410,10 +410,10 @@ def Bytes.Invariants.combine
   (invs: ∀ id, Bytes.Invariants.Part (SubFs id))
   : Bytes.Invariants.Part (Bytes.combine SubFs)
 where
-  well_formed := Bytes.Function.combine (fun id => (invs id).well_formed)
+  WellFormed := Bytes.Function.combine (fun id => (invs id).WellFormed)
   usage := Bytes.Function.combine (fun id => (invs id).usage)
   label := Bytes.Function.combine (fun id => (invs id).label)
-  invariant := Bytes.Function.combine (fun id => (invs id).invariant)
+  Invariant := Bytes.Function.combine (fun id => (invs id).Invariant)
 
 public
 theorem Bytes.Invariants.Part.Lawful.combine
@@ -424,11 +424,11 @@ theorem Bytes.Invariants.Part.Lawful.combine
   (pfs: ∀ id, Bytes.Invariants.Part.Lawful (invs id))
   : Bytes.Invariants.Part.Lawful (Bytes.Invariants.combine invs)
 where
-  well_formed_later := Bytes.Proof1.combine (fun id => (pfs id).well_formed_later)
-  usage_later := Bytes.Proof2.combine (fun id => (pfs id).usage_later)
-  label_later := Bytes.Proof2.combine (fun id => (pfs id).label_later)
-  invariant_implies_wellformed := Bytes.Proof2.combine (fun id => (pfs id).invariant_implies_wellformed)
-  invariant_later := Bytes.Proof1.combine (fun id => (pfs id).invariant_later)
+  wellFormed_mono := Bytes.Proof1.combine (fun id => (pfs id).wellFormed_mono)
+  usage_mono := Bytes.Proof2.combine (fun id => (pfs id).usage_mono)
+  label_mono := Bytes.Proof2.combine (fun id => (pfs id).label_mono)
+  wellFormed_of_invariant := Bytes.Proof2.combine (fun id => (pfs id).wellFormed_of_invariant)
+  invariant_mono := Bytes.Proof1.combine (fun id => (pfs id).invariant_mono)
 
 namespace Bytes.Invariants.Def
 
@@ -458,20 +458,20 @@ public instance
   (id: Fin n)
   : Bytes.Invariants.HasStep (invs id) (Bytes.Invariants.combine invs)
 :=
-  let wfs := (fun id => (invs id).well_formed)
+  let wfs := (fun id => (invs id).WellFormed)
   let usages := (fun id => (invs id).usage)
   let labels := (fun id => (invs id).label)
-  let invariants := (fun id => (invs id).invariant)
+  let invariants := (fun id => (invs id).Invariant)
   {
-    well_formed_sub := inferInstanceAs (Bytes.Function.HasStep (wfs id) (Bytes.Function.combine wfs))
+    wellFormed_sub := inferInstanceAs (Bytes.Function.HasStep (wfs id) (Bytes.Function.combine wfs))
     usage_sub := inferInstanceAs (Bytes.Function.HasStep (usages id) (Bytes.Function.combine usages))
     label_sub := inferInstanceAs (Bytes.Function.HasStep (labels id) (Bytes.Function.combine labels))
     invariant_sub := inferInstanceAs (Bytes.Function.HasStep (invariants id) (Bytes.Function.combine invariants))
   }
 
 public
-instance [Bytes.Invariants.Def] {SubF: Type → Type} [Bytes.Part SubF] [Bytes.Has SubF] (invs: Bytes.Invariants.Part SubF) [tc: Bytes.Invariants.Has invs]: Bytes.WellFormed.Has invs.well_formed where
-  pf := tc.well_formed_sub
+instance [Bytes.Invariants.Def] {SubF: Type → Type} [Bytes.Part SubF] [Bytes.Has SubF] (invs: Bytes.Invariants.Part SubF) [tc: Bytes.Invariants.Has invs]: Bytes.WellFormed.Has invs.WellFormed where
+  pf := tc.wellFormed_sub
 
 public
 instance [Bytes.Invariants.Def] {SubF: Type → Type} [Bytes.Part SubF] [Bytes.Has SubF] (invs: Bytes.Invariants.Part SubF) [tc: Bytes.Invariants.Has invs]: Bytes.usage.Has invs.usage where
@@ -482,7 +482,7 @@ instance [Bytes.Invariants.Def] {SubF: Type → Type} [Bytes.Part SubF] [Bytes.H
   pf := tc.label_sub
 
 public
-instance [Bytes.Invariants.Def] {SubF: Type → Type} [Bytes.Part SubF] [Bytes.Has SubF] (invs: Bytes.Invariants.Part SubF) [tc: Bytes.Invariants.Has invs]: Bytes.Invariant.Has invs.invariant where
+instance [Bytes.Invariants.Def] {SubF: Type → Type} [Bytes.Part SubF] [Bytes.Has SubF] (invs: Bytes.Invariants.Part SubF) [tc: Bytes.Invariants.Has invs]: Bytes.Invariant.Has invs.Invariant where
   pf := tc.invariant_sub
 
 end Bytes.Invariants.Def
@@ -491,23 +491,23 @@ end Bytes.Invariants.Def
 public
 def Bytes.Publishable [Bytes.Invariants.Def] (b: Bytes) (tr: ProofTrace) :=
   b.Invariant tr ∧
-  (b.label tr).canFlow Label.pub tr.erase
+  (b.label tr).CanFlow Label.pub tr.erase
 
 @[expose, grind]
 public
 def Bytes.KnowableBy [Bytes.Invariants.Def] (l: Label) (b: Bytes) (tr: ProofTrace) :=
   b.Invariant tr ∧
-  (b.label tr).canFlow l tr.erase
+  (b.label tr).CanFlow l tr.erase
 
 @[expose]
 public
 def Bytes.HasUsage [Bytes.usage.Def] [Bytes.label.Def] (b: Bytes) (usg: Usage) (tr: ProofTrace) :=
   b.usage tr = usg ∨
-  (b.label tr).canFlow Label.pub tr.erase
+  (b.label tr).CanFlow Label.pub tr.erase
 
 public
-theorem Bytes.HasUsage_later
-  [Bytes.WellFormed.Def] [Bytes.usage.Def] [Bytes.usage_later.Proof] [Bytes.label.Def] [Bytes.label_later.Proof]
+theorem Bytes.HasUsage.mono
+  [Bytes.WellFormed.Def] [Bytes.usage.Def] [Bytes.usage.mono.Proof] [Bytes.label.Def] [Bytes.label.mono.Proof]
   (b: Bytes) (usg: Usage) (tr1 tr2: ProofTrace)
   : b.WellFormed tr1 →
     tr1 ≤ tr2 →
@@ -516,23 +516,23 @@ theorem Bytes.HasUsage_later
 := by
   grind [Bytes.HasUsage]
 
-grind_pattern Bytes.HasUsage_later => b.HasUsage usg tr1, tr1 ≤ tr2
+grind_pattern Bytes.HasUsage.mono => b.HasUsage usg tr1, tr1 ≤ tr2
 
 public
-theorem Bytes.HasUsage_inj
+theorem Bytes.hasUsage_inj
   [Bytes.WellFormed.Def] [Bytes.usage.Def] [Bytes.label.Def]
   (b: Bytes) (usg1 usg2: Usage) (tr: ProofTrace)
   : b.HasUsage usg1 tr →
     b.HasUsage usg2 tr →
-    (usg1 = usg2 ∨ ((b.label tr).canFlow Label.pub tr.erase))
+    (usg1 = usg2 ∨ ((b.label tr).CanFlow Label.pub tr.erase))
 := by
   grind [Bytes.HasUsage]
 
 public
-theorem Bytes.HasUsage_public
+theorem Bytes.hasUsage_of_canFlow_pub
   [Bytes.WellFormed.Def] [Bytes.usage.Def] [Bytes.label.Def]
   (b: Bytes) (usg: Usage) (tr: ProofTrace)
-  : (b.label tr).canFlow Label.pub tr.erase →
+  : (b.label tr).CanFlow Label.pub tr.erase →
     b.HasUsage usg tr
 := by
   grind [Bytes.HasUsage]
@@ -569,8 +569,8 @@ def ExtractPreservesWellFormed [Bytes.WellFormed.Def] (extract: Bytes → Option
   )
 
 public
-theorem Bytes.xxxLabel_later
-  [Bytes.WellFormed.Def] [Bytes.label.Def] [Bytes.label_later.Proof]
+theorem Bytes.xxxLabel.mono
+  [Bytes.WellFormed.Def] [Bytes.label.Def] [Bytes.label.mono.Proof]
   (extract: Bytes → Option Bytes)
   (h_extract: ExtractPreservesWellFormed extract)
   (b: Bytes) (tr1 tr2: ProofTrace)
@@ -582,8 +582,8 @@ theorem Bytes.xxxLabel_later
   grind [ExtractPreservesWellFormed]
 
 public
-theorem Bytes.XXXHasUsage_later
-  [Bytes.WellFormed.Def] [Bytes.usage.Def] [Bytes.usage_later.Proof] [Bytes.label.Def] [Bytes.label_later.Proof]
+theorem Bytes.XXXHasUsage.mono
+  [Bytes.WellFormed.Def] [Bytes.usage.Def] [Bytes.usage.mono.Proof] [Bytes.label.Def] [Bytes.label.mono.Proof]
   (extract: Bytes → Option Bytes)
   (h_extract: ExtractPreservesWellFormed extract)
   (b: Bytes) (usg: Usage) (tr1 tr2: ProofTrace)
@@ -601,7 +601,7 @@ theorem Bytes.XXXHasUsage_later
 -/
 
 public
-theorem Bytes.usage_later_fast
+theorem Bytes.usage.mono_fast
   [Bytes.Invariants.Def] [Bytes.Invariants.Lawful]
   (b: Bytes)
   (tr1 tr2: ProofTrace)
@@ -611,10 +611,10 @@ theorem Bytes.usage_later_fast
   Bytes.usage b tr1 = Bytes.usage b tr2
 := by grind
 
-grind_pattern [grind_later] Bytes.usage_later_fast => Bytes.usage b tr1, tr1 ≤ tr2
+grind_pattern [grind_mono] Bytes.usage.mono_fast => Bytes.usage b tr1, tr1 ≤ tr2
 
 public
-theorem Bytes.label_later_fast
+theorem Bytes.label.mono_fast
   [Bytes.Invariants.Def] [Bytes.Invariants.Lawful]
   (b: Bytes)
   (tr1 tr2: ProofTrace)
@@ -624,10 +624,10 @@ theorem Bytes.label_later_fast
   Bytes.label b tr1 = Bytes.label b tr2
 := by grind
 
-grind_pattern [grind_later] Bytes.label_later_fast => Bytes.label b tr1, tr1 ≤ tr2
+grind_pattern [grind_mono] Bytes.label.mono_fast => Bytes.label b tr1, tr1 ≤ tr2
 
 public
-theorem Bytes.Invariant.later_fast
+theorem Bytes.Invariant.mono_fast
   [Bytes.Invariants.Def] [Bytes.Invariants.Lawful]
   (b: Bytes)
   (tr1 tr2: ProofTrace)
@@ -637,10 +637,10 @@ theorem Bytes.Invariant.later_fast
   Bytes.Invariant b tr2
 := by grind
 
-grind_pattern [grind_later] Bytes.Invariant.later_fast => Bytes.Invariant b tr1, tr1 ≤ tr2
+grind_pattern [grind_mono] Bytes.Invariant.mono_fast => Bytes.Invariant b tr1, tr1 ≤ tr2
 
 public
-theorem Bytes.Publishable_later_fast
+theorem Bytes.Publishable.mono_fast
   [Bytes.Invariants.Def] [Bytes.Invariants.Lawful]
   (b: Bytes)
   (tr1 tr2: ProofTrace)
@@ -650,11 +650,11 @@ theorem Bytes.Publishable_later_fast
   Bytes.Publishable b tr2
 := by grind
 
-grind_pattern [grind_later] Bytes.Publishable_later_fast => Bytes.Publishable b tr1, tr1 ≤ tr2
+grind_pattern [grind_mono] Bytes.Publishable.mono_fast => Bytes.Publishable b tr1, tr1 ≤ tr2
 
--- Or do we want to add grind_later attribute to Publishable?
+-- Or do we want to add grind_mono attribute to Publishable?
 public
-theorem Bytes.Publishable_imp_Invariant_fast
+theorem Bytes.invariant_of_publishable_fast
   [Bytes.Invariants.Def] [Bytes.Invariants.Lawful]
   (b: Bytes)
   (tr: ProofTrace)
@@ -663,10 +663,10 @@ theorem Bytes.Publishable_imp_Invariant_fast
   Bytes.Invariant b tr
 := by grind
 
-grind_pattern [grind_later] Bytes.Publishable_imp_Invariant_fast => Bytes.Publishable b tr
+grind_pattern [grind_mono] Bytes.invariant_of_publishable_fast => Bytes.Publishable b tr
 
 public
-theorem Bytes.HasUsage_later_fast
+theorem Bytes.HasUsage.mono_fast
   [Bytes.Invariants.Def] [Bytes.Invariants.Lawful]
   (b: Bytes) (usg: Usage) (tr1 tr2: ProofTrace)
   : b.Invariant tr1 →
@@ -676,7 +676,7 @@ theorem Bytes.HasUsage_later_fast
 := by
   grind [Bytes.HasUsage]
 
-grind_pattern [grind_later] Bytes.HasUsage_later_fast => b.HasUsage usg tr1, tr1 ≤ tr2
+grind_pattern [grind_mono] Bytes.HasUsage.mono_fast => b.HasUsage usg tr1, tr1 ≤ tr2
 
 namespace Meta.CombineMacro
 

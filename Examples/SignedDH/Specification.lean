@@ -95,10 +95,10 @@ structure ServerFinishState where
   yPk: Bytes
   kS: Bytes
 
-inductive SignedDHEvent where
-  | ClientInitiateEvent (client: Participant) (xPk: Bytes)
-  | ServerFinishEvent (server: Participant) (xPk: Bytes) (yPk: Bytes) (kS: Bytes)
-  | ClientFinishEvent (client server: Participant) (xPk: Bytes) (yPk: Bytes) (kC: Bytes)
+inductive SignedDhEvent where
+  | clientInitiate (client: Participant) (xPk: Bytes)
+  | serverFinish (server: Participant) (xPk: Bytes) (yPk: Bytes) (kS: Bytes)
+  | clientFinish (client server: Participant) (xPk: Bytes) (yPk: Bytes) (kC: Bytes)
 deriving DecidableEq
 
 end Structures
@@ -109,109 +109,109 @@ public section Formats
 variable [HasExecBytes]
 
 public
-instance: ParseableSerializeable ClientMessage := .make <|
+instance: ParseableSerializable ClientMessage := .mk <|
   .triviallyIsomorphic
     (.bytes)
     (fun xPk => { xPk })
     (fun { xPk := xPk } => xPk)
 
 public
-theorem ClientMessage.IsWellFormed_eq
+theorem ClientMessage.isWellFormed_eq
   (pre: Bytes → τ → Prop) [BytesCompatibleTracePred pre] (x: ClientMessage) (tr: τ):
   IsWellFormed pre x tr = pre x.xPk tr
 := by
-  simp [Comparse.IsWellFormed, Comparse.ParseableSerializeable.mf]
+  simp [Comparse.IsWellFormed, Comparse.ParseableSerializable.mf]
 
-grind_pattern ClientMessage.IsWellFormed_eq => IsWellFormed pre x tr
-grind_pattern [grind_later] ClientMessage.IsWellFormed_eq => IsWellFormed pre x tr
+grind_pattern ClientMessage.isWellFormed_eq => IsWellFormed pre x tr
+grind_pattern [grind_mono] ClientMessage.isWellFormed_eq => IsWellFormed pre x tr
 
 public
-instance: ParseableSerializeable ServerMessage := .make <|
+instance: ParseableSerializable ServerMessage := .mk <|
   .triviallyIsomorphic
   (.prod .unboundedBytes .bytes)
   (fun ⟨ yPk, sig ⟩ => { yPk, sig })
   (fun { yPk, sig } => ⟨ yPk, sig ⟩)
 
 public
-theorem ServerMessage.IsWellFormed_eq
+theorem ServerMessage.isWellFormed_eq
   (pre: Bytes → τ → Prop) [BytesCompatibleTracePred pre] (x: ServerMessage) (tr: τ):
   IsWellFormed pre x tr = (
     pre x.yPk tr ∧
     pre x.sig tr
   )
 := by
-  simp [Comparse.IsWellFormed, Comparse.ParseableSerializeable.mf]
+  simp [Comparse.IsWellFormed, Comparse.ParseableSerializable.mf]
 
-grind_pattern ServerMessage.IsWellFormed_eq => IsWellFormed pre x tr
-grind_pattern [grind_later] ServerMessage.IsWellFormed_eq => IsWellFormed pre x tr
+grind_pattern ServerMessage.isWellFormed_eq => IsWellFormed pre x tr
+grind_pattern [grind_mono] ServerMessage.isWellFormed_eq => IsWellFormed pre x tr
 
 public
-instance: ParseableSerializeable SigInput := .make <|
+instance: ParseableSerializable SigInput := .mk <|
   .triviallyIsomorphic
   (.prod .unboundedBytes .bytes)
   (fun ⟨ xPk, yPk ⟩ => { xPk, yPk })
   (fun { xPk, yPk } => ⟨ xPk, yPk ⟩)
 
 public
-theorem SigInput.IsWellFormed_eq
+theorem SigInput.isWellFormed_eq
   (pre: Bytes → τ → Prop) [BytesCompatibleTracePred pre] (x: SigInput) (tr: τ):
   IsWellFormed pre x tr = (
     pre x.xPk tr ∧
     pre x.yPk tr
   )
 := by
-  simp [Comparse.IsWellFormed, Comparse.ParseableSerializeable.mf]
+  simp [Comparse.IsWellFormed, Comparse.ParseableSerializable.mf]
 
-grind_pattern SigInput.IsWellFormed_eq => IsWellFormed pre x tr
-grind_pattern [grind_later] SigInput.IsWellFormed_eq => IsWellFormed pre x tr
+grind_pattern SigInput.isWellFormed_eq => IsWellFormed pre x tr
+grind_pattern [grind_mono] SigInput.isWellFormed_eq => IsWellFormed pre x tr
 
 public
-instance: ParseableSerializeable ClientInitiateState := .make <|
+instance: ParseableSerializable ClientInitiateState := .mk <|
   .triviallyIsomorphic
     (.prod .unboundedBytes .bytes)
     (fun ⟨ xPk, xSk ⟩ => { xPk, xSk })
     (fun { xPk, xSk } => ⟨ xPk, xSk ⟩)
 
 public
-theorem ClientInitiateState.IsWellFormed_eq
+theorem ClientInitiateState.isWellFormed_eq
   (pre: Bytes → τ → Prop) [BytesCompatibleTracePred pre] (x: ClientInitiateState) (tr: τ):
   IsWellFormed pre x tr = (pre x.xPk tr ∧ pre x.xSk tr)
 := by
-  simp [Comparse.IsWellFormed, Comparse.ParseableSerializeable.mf]
+  simp [Comparse.IsWellFormed, Comparse.ParseableSerializable.mf]
 
-grind_pattern ClientInitiateState.IsWellFormed_eq => IsWellFormed pre x tr
+grind_pattern ClientInitiateState.isWellFormed_eq => IsWellFormed pre x tr
 
 public
-instance: ParseableSerializeable ClientFinishState := .make <|
+instance: ParseableSerializable ClientFinishState := .mk <|
   .triviallyIsomorphic
     (.prod .unboundedBytes .bytes)
     (fun ⟨ xPk, kC ⟩ => { xPk, kC })
     (fun { xPk, kC } => ⟨ xPk, kC ⟩)
 
 public
-theorem ClientFinishState.IsWellFormed_eq
+theorem ClientFinishState.isWellFormed_eq
   (pre: Bytes → τ → Prop) [BytesCompatibleTracePred pre] (x: ClientFinishState) (tr: τ):
   IsWellFormed pre x tr = (pre x.xPk tr ∧ pre x.kC tr)
 := by
-  simp [Comparse.IsWellFormed, Comparse.ParseableSerializeable.mf]
+  simp [Comparse.IsWellFormed, Comparse.ParseableSerializable.mf]
 
-grind_pattern ClientFinishState.IsWellFormed_eq => IsWellFormed pre x tr
+grind_pattern ClientFinishState.isWellFormed_eq => IsWellFormed pre x tr
 
 public
-instance: ParseableSerializeable ServerFinishState := .make <|
+instance: ParseableSerializable ServerFinishState := .mk <|
   .triviallyIsomorphic
   (.prod .unboundedBytes .bytes)
   (fun ⟨ yPk, kS ⟩ => { yPk, kS })
   (fun { yPk, kS } => ⟨ yPk, kS ⟩)
 
 public
-theorem ServerFinishState.IsWellFormed_eq
+theorem ServerFinishState.isWellFormed_eq
   (pre: Bytes → τ → Prop) [BytesCompatibleTracePred pre] (x: ServerFinishState) (tr: τ):
   IsWellFormed pre x tr = (pre x.yPk tr ∧ pre x.kS tr)
 := by
-  simp [Comparse.IsWellFormed, Comparse.ParseableSerializeable.mf]
+  simp [Comparse.IsWellFormed, Comparse.ParseableSerializable.mf]
 
-grind_pattern ServerFinishState.IsWellFormed_eq => IsWellFormed pre x tr
+grind_pattern ServerFinishState.isWellFormed_eq => IsWellFormed pre x tr
 
 end Formats
 
@@ -222,7 +222,7 @@ class HasExecTrace extends HasExecBytes where
   [traceExec: ExecTrace.Def]
   [traceExec0: ExecTrace has% Network]
   [traceExec1: ExecTrace has% Random]
-  [traceExec2: ExecTrace has% ProtocolEvent SignedDH.SignedDHEvent]
+  [traceExec2: ExecTrace has% ProtocolEvent SignedDH.SignedDhEvent]
   [traceExec3: ExecTrace has% PersistentLocalState.CompromisableState SignedDH.ClientInitiateState]
   [traceExec4: ExecTrace has% PersistentLocalState.CompromisableState SignedDH.ClientFinishState]
   [traceExec5: ExecTrace has% PersistentLocalState.CompromisableState SignedDH.ServerFinishState]
@@ -251,7 +251,7 @@ def Client.initiate (me: Participant): Traceful (Nat × Nat) := do
   let xSk ← Random.genRand 32
   let xPk := DiffieHellman.dhPk xSk
 
-  ProtocolEvent.logEvent (SignedDHEvent.ClientInitiateEvent me xPk)
+  ProtocolEvent.logEvent (SignedDhEvent.clientInitiate me xPk)
   let stHandle ← PersistentLocalState.storeLocalState me ({ xPk, xSk }: ClientInitiateState)
   let msgHandle ← Network.sendMessage (serialize ({ xPk } : ClientMessage))
   return (stHandle, msgHandle)
@@ -268,7 +268,7 @@ def Server.receive (me: Participant) (skHandle: Nat) (msgHandle: Nat): Traceful 
   let sigNonce ← Random.genRand 32
   let sig := Signature.sign serverSigKey sigNonce (serialize ({xPk, yPk}: SigInput))
 
-  ProtocolEvent.logEvent (SignedDHEvent.ServerFinishEvent me xPk yPk kS)
+  ProtocolEvent.logEvent (SignedDhEvent.serverFinish me xPk yPk kS)
   let stHandle ← PersistentLocalState.storeLocalState me ({ yPk, kS }: ServerFinishState)
   let msgHandle ← Network.sendMessage (serialize ({ yPk, sig } : ServerMessage))
   return (stHandle, msgHandle)
@@ -283,7 +283,7 @@ def Client.finish (me: Participant) (server: Participant) (pkHandle: Nat) (msgHa
   guard (Signature.verify serverVk (serialize ({ xPk, yPk := msg.yPk }: SigInput)) msg.sig)
   let kC := Hash.hash (DiffieHellman.dh msg.yPk xSk)
 
-  ProtocolEvent.logEvent (SignedDHEvent.ClientFinishEvent me server xPk msg.yPk kC)
+  ProtocolEvent.logEvent (SignedDhEvent.clientFinish me server xPk msg.yPk kC)
   let finalStHandle ← PersistentLocalState.storeLocalState me ({ xPk, kC }: ClientFinishState)
   return finalStHandle
 
@@ -310,7 +310,7 @@ def ClientEphemeralStateCompromised
   (∃ xSk, PersistentLocalState.LocalStateCompromised me ({xPk, xSk}: ClientInitiateState) tr) ∨
   (∃ kC, PersistentLocalState.LocalStateCompromised me ({xPk, kC}: ClientFinishState) tr)
 
-theorem ClientEphemeralStateCompromised_le
+theorem ClientEphemeralStateCompromised.mono
   (me: Participant) (xPk: Bytes)
   (tr1 tr2: ExecTrace)
   : tr1 ≤ tr2 →
@@ -320,7 +320,7 @@ theorem ClientEphemeralStateCompromised_le
   simp only [ClientEphemeralStateCompromised]
   grind
 
-grind_pattern ClientEphemeralStateCompromised_le => tr1 ≤ tr2, ClientEphemeralStateCompromised me xPk tr1
+grind_pattern ClientEphemeralStateCompromised.mono => tr1 ≤ tr2, ClientEphemeralStateCompromised me xPk tr1
 
 def ServerEphemeralStateCompromised
   (me: Participant) (yPk: Bytes)
@@ -329,7 +329,7 @@ def ServerEphemeralStateCompromised
 :=
   (∃ kS, PersistentLocalState.LocalStateCompromised me ({yPk, kS}: ServerFinishState) tr)
 
-theorem ServerEphemeralStateCompromised_le
+theorem ServerEphemeralStateCompromised.mono
   (me: Participant) (yPk: Bytes)
   (tr1 tr2: ExecTrace)
   : tr1 ≤ tr2 →
@@ -339,7 +339,7 @@ theorem ServerEphemeralStateCompromised_le
   simp only [ServerEphemeralStateCompromised]
   grind
 
-grind_pattern ServerEphemeralStateCompromised_le => tr1 ≤ tr2, ServerEphemeralStateCompromised me yPk tr1
+grind_pattern ServerEphemeralStateCompromised.mono => tr1 ≤ tr2, ServerEphemeralStateCompromised me yPk tr1
 
 end SecurityPredicates
 

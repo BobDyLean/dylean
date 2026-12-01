@@ -21,12 +21,12 @@ variable [ExecTrace.Def] [ProofTrace.Def] [Trace.Invariant.Def]
 variable [Bytes.Invariants.Def]
 
 public
-class Bytes.AttackerKnows_implies_Publishable.Part {SubF: Type → Type} (att: Bytes.AttackerKnows.Part SubF) where
-  pf: ∀ b: Bytes, ∀ tr: ProofTrace, tr.Invariant → att.pred (·.Publishable tr) b → b.Publishable tr
+class Bytes.publishable_of_attackerKnows.Part {SubF: Type → Type} (att: Bytes.AttackerKnows.Part SubF) where
+  pf: ∀ b: Bytes, ∀ tr: ProofTrace, tr.Invariant → att.Pred (·.Publishable tr) b → b.Publishable tr
 
 public
-class Bytes.AttackerKnows_implies_Publishable.Proof [Bytes.AttackerKnows.Def] where
-  whole: Bytes.AttackerKnows_implies_Publishable.Part (Bytes.AttackerKnows.Def.whole)
+class Bytes.publishable_of_attackerKnows.Proof [Bytes.AttackerKnows.Def] where
+  whole: Bytes.publishable_of_attackerKnows.Part (Bytes.AttackerKnows.Def.whole)
 
 section AttackerKnowledgeTheorem
 
@@ -35,12 +35,12 @@ instance
   {SubF: Type → Type}
   {n: Nat}
   (atts: Fin n → Bytes.AttackerKnows.Part SubF)
-  [pfs: ∀ id, Bytes.AttackerKnows_implies_Publishable.Part (atts id)]
-  : Bytes.AttackerKnows_implies_Publishable.Part (Bytes.AttackerKnows.merge atts)
+  [pfs: ∀ id, Bytes.publishable_of_attackerKnows.Part (atts id)]
+  : Bytes.publishable_of_attackerKnows.Part (Bytes.AttackerKnows.merge atts)
 where
   pf := by
     intro b tr h_tr
-    apply Bytes.AttackerKnows.merge.implies
+    apply Bytes.AttackerKnows.Part.Implies.merge
     intro id b
     exact (pfs id).pf b tr h_tr
 
@@ -49,42 +49,42 @@ instance
   {n: Nat}
   {SubFs: Fin n → Type → Type}
   (atts: ∀ id, Bytes.AttackerKnows.Part (SubFs id))
-  [pfs: ∀ id, Bytes.AttackerKnows_implies_Publishable.Part (atts id)]
-  : Bytes.AttackerKnows_implies_Publishable.Part (Bytes.AttackerKnows.combine atts)
+  [pfs: ∀ id, Bytes.publishable_of_attackerKnows.Part (atts id)]
+  : Bytes.publishable_of_attackerKnows.Part (Bytes.AttackerKnows.combine atts)
 where
   pf := by
     intro b tr h_tr
-    apply Bytes.AttackerKnows.combine.implies
+    apply Bytes.AttackerKnows.Part.Implies.combine
     intro id b
     exact (pfs id).pf b tr h_tr
 
 end AttackerKnowledgeTheorem
 
 public
-theorem Bytes.AttackerKnows_implies_Publishable
+theorem Bytes.publishable_of_attackerKnows
   [Bytes.Invariants.Lawful]
   [Bytes.AttackerKnows.Def] [Trace.BaseAttackerKnows.Def]
-  [inst: Bytes.AttackerKnows_implies_Publishable.Proof]
-  [Trace.BaseAttackerKnows_implies_Publishable.Proof]
+  [inst: Bytes.publishable_of_attackerKnows.Proof]
+  [Trace.publishable_of_baseAttackerKnows.Proof]
   (b: Bytes) (tr: ProofTrace)
   : tr.Invariant →
     Bytes.AttackerKnows b tr.erase →
     b.Publishable tr
 := by
   intro h_tr
-  apply Bytes.AttackerKnows.is_least_fixpoint (·.Publishable tr) b tr.erase
+  apply Bytes.AttackerKnows.induction (·.Publishable tr) b tr.erase
   · intro b
     exact inst.whole.pf b tr h_tr
   · intro b
-    apply Trace.BaseAttackerKnows_implies_Publishable
+    apply Trace.publishable_of_baseAttackerKnows
     assumption
 
-grind_pattern Bytes.AttackerKnows_implies_Publishable => Bytes.AttackerKnows b tr.erase
+grind_pattern Bytes.publishable_of_attackerKnows => Bytes.AttackerKnows b tr.erase
 
 namespace Meta.CombineMacro
 
 macro_rules
-  | `(command| #combine_one $options* Bytes.AttackerKnows_implies_Publishable $params* from $sources,*) => do
+  | `(command| #combine_one $options* Bytes.publishable_of_attackerKnows $params* from $sources,*) => do
     let options := parseOptions options
     let baseGlobalInstances := #[
       (← `(bracketedBinder| [DY.Bytes.Def])),
@@ -99,17 +99,17 @@ macro_rules
     let combined ← combineTypeclass params sources <| .makeSimple {
       refereeName := `attackerKnows
       combineName := ``DY.Bytes.AttackerKnows.combine
-      outTypeName := ``DY.Bytes.AttackerKnows_implies_Publishable.Part
+      outTypeName := ``DY.Bytes.publishable_of_attackerKnows.Part
     }
 
     let attStx := Lean.mkIdent `attackerKnows
-    let topLevelInst ← `(command| public instance: DY.Bytes.AttackerKnows_implies_Publishable.Proof where whole := inferInstanceAs (DY.Bytes.AttackerKnows_implies_Publishable.Part $attStx))
+    let topLevelInst ← `(command| public instance: DY.Bytes.publishable_of_attackerKnows.Proof where whole := inferInstanceAs (DY.Bytes.publishable_of_attackerKnows.Part $attStx))
     let topLevel := if options.toplevel then #[topLevelInst] else #[]
 
     return Lean.mkNullNode (combined ++ topLevel)
 
 macro_rules
-  | `(command| #combine_one $_options* Bytes.AttackerKnows_implies_Publishable.merge $params* from $sources,*) => do
+  | `(command| #combine_one $_options* Bytes.publishable_of_attackerKnows.merge $params* from $sources,*) => do
     -- options.toplevel does not make sense in this case, hence we ignore it
     let baseGlobalInstances := #[
       (← `(bracketedBinder| [DY.Bytes.Def])),
@@ -124,7 +124,7 @@ macro_rules
     let combined ← combineTypeclass params sources <| .makeSimple {
       refereeName := `attackerKnows
       combineName := ``DY.Bytes.AttackerKnows.merge
-      outTypeName := ``DY.Bytes.AttackerKnows_implies_Publishable.Part
+      outTypeName := ``DY.Bytes.publishable_of_attackerKnows.Part
     }
 
     return Lean.mkNullNode (combined)

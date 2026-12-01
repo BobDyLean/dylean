@@ -135,7 +135,7 @@ def addLet
   : Expr
   :=
     let (arg, argInfo) := arg
-    let name := prepend pre argInfo.name
+    let name := Meta.prepend pre argInfo.name
     .letE name argInfo.type arg e true
 
 meta
@@ -236,13 +236,13 @@ namespace Test
 
   variable [Bytes.Def] [ExecTrace.Def] [ProofTrace.Def] [Trace.Invariant.Def]
   def g (foo: Bytes) (_bar: Bytes) := foo
-  def send_message (b: Bytes): Traceful Nat := sorry
+  def sendMessage (b: Bytes): Traceful Nat := sorry
 
   -- test hoisting in a let
   example:
     wp (
       have b := g (g (g b1 b2) (g b3 b4)) (g (g b5 b6) (g b7 b8))
-      send_message b
+      sendMessage b
     )
     (fun _ _ => True) tr
   := by
@@ -261,8 +261,8 @@ namespace Test
   example:
     wp (
       do
-        let i ← send_message (g (g (g b1 b2) (g b3 b4)) (g (g b5 b6) (g b7 b8)));
-        send_message b1
+        let i ← sendMessage (g (g (g b1 b2) (g b3 b4)) (g (g b5 b6) (g b7 b8)));
+        sendMessage b1
     )
     (fun _ _ => True) tr
   := by
@@ -283,7 +283,7 @@ namespace Test
   example:
     wp (
       do
-        send_message (g (g (g b1 b2) (g b3 b4)) (g (g b5 b6) (g b7 b8)));
+        sendMessage (g (g (g b1 b2) (g b3 b4)) (g (g b5 b6) (g b7 b8)));
     )
     (fun _ _ => True) tr
   := by

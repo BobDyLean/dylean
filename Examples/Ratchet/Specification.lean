@@ -119,8 +119,8 @@ structure StateOtherTurn where
   k: Bytes
 
 inductive RatchetEvent where
-  | SendUpdate (me other: Participant) (transcript: Transcript) (k: Bytes)
-  | ReceiveUpdate (me other: Participant) (transcript: Transcript) (k: Bytes)
+  | sendUpdate (me other: Participant) (transcript: Transcript) (k: Bytes)
+  | receiveUpdate (me other: Participant) (transcript: Transcript) (k: Bytes)
 deriving DecidableEq
 
 end Structures
@@ -131,97 +131,97 @@ public section Formats
 variable [HasExecBytes]
 
 public
-instance: ParseableSerializeable Message := .make <|
+instance: ParseableSerializable Message := .mk <|
   .triviallyIsomorphic
     (.prod .unboundedBytes .bytes)
     (fun (dhPk, sig) => { dhPk, sig })
     (fun { dhPk, sig } => (dhPk, sig))
 
 public
-theorem Message.IsWellFormed_eq
+theorem Message.isWellFormed_eq
   (pre: Bytes → τ → Prop) [BytesCompatibleTracePred pre] (x: Message) (tr: τ):
   IsWellFormed pre x tr = (
     pre x.dhPk tr ∧
     pre x.sig tr
   )
 := by
-  simp [Comparse.IsWellFormed, Comparse.ParseableSerializeable.mf]
+  simp [Comparse.IsWellFormed, Comparse.ParseableSerializable.mf]
 
-grind_pattern Message.IsWellFormed_eq => IsWellFormed pre x tr
-grind_pattern [grind_later] Message.IsWellFormed_eq => IsWellFormed pre x tr
+grind_pattern Message.isWellFormed_eq => IsWellFormed pre x tr
+grind_pattern [grind_mono] Message.isWellFormed_eq => IsWellFormed pre x tr
 
 public
-instance TranscriptElement.ps: ParseableSerializeableNE TranscriptElement := .make <|
+instance TranscriptElement.ps: ParseableSerializableNonExtensible TranscriptElement := .mk <|
   .triviallyIsomorphic
   (.prod .unboundedString .unboundedBytes)
   (fun ⟨ recipient, dhPk ⟩ => { recipient, dhPk })
   (fun { recipient, dhPk } => ⟨ recipient, dhPk ⟩)
 
-instance: TranscriptElement.ps.mf.ParseConsumes := by
-  dsimp only [ParseableSerializeableNE.mf]
+instance: TranscriptElement.ps.mf.IsConsuming := by
+  dsimp only [ParseableSerializableNonExtensible.mf]
   infer_instance
 
 public
-theorem TranscriptElement.IsWellFormed_eq
+theorem TranscriptElement.isWellFormed_eq
   (pre: Bytes → τ → Prop) [BytesCompatibleTracePred pre] (x: TranscriptElement) (tr: τ):
   IsWellFormed pre x tr = (
     pre x.dhPk tr
   )
 := by
-  simp [Comparse.IsWellFormed, Comparse.ParseableSerializeable.mf, Comparse.ParseableSerializeableNE.mf]
+  simp [Comparse.IsWellFormed, Comparse.ParseableSerializable.mf, Comparse.ParseableSerializableNonExtensible.mf]
 
-grind_pattern TranscriptElement.IsWellFormed_eq => IsWellFormed pre x tr
-grind_pattern [grind_later] TranscriptElement.IsWellFormed_eq => IsWellFormed pre x tr
+grind_pattern TranscriptElement.isWellFormed_eq => IsWellFormed pre x tr
+grind_pattern [grind_mono] TranscriptElement.isWellFormed_eq => IsWellFormed pre x tr
 
 public
-instance: ParseableSerializeable TranscriptHashInput := .make <|
+instance: ParseableSerializable TranscriptHashInput := .mk <|
   .triviallyIsomorphic
   (.prod TranscriptElement.ps.mf .bytes)
   (fun ⟨ elem, previousTranscriptHash ⟩ => { elem, previousTranscriptHash })
   (fun { elem, previousTranscriptHash } => ⟨ elem, previousTranscriptHash ⟩)
 
 public
-theorem TranscriptHashInput.IsWellFormed_eq
+theorem TranscriptHashInput.isWellFormed_eq
   (pre: Bytes → τ → Prop) [BytesCompatibleTracePred pre] (x: TranscriptHashInput) (tr: τ):
   IsWellFormed pre x tr = (
     IsWellFormed pre x.elem tr ∧
     pre x.previousTranscriptHash tr
   )
 := by
-  simp [Comparse.IsWellFormed, Comparse.ParseableSerializeable.mf]
+  simp [Comparse.IsWellFormed, Comparse.ParseableSerializable.mf]
 
-grind_pattern TranscriptHashInput.IsWellFormed_eq => IsWellFormed pre x tr
-grind_pattern [grind_later] TranscriptHashInput.IsWellFormed_eq => IsWellFormed pre x tr
+grind_pattern TranscriptHashInput.isWellFormed_eq => IsWellFormed pre x tr
+grind_pattern [grind_mono] TranscriptHashInput.isWellFormed_eq => IsWellFormed pre x tr
 
 
 public
-instance: ParseableSerializeable SigInput := .make <|
+instance: ParseableSerializable SigInput := .mk <|
   .triviallyIsomorphic
   (.bytes)
   (fun transcriptHash => { transcriptHash := transcriptHash })
   (fun { transcriptHash := transcriptHash } => transcriptHash)
 
 public
-theorem SigInput.IsWellFormed_eq
+theorem SigInput.isWellFormed_eq
   (pre: Bytes → τ → Prop) [BytesCompatibleTracePred pre] (x: SigInput) (tr: τ):
   IsWellFormed pre x tr = (
     pre x.transcriptHash tr
   )
 := by
-  simp [Comparse.IsWellFormed, Comparse.ParseableSerializeable.mf]
+  simp [Comparse.IsWellFormed, Comparse.ParseableSerializable.mf]
 
-grind_pattern SigInput.IsWellFormed_eq => IsWellFormed pre x tr
-grind_pattern [grind_later] SigInput.IsWellFormed_eq => IsWellFormed pre x tr
+grind_pattern SigInput.isWellFormed_eq => IsWellFormed pre x tr
+grind_pattern [grind_mono] SigInput.isWellFormed_eq => IsWellFormed pre x tr
 
 public
-instance: ParseableSerializeable StateMyTurn := .make <|
+instance: ParseableSerializable StateMyTurn := .mk <|
   .triviallyIsomorphic
     (.prod .unboundedString (.prod .unboundedBytes (.prod .unboundedBytes (.prod .unboundedBytes (.list TranscriptElement.ps.mf)))))
     (fun ⟨ recipient, transcriptHash, otherDhPk, k, transcript ⟩ => { recipient, transcriptHash, otherDhPk, k, transcript })
     (fun { recipient, transcriptHash, otherDhPk, k, transcript } => ⟨ recipient, transcriptHash, otherDhPk, k, transcript ⟩)
 
 public
-theorem StateMyTurn.IsWellFormed_eq
+theorem StateMyTurn.isWellFormed_eq
   (pre: Bytes → τ → Prop) [BytesCompatibleTracePred pre] (x: StateMyTurn) (tr: τ):
   IsWellFormed pre x tr = (
     (∀ elem ∈ x.transcript, IsWellFormed pre elem tr) ∧
@@ -230,20 +230,20 @@ theorem StateMyTurn.IsWellFormed_eq
     pre x.k tr
   )
 := by
-  simp [Comparse.IsWellFormed, Comparse.ParseableSerializeable.mf]
+  simp [Comparse.IsWellFormed, Comparse.ParseableSerializable.mf]
   grind
 
-grind_pattern StateMyTurn.IsWellFormed_eq => IsWellFormed pre x tr
+grind_pattern StateMyTurn.isWellFormed_eq => IsWellFormed pre x tr
 
 public
-instance: ParseableSerializeable StateOtherTurn := .make <|
+instance: ParseableSerializable StateOtherTurn := .mk <|
   .triviallyIsomorphic
     (.prod .unboundedString (.prod .unboundedBytes (.prod .unboundedBytes (.prod .unboundedBytes (.list TranscriptElement.ps.mf)))))
     (fun ⟨ recipient, transcriptHash, myDhSk, k, transcript ⟩ => { recipient, transcriptHash, myDhSk, k, transcript })
     (fun { recipient, transcriptHash, myDhSk, k, transcript } => ⟨ recipient, transcriptHash, myDhSk, k, transcript ⟩)
 
 public
-theorem StateOtherTurn.IsWellFormed_eq
+theorem StateOtherTurn.isWellFormed_eq
   (pre: Bytes → τ → Prop) [BytesCompatibleTracePred pre] (x: StateOtherTurn) (tr: τ):
   IsWellFormed pre x tr = (
     (∀ elem ∈ x.transcript, IsWellFormed pre elem tr) ∧
@@ -252,10 +252,10 @@ theorem StateOtherTurn.IsWellFormed_eq
     pre x.k tr
   )
 := by
-  simp [Comparse.IsWellFormed, Comparse.ParseableSerializeable.mf]
+  simp [Comparse.IsWellFormed, Comparse.ParseableSerializable.mf]
   grind
 
-grind_pattern StateOtherTurn.IsWellFormed_eq => IsWellFormed pre x tr
+grind_pattern StateOtherTurn.isWellFormed_eq => IsWellFormed pre x tr
 
 end Formats
 
@@ -313,7 +313,7 @@ def initiate (me other: Participant) (mySigKeyHandle: Nat): Traceful (Nat × Nat
   let k := firstKey
   let st: StateOtherTurn := { transcript, recipient := other, transcriptHash, myDhSk := dhSk, k }
 
-  ProtocolEvent.logEvent (RatchetEvent.SendUpdate me other transcript k)
+  ProtocolEvent.logEvent (RatchetEvent.sendUpdate me other transcript k)
   let stHandle ← PersistentLocalState.storeLocalState me st
   let msgHandle ← Network.sendMessage (serialize ({ dhPk, sig } : Message))
   return (stHandle, msgHandle)
@@ -330,7 +330,7 @@ def processInitiate (me other: Participant) (otherVerifKeyHandle: Nat) (msgHandl
   guard (Signature.verify verifKey (Comparse.serialize ({transcriptHash}: SigInput)) msg.sig)
   let k := firstKey
 
-  ProtocolEvent.logEvent (RatchetEvent.ReceiveUpdate me other transcript k)
+  ProtocolEvent.logEvent (RatchetEvent.receiveUpdate me other transcript k)
   let st: StateMyTurn := { transcript, recipient := other, transcriptHash, otherDhPk := msg.dhPk, k }
   let stHandle ← PersistentLocalState.storeLocalState me st
   return stHandle
@@ -351,7 +351,7 @@ def sendUpdate (me: Participant) (mySigKeyHandle: Nat) (stHandle: Nat): Traceful
   let dhss := DiffieHellman.dh st.otherDhPk dhSk
   let k := KdfExpand.kdfExpand (KdfExtract.kdfExtract dhss st.k) transcriptHash 32
 
-  ProtocolEvent.logEvent (RatchetEvent.SendUpdate me st.recipient transcript k)
+  ProtocolEvent.logEvent (RatchetEvent.sendUpdate me st.recipient transcript k)
   let st: StateOtherTurn := { transcript, recipient := st.recipient, transcriptHash, myDhSk := dhSk, k }
   let stHandle ← PersistentLocalState.storeLocalState me st
   let msgHandle ← Network.sendMessage (serialize ({ dhPk, sig } : Message))
@@ -372,7 +372,7 @@ def processUpdate (me: Participant) (otherVerifKeyHandle: Nat) (stHandle msgHand
   let dhss := DiffieHellman.dh msg.dhPk st.myDhSk
   let k := KdfExpand.kdfExpand (KdfExtract.kdfExtract dhss st.k) transcriptHash 32
 
-  ProtocolEvent.logEvent (RatchetEvent.ReceiveUpdate me st.recipient transcript k)
+  ProtocolEvent.logEvent (RatchetEvent.receiveUpdate me st.recipient transcript k)
   let st: StateMyTurn := { transcript, recipient := st.recipient, transcriptHash, otherDhPk := msg.dhPk, k }
   let stHandle ← PersistentLocalState.storeLocalState me st
   return stHandle
@@ -397,7 +397,7 @@ def StateCompromised
   (∃ recipient transcriptHash otherDhPk k, PersistentLocalState.LocalStateCompromised me ({transcript, recipient, transcriptHash, otherDhPk, k}: StateMyTurn) tr) ∨
   (∃ recipient transcriptHash myDhSk k, PersistentLocalState.LocalStateCompromised me ({transcript, recipient, transcriptHash, myDhSk, k}: StateOtherTurn) tr)
 
-theorem StateCompromised_le
+theorem StateCompromised.mono
   (me: Participant) (transcript: Transcript)
   (tr1 tr2: ExecTrace)
   : tr1 ≤ tr2 →
@@ -407,7 +407,7 @@ theorem StateCompromised_le
   simp only [StateCompromised]
   grind
 
-grind_pattern StateCompromised_le => tr1 ≤ tr2, StateCompromised me transcript tr1
+grind_pattern StateCompromised.mono => tr1 ≤ tr2, StateCompromised me transcript tr1
 
 end SecurityPredicates
 

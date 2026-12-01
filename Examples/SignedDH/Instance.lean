@@ -24,7 +24,7 @@ instance: HasExecBytes where
 from
   Network,
   Random,
-  ProtocolEvent SignedDH.SignedDHEvent,
+  ProtocolEvent SignedDH.SignedDhEvent,
   PersistentLocalState.CompromisableState SignedDH.ClientInitiateState,
   PersistentLocalState.CompromisableState SignedDH.ClientFinishState,
   PersistentLocalState.CompromisableState SignedDH.ServerFinishState,
@@ -37,7 +37,7 @@ instance: HasExecTrace where
 from
   Network,
   Random,
-  ProtocolEvent SignedDH.SignedDHEvent,
+  ProtocolEvent SignedDH.SignedDhEvent,
   PersistentLocalState.CompromisableState SignedDH.ClientInitiateState,
   PersistentLocalState.CompromisableState SignedDH.ClientFinishState,
   PersistentLocalState.CompromisableState SignedDH.ServerFinishState,
@@ -57,17 +57,17 @@ instance: HasBytesInvariants where
 
 #combine +toplevel into
   Trace.Invariant,
-  Trace.BaseAttackerKnows_implies_Publishable,
+  Trace.publishable_of_baseAttackerKnows,
 from
   Network,
   Random,
-  ProtocolEvent SignedDH.SignedDHEvent,
+  ProtocolEvent SignedDH.SignedDhEvent,
   PersistentLocalState.CompromisableState SignedDH.ClientInitiateState,
   PersistentLocalState.CompromisableState SignedDH.ClientFinishState,
   PersistentLocalState.CompromisableState SignedDH.ServerFinishState,
   LongTermKeys "SignedDH PKI",
 
-#combine +toplevel into Bytes.AttackerKnows_implies_Publishable from
+#combine +toplevel into Bytes.publishable_of_attackerKnows from
   Random,
   Literal,
   Concat,

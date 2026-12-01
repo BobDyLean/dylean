@@ -56,11 +56,11 @@ class HasExecTraceWithoutDEO extends HasExecBytesWithoutDEO where
   [traceExec: ExecTrace.Def]
   [traceExec0: ExecTrace has% Network]
   [traceExec1: ExecTrace has% Random]
-  [traceExec2: ExecTrace has% ProtocolEvent ACMEEvent]
+  [traceExec2: ExecTrace has% ProtocolEvent AcmeEvent]
   [traceExec3: ExecTrace has% PersistentLocalState.CompromisableState OwnerKeyState]
   [traceExec4: ExecTrace has% PersistentLocalState.CompromisableState OwnerAddressState]
   [traceExec5: ExecTrace has% PersistentLocalState.CompromisableState LetsEncryptPendingChallengeState]
-  [traceExec6: ExecTrace has% PersistentGlobalState.CompromisableState DNSEntry]
+  [traceExec6: ExecTrace has% PersistentGlobalState.CompromisableState DnsEntry]
   [traceExec7: ExecTrace has% LongTermKeys "ACME PKI"]
   [attBase: Trace.BaseAttackerKnows.Def]
 
@@ -86,11 +86,11 @@ class HasProofTrace extends HasExecTraceWithoutDEO where
   [traceProof: ProofTrace.Def]
   [traceProof0: ProofTrace has% Network]
   [traceProof1: ProofTrace has% Random]
-  [traceProof2: ProofTrace has% ProtocolEvent ACMEEvent]
+  [traceProof2: ProofTrace has% ProtocolEvent AcmeEvent]
   [traceProof3: ProofTrace has% PersistentLocalState.CompromisableState OwnerKeyState]
   [traceProof4: ProofTrace has% PersistentLocalState.CompromisableState OwnerAddressState]
   [traceProof5: ProofTrace has% PersistentLocalState.CompromisableState LetsEncryptPendingChallengeState]
-  [traceProof6: ProofTrace has% PersistentGlobalState.CompromisableState DNSEntry]
+  [traceProof6: ProofTrace has% PersistentGlobalState.CompromisableState DnsEntry]
   [traceProof7: ProofTrace has% LongTermKeys "ACME PKI"]
 
 attribute [reducible, scoped instance] HasProofTrace.traceProof
@@ -112,13 +112,13 @@ variable [HasProofTrace]
 instance instSignPred
   : Signature.SignPred
 where
-  pred _skUsg _vk _msg _tr := True
+  Pred _skUsg _vk _msg _tr := True
 
 instance
   [Bytes.Invariants.Def]
   : Signature.SignPred.Lawful
 where
-  pred_later := by simp [Signature.SignPred.pred]
+  pred_mono := by simp [Signature.SignPred.Pred]
 
 end BytesInvariants
 
@@ -155,80 +155,80 @@ def sigAcmeUsage: Usage := {
 
 instance OwnerKeyStateInv : PersistentLocalState.CompromisableLocalStateInv OwnerKeyState
 where
-  invariant me st tr :=
+  Invariant me st tr :=
     let oSk := st.oSk
     oSk.Publishable tr ∧
     oSk.HasUsage sigAcmeUsage tr
-  invariant_later := by grind
-  invariant_implies_KnowableBy participant state tr := by
-    grind [canFlowTrans]
+  invariant_mono := by grind
+  knowableBy_of_invariant participant state tr := by
+    grind [Label.canFlow_trans]
 
-theorem OwnerKeyStateInv_imp_Invariant
+theorem OwnerKeyState.invariant_of_localStateInv
   (participant: Participant) (st: OwnerKeyState) (tr: ProofTrace)
-  : PersistentLocalState.LocalStateInv.invariant participant st tr → (
+  : PersistentLocalState.LocalStateInv.Invariant participant st tr → (
       st.oSk.Invariant tr
     )
 := by
-  simp [PersistentLocalState.LocalStateInv.invariant]
+  simp [PersistentLocalState.LocalStateInv.Invariant]
   grind
 
 instance OwnerAddressStateInv : PersistentLocalState.CompromisableLocalStateInv OwnerAddressState
 where
-  invariant me st tr :=
+  Invariant me st tr :=
     let { address, oSk } := st
     oSk.Publishable tr ∧
     oSk.HasUsage sigAcmeUsage tr ∧
-    tr.erase.EventLogged (ACMEEvent.OwnerRegisterAddress address (Signature.vk oSk))
-  invariant_later := by grind
-  invariant_implies_KnowableBy participant state tr := by grind [canFlowTrans]
+    tr.erase.EventLogged (AcmeEvent.ownerRegisterAddress address (Signature.vk oSk))
+  invariant_mono := by grind
+  knowableBy_of_invariant participant state tr := by grind [Label.canFlow_trans]
 
 instance LetsEncryptPendingChallengeStateInv : PersistentLocalState.CompromisableLocalStateInv LetsEncryptPendingChallengeState
 where
-  invariant me st tr :=
+  Invariant me st tr :=
     let { address, token } := st
     token.Publishable tr
-  invariant_later := by grind
-  invariant_implies_KnowableBy participant state tr := by grind [canFlowTrans]
+  invariant_mono := by grind
+  knowableBy_of_invariant participant state tr := by grind [Label.canFlow_trans]
 
-theorem LetsEncryptPendingChallengeStateInv_imp_Invariant
+theorem LetsEncryptPendingChallengeState.invariant_of_localStateInv
   (participant: Participant) (st: LetsEncryptPendingChallengeState) (tr: ProofTrace)
-  : PersistentLocalState.LocalStateInv.invariant participant st tr → (
+  : PersistentLocalState.LocalStateInv.Invariant participant st tr → (
       st.token.Invariant tr
     )
 := by
-  simp [PersistentLocalState.LocalStateInv.invariant]
+  simp [PersistentLocalState.LocalStateInv.Invariant]
   grind
 
-instance DNSEntryInv : PersistentGlobalState.CompromisableGlobalStateInv DNSEntry
+instance DnsEntryInv : PersistentGlobalState.CompromisableGlobalStateInv DnsEntry
 where
-  invariant st tr :=
+  Invariant st tr :=
     st.sig.Publishable tr ∧
     ∃ oSk nonce token,
       st.sig = Signature.sign oSk nonce token ∧
-      tr.erase.EventLogged (ACMEEvent.OwnerRegisterAddress st.address (Signature.vk oSk))
-  invariant_later := by grind
-  invariant_implies_KnowableBy state tr := by grind [canFlowTrans]
+      tr.erase.EventLogged (AcmeEvent.ownerRegisterAddress st.address (Signature.vk oSk))
+  invariant_mono := by grind
+  knowableBy_of_invariant state tr := by grind [Label.canFlow_trans]
 
 @[grind]
 instance : LongTermKeys.ProofConfig "ACME PKI" (fun _ => sigAcmeUsage) (LongTermKeys.label "ACME PKI")
 where
   IsLongTermPublicKey who vk tr :=
     vk.Publishable tr ∧
-    vk.signkeyLabel tr = LongTermKeys.label "ACME PKI" who vk ∧
-    vk.SignkeyHasUsage sigAcmeUsage tr
+    vk.signKeyLabel tr = LongTermKeys.label "ACME PKI" who vk ∧
+    vk.SignKeyHasUsage sigAcmeUsage tr
 
-  IsLongTermPublicKey_implied := by
+  isLongTermPublicKey_of_invariant := by
     simp_all [Bytes.Publishable]
     grind
 
-instance SignedDHEventInv : ProtocolEvent.EventInv ACMEEvent
+instance AcmeEventInv : ProtocolEvent.EventInv AcmeEvent
 where
-  invariant tr ev :=
+  Invariant tr ev :=
     match ev with
-    | .OwnerRegisterAddress .. =>
+    | .ownerRegisterAddress .. =>
       True
-    | .LetsEncryptAcceptAddress address oPk =>
-      tr.erase.EventLogged (ACMEEvent.OwnerRegisterAddress address oPk)
+    | .letsEncryptAcceptAddress address oPk =>
+      tr.erase.EventLogged (AcmeEvent.ownerRegisterAddress address oPk)
 
 end TraceInvariant
 
@@ -239,14 +239,14 @@ class HasTraceInvariant extends HasBytesInvariants where
   [traceInv: Trace.Invariant.Def]
   [traceInv0: Trace.Invariant has% Network]
   [traceInv1: Trace.Invariant has% Random]
-  [traceInv2: Trace.Invariant has% ProtocolEvent ACMEEvent]
+  [traceInv2: Trace.Invariant has% ProtocolEvent AcmeEvent]
   [traceInv3: Trace.Invariant has% PersistentLocalState.CompromisableState OwnerKeyState]
   [traceInv4: Trace.Invariant has% PersistentLocalState.CompromisableState OwnerAddressState]
   [traceInv5: Trace.Invariant has% PersistentLocalState.CompromisableState LetsEncryptPendingChallengeState]
-  [traceInv6: Trace.Invariant has% PersistentGlobalState.CompromisableState DNSEntry]
+  [traceInv6: Trace.Invariant has% PersistentGlobalState.CompromisableState DnsEntry]
   [traceInv7: Trace.Invariant has% LongTermKeys "ACME PKI"]
-  [attBaseThm: Trace.BaseAttackerKnows_implies_Publishable.Proof]
-  [attThm: Bytes.AttackerKnows_implies_Publishable.Proof]
+  [attBaseThm: Trace.publishable_of_baseAttackerKnows.Proof]
+  [attThm: Bytes.publishable_of_attackerKnows.Proof]
 
 attribute [reducible, scoped instance] HasTraceInvariant.traceInv
 attribute [           scoped instance] HasTraceInvariant.traceInv0
@@ -277,7 +277,7 @@ theorem Owner.generateKeyPair.proof (owner: Participant):
   step with ⟨ (fun _ => Label.pub), sigAcmeUsage ⟩
   step
   step
-  step by simp only [PersistentLocalState.LocalStateInv.invariant]; grind
+  step by simp only [PersistentLocalState.LocalStateInv.Invariant]; grind
   step
   grind
 
@@ -290,9 +290,9 @@ theorem Owner.claimAddress.proof (owner: Participant) (address: String) (oSkHand
 := by
   unfold Owner.claimAddress
   step
-  step by simp_all only [PersistentLocalState.LocalStateInv.invariant]; grind
-  step by simp only [ProtocolEvent.EventInv.invariant]
-  step by simp_all only [PersistentLocalState.LocalStateInv.invariant]; grind
+  step by simp_all only [PersistentLocalState.LocalStateInv.Invariant]; grind
+  step by simp only [ProtocolEvent.EventInv.Invariant]
+  step by simp_all only [PersistentLocalState.LocalStateInv.Invariant]; grind
   grind
 
 @[instance]
@@ -306,9 +306,9 @@ theorem LetsEncrypt.initiate.proof (server: Participant) (address: String) (skHa
   step with ⟨ (fun _ => Label.pub), Usage.nothing ⟩
   step
   step with ⟨ (fun _ => Label.secret), Usage.nothing ⟩
-  step with ⟨ sigAcmeUsage ⟩ by simp_all [Signature.SignPred.pred, LongTermKeys.IsLongTermSecretKey, sigAcmeUsage]; grind
+  step with ⟨ sigAcmeUsage ⟩ by simp_all [Signature.SignPred.Pred, LongTermKeys.IsLongTermSecretKey, sigAcmeUsage]; grind
   step
-  step by simp_all only [PersistentLocalState.LocalStateInv.invariant]; grind
+  step by simp_all only [PersistentLocalState.LocalStateInv.Invariant]; grind
   step
   grind
 
@@ -325,10 +325,10 @@ theorem Owner.respond.proof (owner server: Participant) (msgHandle lePkHandle st
   step
   step with ⟨ sigAcmeUsage ⟩ by simp_all [LongTermKeys.IsLongTermPublicKey]; grind
   step
-  step by simp_all only [PersistentLocalState.LocalStateInv.invariant]; grind
+  step by simp_all only [PersistentLocalState.LocalStateInv.Invariant]; grind
   step with ⟨ (fun _ => Label.secret), Usage.nothing ⟩
-  step with ⟨ sigAcmeUsage ⟩ by simp_all [PersistentLocalState.LocalStateInv.invariant, Signature.SignPred.pred]; grind
-  step by simp_all [PersistentLocalState.LocalStateInv.invariant, PersistentGlobalState.GlobalStateInv.invariant, Signature.SignPred.pred]; grind
+  step with ⟨ sigAcmeUsage ⟩ by simp_all [PersistentLocalState.LocalStateInv.Invariant, Signature.SignPred.Pred]; grind
+  step by simp_all [PersistentLocalState.LocalStateInv.Invariant, PersistentGlobalState.GlobalStateInv.Invariant, Signature.SignPred.Pred]; grind
   step
   step
   grind
@@ -346,7 +346,7 @@ instance (priority := high)
 where
   pf := by grind
 
-theorem verify_implies_signature
+theorem signature_of_verify
   (vkey msg sig: Bytes)
   : Signature.verify vkey msg sig = true →
     ∃ sk nonce,
@@ -356,7 +356,7 @@ theorem verify_implies_signature
   simp only [Signature.sign, Signature.verify, Signature.vk]
   grind
 
-theorem sign_injective
+theorem sign_inj
   (sk1 sk2 nonce1 nonce2 msg1 msg2: Bytes)
   : Signature.sign sk1 nonce1 msg1 = Signature.sign sk2 nonce2 msg2  →
     sk1 = sk2
@@ -379,8 +379,8 @@ theorem LetsEncrypt.finish.proof (server: Participant) (msgHandle pendingStHandl
   step
   step with ⟨ sigAcmeUsage ⟩
   step by
-    simp_all [PersistentGlobalState.GlobalStateInv.invariant, ProtocolEvent.EventInv.invariant]
-    grind [verify_implies_signature, sign_injective]
+    simp_all [PersistentGlobalState.GlobalStateInv.Invariant, ProtocolEvent.EventInv.Invariant]
+    grind [signature_of_verify, sign_inj]
   step
   grind
 
@@ -397,8 +397,8 @@ theorem LetsEncryptPendingChallengeState.compromise.proof (stHandle: Nat): Hoare
 := by unfold LetsEncryptPendingChallengeState.compromise; step; grind
 
 @[instance]
-theorem DNSEntry.compromise.proof (stHandle: Nat): HoareTriple (DNSEntry.compromise stHandle) (fun _ => True) (fun _ _ => True)
-:= by unfold DNSEntry.compromise; step; grind
+theorem DnsEntry.compromise.proof (stHandle: Nat): HoareTriple (DnsEntry.compromise stHandle) (fun _ => True) (fun _ _ => True)
+:= by unfold DnsEntry.compromise; step; grind
 
 end Proofs
 
@@ -408,18 +408,18 @@ variable [HasTraceInvariant]
 
 -- Future work: the following section is boilerplate that could be meta-programmed
 section
-public instance: Trace.Reachable_implies_Invariant.Part Owner.generateKeyPair.transitionSystem := .mk (fun owner => Owner.generateKeyPair.proof owner)
-public instance: Trace.Reachable_implies_Invariant.Part Owner.claimAddress.transitionSystem := .mk (fun (owner, address, oSkHandle) => Owner.claimAddress.proof owner address oSkHandle)
-public instance: Trace.Reachable_implies_Invariant.Part LetsEncrypt.initiate.transitionSystem := .mk (fun (server, address, skHandle) => LetsEncrypt.initiate.proof server address skHandle)
-public instance: Trace.Reachable_implies_Invariant.Part Owner.respond.transitionSystem := .mk (fun (owner, server, msgHandle, lePkHandle, stHandle) => Owner.respond.proof owner server msgHandle lePkHandle stHandle)
-public instance: Trace.Reachable_implies_Invariant.Part LetsEncrypt.finish.transitionSystem := .mk (fun (server, msgHandle, pendingStHandle, dnsEntryHandle) => LetsEncrypt.finish.proof server msgHandle pendingStHandle dnsEntryHandle)
-public instance: Trace.Reachable_implies_Invariant.Part OwnerKeyState.compromise.transitionSystem := .mk (fun stHandle => OwnerKeyState.compromise.proof stHandle)
-public instance: Trace.Reachable_implies_Invariant.Part OwnerAddressState.compromise.transitionSystem := .mk (fun stHandle => OwnerAddressState.compromise.proof stHandle)
-public instance: Trace.Reachable_implies_Invariant.Part LetsEncryptPendingChallengeState.compromise.transitionSystem := .mk (fun stHandle => LetsEncryptPendingChallengeState.compromise.proof stHandle)
-public instance: Trace.Reachable_implies_Invariant.Part DNSEntry.compromise.transitionSystem := .mk (fun stHandle => DNSEntry.compromise.proof stHandle)
+public instance: Trace.invariant_of_reachable.Part Owner.generateKeyPair.transitionSystem := .mk (fun owner => Owner.generateKeyPair.proof owner)
+public instance: Trace.invariant_of_reachable.Part Owner.claimAddress.transitionSystem := .mk (fun (owner, address, oSkHandle) => Owner.claimAddress.proof owner address oSkHandle)
+public instance: Trace.invariant_of_reachable.Part LetsEncrypt.initiate.transitionSystem := .mk (fun (server, address, skHandle) => LetsEncrypt.initiate.proof server address skHandle)
+public instance: Trace.invariant_of_reachable.Part Owner.respond.transitionSystem := .mk (fun (owner, server, msgHandle, lePkHandle, stHandle) => Owner.respond.proof owner server msgHandle lePkHandle stHandle)
+public instance: Trace.invariant_of_reachable.Part LetsEncrypt.finish.transitionSystem := .mk (fun (server, msgHandle, pendingStHandle, dnsEntryHandle) => LetsEncrypt.finish.proof server msgHandle pendingStHandle dnsEntryHandle)
+public instance: Trace.invariant_of_reachable.Part OwnerKeyState.compromise.transitionSystem := .mk (fun stHandle => OwnerKeyState.compromise.proof stHandle)
+public instance: Trace.invariant_of_reachable.Part OwnerAddressState.compromise.transitionSystem := .mk (fun stHandle => OwnerAddressState.compromise.proof stHandle)
+public instance: Trace.invariant_of_reachable.Part LetsEncryptPendingChallengeState.compromise.transitionSystem := .mk (fun stHandle => LetsEncryptPendingChallengeState.compromise.proof stHandle)
+public instance: Trace.invariant_of_reachable.Part DnsEntry.compromise.transitionSystem := .mk (fun stHandle => DnsEntry.compromise.proof stHandle)
 end
 
-#combine into Trace.Reachable_implies_Invariant from
+#combine into Trace.invariant_of_reachable from
   Network,
   Random,
   LongTermKeys "ACME PKI",
@@ -431,7 +431,7 @@ end
   OwnerKeyState.compromise,
   OwnerAddressState.compromise,
   LetsEncryptPendingChallengeState.compromise,
-  DNSEntry.compromise,
+  DnsEntry.compromise,
 
 end ReachabilityImpliesInvariant
 

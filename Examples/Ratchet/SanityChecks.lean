@@ -9,8 +9,8 @@ public meta import Examples.Ratchet.Instance
 namespace DY.Example.Ratchet
 
 -- TODO: move, but where?
-theorem liftM_parse_preserves_reachability
-  {a: Type} [Comparse.ParseableSerializeable a]
+theorem liftM_parse.preservesReachability
+  {a: Type} [Comparse.ParseableSerializable a]
   (config: TransitionSystem)
   (buf: Bytes)
   : (liftM (Comparse.parse buf): Traceful a).PreservesReachability config (fun _ => True) (fun res _ => Comparse.FormatRel buf res)
@@ -40,7 +40,7 @@ def honestAttacker: Traceful Unit := do
 #guard (honestAttacker.run Trace.empty).fst = some ()
 
 -- Future work: we could design a step-like tactic to automate this proof
-theorem honestAttackerLoop_PreservesReachability
+theorem honestAttackerLoop.preservesReachability
   (n: Nat) (aliceVkHandle aliceSkHandle bobVkHandle bobSkHandle aliceStHandle bobStHandle: Nat)
   : (honestAttackerLoop n aliceVkHandle aliceSkHandle bobVkHandle bobSkHandle aliceStHandle bobStHandle).PreservesReachability transitionSystem (fun _ => True) (fun _ _ => True)
 := by
@@ -49,104 +49,104 @@ theorem honestAttackerLoop_PreservesReachability
   intro tr h_tr h_pre
   unfold honestAttackerLoop
   split
-  · apply Traceful.PreservesReachabilityFrom_pure
+  · apply Traceful.PreservesReachabilityFrom.pure
     · assumption
     grind
 
-  apply Traceful.PreservesReachabilityFrom_bind
-  · apply Traceful.PreservesReachability_base (sendUpdate.transitionSystem) _ ("Bob", bobSkHandle, bobStHandle)
+  apply Traceful.PreservesReachabilityFrom.bind
+  · apply TransitionSystem.preservesReachability_step (sendUpdate.transitionSystem) _ ("Bob", bobSkHandle, bobStHandle)
   · assumption
   · simp [sendUpdate.transitionSystem]
   intro ⟨ bobStHandle, msgHandle ⟩ tr h_post h_tr h_le
 
-  apply Traceful.PreservesReachabilityFrom_bind
-  · apply Traceful.PreservesReachability_base (processUpdate.transitionSystem) _ ("Alice", bobVkHandle, aliceStHandle, msgHandle)
+  apply Traceful.PreservesReachabilityFrom.bind
+  · apply TransitionSystem.preservesReachability_step (processUpdate.transitionSystem) _ ("Alice", bobVkHandle, aliceStHandle, msgHandle)
   · assumption
   · simp [processUpdate.transitionSystem]
   intro aliceStHandle tr h_post h_tr h_le
 
-  apply Traceful.PreservesReachabilityFrom_bind
-  · apply Traceful.PreservesReachability_base (sendUpdate.transitionSystem) _ ("Alice", aliceSkHandle, aliceStHandle)
+  apply Traceful.PreservesReachabilityFrom.bind
+  · apply TransitionSystem.preservesReachability_step (sendUpdate.transitionSystem) _ ("Alice", aliceSkHandle, aliceStHandle)
   · assumption
   · simp [sendUpdate.transitionSystem]
   intro ⟨ aliceStHandle, msgHandle ⟩ tr h_post h_tr h_le
 
-  apply Traceful.PreservesReachabilityFrom_bind
-  · apply Traceful.PreservesReachability_base (processUpdate.transitionSystem) _ ("Bob", aliceVkHandle, bobStHandle, msgHandle)
+  apply Traceful.PreservesReachabilityFrom.bind
+  · apply TransitionSystem.preservesReachability_step (processUpdate.transitionSystem) _ ("Bob", aliceVkHandle, bobStHandle, msgHandle)
   · assumption
   · simp [processUpdate.transitionSystem]
   intro aliceStHandle tr h_post h_tr h_le
 
-  apply honestAttackerLoop_PreservesReachability
+  apply honestAttackerLoop.preservesReachability
   · assumption
   grind
 
 -- Future work: we could design a step-like tactic to automate this proof
-theorem honestAttacker_PreservesReachability
+theorem honestAttacker.preservesReachability
   : honestAttacker.PreservesReachability transitionSystem (fun _ => True) (fun _ _ => True)
 := by
   unfold Traceful.PreservesReachability
   intro tr h_tr h_pre
   unfold honestAttacker
 
-  apply Traceful.PreservesReachabilityFrom_bind
-  · apply Traceful.PreservesReachability_base (LongTermKeys.generateKeyPair.transitionSystem "Ratchet PKI")
+  apply Traceful.PreservesReachabilityFrom.bind
+  · apply TransitionSystem.preservesReachability_step (LongTermKeys.generateKeyPair.transitionSystem "Ratchet PKI")
   · assumption
   · simp [LongTermKeys.generateKeyPair.transitionSystem]
   intro ⟨ _, aliceVkHandle, aliceSkHandle ⟩ tr h_post h_tr h_le
 
-  apply Traceful.PreservesReachabilityFrom_bind
-  · apply Traceful.PreservesReachability_base (LongTermKeys.generateKeyPair.transitionSystem "Ratchet PKI")
+  apply Traceful.PreservesReachabilityFrom.bind
+  · apply TransitionSystem.preservesReachability_step (LongTermKeys.generateKeyPair.transitionSystem "Ratchet PKI")
   · assumption
   · simp [LongTermKeys.generateKeyPair.transitionSystem]
   intro ⟨ _, bobVkHandle, bobSkHandle ⟩ tr h_post h_tr h_le
 
-  apply Traceful.PreservesReachabilityFrom_bind
-  · apply Traceful.PreservesReachability_base (initiate.transitionSystem) _ ("Alice", "Bob", aliceSkHandle)
+  apply Traceful.PreservesReachabilityFrom.bind
+  · apply TransitionSystem.preservesReachability_step (initiate.transitionSystem) _ ("Alice", "Bob", aliceSkHandle)
   · assumption
   · simp [initiate.transitionSystem]
   intro ⟨ aliceStHandle, msgHandle ⟩ tr h_post h_tr h_le
 
-  apply Traceful.PreservesReachabilityFrom_bind
-  · apply Traceful.PreservesReachability_base (processInitiate.transitionSystem) _ ("Bob", "Alice", aliceVkHandle, msgHandle)
+  apply Traceful.PreservesReachabilityFrom.bind
+  · apply TransitionSystem.preservesReachability_step (processInitiate.transitionSystem) _ ("Bob", "Alice", aliceVkHandle, msgHandle)
   · assumption
   · simp [processInitiate.transitionSystem]
   intro bobStHandle tr h_post h_tr h_le
 
-  apply honestAttackerLoop_PreservesReachability
+  apply honestAttackerLoop.preservesReachability
   · assumption
   grind
 
 public
-theorem honestAttacker_properties:
+theorem honestAttacker.properties:
   let tr := (honestAttacker.run (Trace.empty)).snd.val
   tr.Reachable transitionSystem ∧
   ∃ t1 t2 transcript k,
     transcript.length = 21 ∧
     t1 < t2 ∧
-    tr.EventLoggedAt (RatchetEvent.SendUpdate "Alice" "Bob" transcript k) t1 ∧
-    tr.EventLoggedAt (RatchetEvent.ReceiveUpdate "Bob" "Alice" transcript k) t2
+    tr.EventLoggedAt (RatchetEvent.sendUpdate "Alice" "Bob" transcript k) t1 ∧
+    tr.EventLoggedAt (RatchetEvent.receiveUpdate "Bob" "Alice" transcript k) t2
 := by
   intro tr
   refine ⟨ ?_, ?_ ⟩
-  · apply Traceful.PreservesReachability_to_Reachable honestAttacker_PreservesReachability
+  · apply Traceful.reachable_of_preservesReachability honestAttacker.preservesReachability
     grind
-  simp only [DY.Trace.EventLoggedAt_eq_getEventAt]
+  simp only [DY.Trace.eventLoggedAt_iff_eventAt?_eq_some]
   let witness :=
-    match (Trace.getEventAt RatchetEvent 153 tr) with
-    | some (RatchetEvent.ReceiveUpdate _ _ transcript k) => (transcript, k)
+    match (Trace.eventAt? RatchetEvent 153 tr) with
+    | some (RatchetEvent.receiveUpdate _ _ transcript k) => (transcript, k)
     | _ => ([], Comparse.BytesLike.empty)
   refine ⟨ 150, 153, witness.fst, witness.snd, ?_ ⟩
   native_decide
 
 /--
-info: 'DY.Example.Ratchet.honestAttacker_properties' depends on axioms: [propext,
+info: 'DY.Example.Ratchet.honestAttacker.properties' depends on axioms: [propext,
  Classical.choice,
  Quot.sound,
- honestAttacker_properties._native.native_decide.ax_1_6]
+ honestAttacker.properties._native.native_decide.ax_1_6]
 -/
 #guard_msgs in
-#print axioms honestAttacker_properties
+#print axioms honestAttacker.properties
 
 public
 def compromiseStateMyTurnAttacker: Traceful Unit := do
@@ -162,85 +162,85 @@ def compromiseStateMyTurnAttacker: Traceful Unit := do
 #guard (compromiseStateMyTurnAttacker.run Trace.empty).fst = some ()
 
 -- Future work: we could design a step-like tactic to automate this proof
-theorem compromiseStateMyTurnAttacker_PreservesReachability
+theorem compromiseStateMyTurnAttacker.preservesReachability
   : compromiseStateMyTurnAttacker.PreservesReachability transitionSystem (fun _ => True) (fun _ _ => True)
 := by
   unfold Traceful.PreservesReachability
   intro tr h_tr h_pre
   unfold compromiseStateMyTurnAttacker
 
-  apply Traceful.PreservesReachabilityFrom_bind
-  · apply honestAttacker_PreservesReachability
+  apply Traceful.PreservesReachabilityFrom.bind
+  · apply honestAttacker.preservesReachability
   · assumption
   · grind
   intro _ tr h_post h_tr h_le
 
-  apply Traceful.PreservesReachabilityFrom_bind
-  · apply Traceful.PreservesReachability_base (StateMyTurn.compromise.transitionSystem)
+  apply Traceful.PreservesReachabilityFrom.bind
+  · apply TransitionSystem.preservesReachability_step (StateMyTurn.compromise.transitionSystem)
   · assumption
   · simp [StateMyTurn.compromise.transitionSystem]
   intro compromiseHandle tr h_post h_tr h_le
 
-  apply Traceful.PreservesReachabilityFrom_bind
+  apply Traceful.PreservesReachabilityFrom.bind
   · apply Network.receiveMessage.preservesReachability
   · assumption
   · grind
   intro globalStBytes tr h_post h_tr h_le
 
-  apply Traceful.PreservesReachabilityFrom_bind
-  · apply liftM_parse_preserves_reachability
+  apply Traceful.PreservesReachabilityFrom.bind
+  · apply liftM_parse.preservesReachability
   · assumption
   · grind
   intro globalSt tr h_post h_tr h_le
 
-  apply Traceful.PreservesReachabilityFrom_bind
-  · apply Traceful.PreservesReachability_base (Network.transitionSystem)
+  apply Traceful.PreservesReachabilityFrom.bind
+  · apply TransitionSystem.preservesReachability_step (Network.transitionSystem)
   · assumption
   · grind
   intro _ tr h_post h_tr h_le
 
-  apply Traceful.PreservesReachabilityFrom_pure
+  apply Traceful.PreservesReachabilityFrom.pure
   · assumption
   grind
 
 public
-theorem compromiseStateMyTurnAttacker_properties:
+theorem compromiseStateMyTurnAttacker.properties:
   let tr := (compromiseStateMyTurnAttacker.run (Trace.empty)).snd.val
   tr.Reachable transitionSystem ∧
   ∃ t transcript k,
     transcript.length = 21 ∧
-    tr.EventLoggedAt (RatchetEvent.ReceiveUpdate "Bob" "Alice" transcript k) t ∧
+    tr.EventLoggedAt (RatchetEvent.receiveUpdate "Bob" "Alice" transcript k) t ∧
     k.AttackerKnows tr
 := by
   intro tr
   refine ⟨ ?_, ?_ ⟩
-  · apply Traceful.PreservesReachability_to_Reachable compromiseStateMyTurnAttacker_PreservesReachability
+  · apply Traceful.reachable_of_preservesReachability compromiseStateMyTurnAttacker.preservesReachability
     grind
   suffices
     ∃ t t2 transcript k,
       transcript.length = 21 ∧
-      tr.EventLoggedAt (RatchetEvent.ReceiveUpdate "Bob" "Alice" transcript k) t ∧
+      tr.EventLoggedAt (RatchetEvent.receiveUpdate "Bob" "Alice" transcript k) t ∧
       tr.MessageSentAt k t2
   by
-    have := Trace.MessageSentAt_implies_AttackerKnows
+    have := Trace.attackerKnows_of_messageSentAt
     grind
-  simp only [DY.Trace.EventLoggedAt_eq_getEventAt]
-  simp only [DY.Trace.MessageSentAt_eq_getMessageSentAt]
+  simp only [DY.Trace.eventLoggedAt_iff_eventAt?_eq_some]
+  simp only [DY.Trace.messageSentAt_iff_messageSentAt?_eq_some]
   let witness :=
-    match (Trace.getEventAt RatchetEvent 153 tr) with
-    | some (RatchetEvent.ReceiveUpdate _ _ transcript k) => (transcript, k)
+    match (Trace.eventAt? RatchetEvent 153 tr) with
+    | some (RatchetEvent.receiveUpdate _ _ transcript k) => (transcript, k)
     | _ => ([], Comparse.BytesLike.empty)
   refine ⟨ 153, 157, witness.fst, witness.snd, ?_ ⟩
   native_decide
 
 /--
-info: 'DY.Example.Ratchet.compromiseStateMyTurnAttacker_properties' depends on axioms: [propext,
+info: 'DY.Example.Ratchet.compromiseStateMyTurnAttacker.properties' depends on axioms: [propext,
  Classical.choice,
  Quot.sound,
- compromiseStateMyTurnAttacker_properties._native.native_decide.ax_1_7]
+ compromiseStateMyTurnAttacker.properties._native.native_decide.ax_1_7]
 -/
 #guard_msgs in
-#print axioms compromiseStateMyTurnAttacker_properties
+#print axioms compromiseStateMyTurnAttacker.properties
 
 public
 def compromiseStateOtherTurnAttacker: Traceful Unit := do
@@ -256,85 +256,85 @@ def compromiseStateOtherTurnAttacker: Traceful Unit := do
 #guard (compromiseStateOtherTurnAttacker.run Trace.empty).fst = some ()
 
 -- Future work: we could design a step-like tactic to automate this proof
-theorem compromiseStateOtherTurnAttacker_PreservesReachability
+theorem compromiseStateOtherTurnAttacker.preservesReachability
   : compromiseStateOtherTurnAttacker.PreservesReachability transitionSystem (fun _ => True) (fun _ _ => True)
 := by
   unfold Traceful.PreservesReachability
   intro tr h_tr h_pre
   unfold compromiseStateOtherTurnAttacker
 
-  apply Traceful.PreservesReachabilityFrom_bind
-  · apply honestAttacker_PreservesReachability
+  apply Traceful.PreservesReachabilityFrom.bind
+  · apply honestAttacker.preservesReachability
   · assumption
   · grind
   intro _ tr h_post h_tr h_le
 
-  apply Traceful.PreservesReachabilityFrom_bind
-  · apply Traceful.PreservesReachability_base (StateOtherTurn.compromise.transitionSystem)
+  apply Traceful.PreservesReachabilityFrom.bind
+  · apply TransitionSystem.preservesReachability_step (StateOtherTurn.compromise.transitionSystem)
   · assumption
   · simp [StateOtherTurn.compromise.transitionSystem]
   intro compromiseHandle tr h_post h_tr h_le
 
-  apply Traceful.PreservesReachabilityFrom_bind
+  apply Traceful.PreservesReachabilityFrom.bind
   · apply Network.receiveMessage.preservesReachability
   · assumption
   · grind
   intro globalStBytes tr h_post h_tr h_le
 
-  apply Traceful.PreservesReachabilityFrom_bind
-  · apply liftM_parse_preserves_reachability
+  apply Traceful.PreservesReachabilityFrom.bind
+  · apply liftM_parse.preservesReachability
   · assumption
   · grind
   intro globalSt tr h_post h_tr h_le
 
-  apply Traceful.PreservesReachabilityFrom_bind
-  · apply Traceful.PreservesReachability_base (Network.transitionSystem)
+  apply Traceful.PreservesReachabilityFrom.bind
+  · apply TransitionSystem.preservesReachability_step (Network.transitionSystem)
   · assumption
   · grind
   intro _ tr h_post h_tr h_le
 
-  apply Traceful.PreservesReachabilityFrom_pure
+  apply Traceful.PreservesReachabilityFrom.pure
   · assumption
   grind
 
 public
-theorem compromiseStateOtherTurnAttacker_properties:
+theorem compromiseStateOtherTurnAttacker.properties:
   let tr := (compromiseStateOtherTurnAttacker.run (Trace.empty)).snd.val
   tr.Reachable transitionSystem ∧
   ∃ t transcript k,
     transcript.length = 21 ∧
-    tr.EventLoggedAt (RatchetEvent.ReceiveUpdate "Bob" "Alice" transcript k) t ∧
+    tr.EventLoggedAt (RatchetEvent.receiveUpdate "Bob" "Alice" transcript k) t ∧
     k.AttackerKnows tr
 := by
   intro tr
   refine ⟨ ?_, ?_ ⟩
-  · apply Traceful.PreservesReachability_to_Reachable compromiseStateOtherTurnAttacker_PreservesReachability
+  · apply Traceful.reachable_of_preservesReachability compromiseStateOtherTurnAttacker.preservesReachability
     grind
   suffices
     ∃ t t2 transcript k,
       transcript.length = 21 ∧
-      tr.EventLoggedAt (RatchetEvent.ReceiveUpdate "Bob" "Alice" transcript k) t ∧
+      tr.EventLoggedAt (RatchetEvent.receiveUpdate "Bob" "Alice" transcript k) t ∧
       tr.MessageSentAt k t2
   by
-    have := Trace.MessageSentAt_implies_AttackerKnows
+    have := Trace.attackerKnows_of_messageSentAt
     grind
-  simp only [DY.Trace.EventLoggedAt_eq_getEventAt]
-  simp only [DY.Trace.MessageSentAt_eq_getMessageSentAt]
+  simp only [DY.Trace.eventLoggedAt_iff_eventAt?_eq_some]
+  simp only [DY.Trace.messageSentAt_iff_messageSentAt?_eq_some]
   let witness :=
-    match (Trace.getEventAt RatchetEvent 153 tr) with
-    | some (RatchetEvent.ReceiveUpdate _ _ transcript k) => (transcript, k)
+    match (Trace.eventAt? RatchetEvent 153 tr) with
+    | some (RatchetEvent.receiveUpdate _ _ transcript k) => (transcript, k)
     | _ => ([], Comparse.BytesLike.empty)
   refine ⟨ 153, 157, witness.fst, witness.snd, ?_ ⟩
   native_decide
 
 /--
-info: 'DY.Example.Ratchet.compromiseStateOtherTurnAttacker_properties' depends on axioms: [propext,
+info: 'DY.Example.Ratchet.compromiseStateOtherTurnAttacker.properties' depends on axioms: [propext,
  Classical.choice,
  Quot.sound,
- compromiseStateOtherTurnAttacker_properties._native.native_decide.ax_1_7]
+ compromiseStateOtherTurnAttacker.properties._native.native_decide.ax_1_7]
 -/
 #guard_msgs in
-#print axioms compromiseStateOtherTurnAttacker_properties
+#print axioms compromiseStateOtherTurnAttacker.properties
 
 def compromiseSigKeyAttackerLoop (n: Nat) (aliceVkHandle aliceSkHandle bobVkHandle aliceStHandle: Nat) (bobSigKey aliceDhPk transcriptHash k: Bytes): Traceful Unit := do
   if n = 0 then return () else
@@ -393,7 +393,7 @@ def compromiseSigKeyAttacker: Traceful Unit := do
 #guard (compromiseSigKeyAttacker.run Trace.empty).fst = some ()
 
 -- Future work: we could design a step-like tactic to automate this proof
-theorem compromiseSigKeyAttackerLoop_PreservesReachability
+theorem compromiseSigKeyAttackerLoop.preservesReachability
   (n: Nat)
   (aliceVkHandle aliceSkHandle bobVkHandle aliceStHandle: Nat)
   (bobSigKey aliceDhPk transcriptHash k: Bytes)
@@ -403,11 +403,11 @@ theorem compromiseSigKeyAttackerLoop_PreservesReachability
   intro tr h_tr h_pre
   unfold compromiseSigKeyAttackerLoop
   split
-  · apply Traceful.PreservesReachabilityFrom_pure
+  · apply Traceful.PreservesReachabilityFrom.pure
     · assumption
     grind
 
-  apply Traceful.PreservesReachabilityFrom_bind
+  apply Traceful.PreservesReachabilityFrom.bind
   · apply Random.attackerGenRand.preservesReachability
   · grind
   · grind
@@ -415,23 +415,23 @@ theorem compromiseSigKeyAttackerLoop_PreservesReachability
 
   lift_lets
   intro bobDhPk
-  have: bobDhPk.AttackerKnows tr := by apply DiffieHellman.attacker_knows_dhPk; grind
+  have: bobDhPk.AttackerKnows tr := by apply DiffieHellman.attackerKnows_dhPk; grind
   intro transcriptElement
   intro transcriptHash
   have: transcriptHash.AttackerKnows tr := by
     subst transcriptHash
     unfold computeTranscriptHash
-    apply Hash.attacker_knows_hash
+    apply Hash.attackerKnows_hash
     grind
   intro dhss
-  have: dhss.AttackerKnows tr := by apply DiffieHellman.attacker_knows_dh <;> grind
+  have: dhss.AttackerKnows tr := by apply DiffieHellman.attackerKnows_dh <;> grind
   intro k
   have: k.AttackerKnows tr := by
-    apply KdfExpand.attacker_knows_kdfExpand
-    · apply KdfExtract.attacker_knows_kdfExtract <;> grind
+    apply KdfExpand.attackerKnows_kdfExpand
+    · apply KdfExtract.attackerKnows_kdfExtract <;> grind
     grind
 
-  apply Traceful.PreservesReachabilityFrom_bind
+  apply Traceful.PreservesReachabilityFrom.bind
   · apply Random.attackerGenRand.preservesReachability
   · grind
   · grind
@@ -440,40 +440,40 @@ theorem compromiseSigKeyAttackerLoop_PreservesReachability
 
   lift_lets
   intro sig
-  have: sig.AttackerKnows tr := by apply Signature.attacker_knows_sign <;> grind
+  have: sig.AttackerKnows tr := by apply Signature.attackerKnows_sign <;> grind
 
-  apply Traceful.PreservesReachabilityFrom_bind
-  · apply Traceful.PreservesReachability_base (Network.transitionSystem)
+  apply Traceful.PreservesReachabilityFrom.bind
+  · apply TransitionSystem.preservesReachability_step (Network.transitionSystem)
   · assumption
   · grind
   intro msgHandle tr h_post h_tr h_le
 
-  apply Traceful.PreservesReachabilityFrom_bind
-  · apply Traceful.PreservesReachability_base (Network.transitionSystem)
+  apply Traceful.PreservesReachabilityFrom.bind
+  · apply TransitionSystem.preservesReachability_step (Network.transitionSystem)
   · assumption
   · grind
   intro _ tr h_post h_tr h_le
 
-  apply Traceful.PreservesReachabilityFrom_bind
-  · apply Traceful.PreservesReachability_base (processUpdate.transitionSystem) _ ("Alice", bobVkHandle, aliceStHandle, msgHandle)
+  apply Traceful.PreservesReachabilityFrom.bind
+  · apply TransitionSystem.preservesReachability_step (processUpdate.transitionSystem) _ ("Alice", bobVkHandle, aliceStHandle, msgHandle)
   · assumption
   · simp [processUpdate.transitionSystem]
   intro aliceStHandle tr h_post h_tr h_le
 
-  apply Traceful.PreservesReachabilityFrom_bind
-  · apply Traceful.PreservesReachability_base (sendUpdate.transitionSystem) _ ("Alice", aliceSkHandle, aliceStHandle)
+  apply Traceful.PreservesReachabilityFrom.bind
+  · apply TransitionSystem.preservesReachability_step (sendUpdate.transitionSystem) _ ("Alice", aliceSkHandle, aliceStHandle)
   · assumption
   · simp [sendUpdate.transitionSystem]
   intro ⟨ aliceStHandle, msgHandle ⟩ tr h_post h_tr h_le
 
-  apply Traceful.PreservesReachabilityFrom_bind
+  apply Traceful.PreservesReachabilityFrom.bind
   · apply Network.receiveMessage.preservesReachability
   · assumption
   · grind
   intro msgBytes tr h_post h_tr h_le
 
-  apply Traceful.PreservesReachabilityFrom_bind
-  · apply liftM_parse_preserves_reachability
+  apply Traceful.PreservesReachabilityFrom.bind
+  · apply liftM_parse.preservesReachability
   · assumption
   · grind
   intro msg tr h_post h_tr h_le
@@ -484,140 +484,140 @@ theorem compromiseSigKeyAttackerLoop_PreservesReachability
   have: transcriptHash.AttackerKnows tr := by
     subst transcriptHash
     unfold computeTranscriptHash
-    apply Hash.attacker_knows_hash
+    apply Hash.attackerKnows_hash
     grind (ematch := 10)
   intro dhss
-  have: dhss.AttackerKnows tr := by apply DiffieHellman.attacker_knows_dh <;> grind (ematch := 10)
+  have: dhss.AttackerKnows tr := by apply DiffieHellman.attackerKnows_dh <;> grind (ematch := 10)
   intro k
   have: k.AttackerKnows tr := by
-    apply KdfExpand.attacker_knows_kdfExpand
-    · apply KdfExtract.attacker_knows_kdfExtract <;> grind (ematch := 10)
+    apply KdfExpand.attackerKnows_kdfExpand
+    · apply KdfExtract.attackerKnows_kdfExtract <;> grind (ematch := 10)
     grind
 
-  apply Traceful.PreservesReachabilityFrom_bind
-  · apply Traceful.PreservesReachability_base (Network.transitionSystem)
+  apply Traceful.PreservesReachabilityFrom.bind
+  · apply TransitionSystem.preservesReachability_step (Network.transitionSystem)
   · assumption
   · grind
   intro _ tr h_post h_tr h_le
 
-  apply compromiseSigKeyAttackerLoop_PreservesReachability
+  apply compromiseSigKeyAttackerLoop.preservesReachability
   · assumption
   grind (ematch := 10)
 
 -- Future work: we could design a step-like tactic to automate this proof
-theorem compromiseSigKeyAttacker_PreservesReachability
+theorem compromiseSigKeyAttacker.preservesReachability
   : compromiseSigKeyAttacker.PreservesReachability transitionSystem (fun _ => True) (fun _ _ => True)
 := by
   unfold Traceful.PreservesReachability
   intro tr h_tr h_pre
   unfold compromiseSigKeyAttacker
 
-  apply Traceful.PreservesReachabilityFrom_bind
-  · apply Traceful.PreservesReachability_base (LongTermKeys.generateKeyPair.transitionSystem "Ratchet PKI")
+  apply Traceful.PreservesReachabilityFrom.bind
+  · apply TransitionSystem.preservesReachability_step (LongTermKeys.generateKeyPair.transitionSystem "Ratchet PKI")
   · assumption
   · simp [LongTermKeys.generateKeyPair.transitionSystem]
   intro ⟨ _, aliceVkHandle, aliceSkHandle ⟩ tr h_post h_tr h_le
 
-  apply Traceful.PreservesReachabilityFrom_bind
-  · apply Traceful.PreservesReachability_base (LongTermKeys.generateKeyPair.transitionSystem "Ratchet PKI")
+  apply Traceful.PreservesReachabilityFrom.bind
+  · apply TransitionSystem.preservesReachability_step (LongTermKeys.generateKeyPair.transitionSystem "Ratchet PKI")
   · assumption
   · simp [LongTermKeys.generateKeyPair.transitionSystem]
   intro ⟨ _, bobVkHandle, bobSkHandle ⟩ tr h_post h_tr h_le
 
-  apply Traceful.PreservesReachabilityFrom_bind
-  · apply Traceful.PreservesReachability_base (initiate.transitionSystem) _ ("Alice", "Bob", aliceSkHandle)
+  apply Traceful.PreservesReachabilityFrom.bind
+  · apply TransitionSystem.preservesReachability_step (initiate.transitionSystem) _ ("Alice", "Bob", aliceSkHandle)
   · assumption
   · simp [initiate.transitionSystem]
   intro ⟨ aliceStHandle, msgHandle ⟩ tr h_post h_tr h_le
 
-  apply Traceful.PreservesReachabilityFrom_bind
-  · apply Traceful.PreservesReachability_base (processInitiate.transitionSystem) _ ("Bob", "Alice", aliceVkHandle, msgHandle)
+  apply Traceful.PreservesReachabilityFrom.bind
+  · apply TransitionSystem.preservesReachability_step (processInitiate.transitionSystem) _ ("Bob", "Alice", aliceVkHandle, msgHandle)
   · assumption
   · simp [processInitiate.transitionSystem]
   intro _ tr h_post h_tr h_le
 
-  apply Traceful.PreservesReachabilityFrom_bind
-  · apply Traceful.PreservesReachability_base (LongTermKeys.compromisePrivateKey.transitionSystem "Ratchet PKI")
+  apply Traceful.PreservesReachabilityFrom.bind
+  · apply TransitionSystem.preservesReachability_step (LongTermKeys.compromisePrivateKey.transitionSystem "Ratchet PKI")
   · assumption
   · simp [LongTermKeys.compromisePrivateKey.transitionSystem]
   intro compromiseHandle tr h_post h_tr h_le
 
-  apply Traceful.PreservesReachabilityFrom_bind
+  apply Traceful.PreservesReachabilityFrom.bind
   · apply Network.receiveMessage.preservesReachability
   · assumption
   · grind
   intro globalStSigkeyBytes tr h_post h_tr h_le
 
-  apply Traceful.PreservesReachabilityFrom_bind
-  · apply liftM_parse_preserves_reachability
+  apply Traceful.PreservesReachabilityFrom.bind
+  · apply liftM_parse.preservesReachability
   · assumption
   · grind
   intro globalStSigkey tr h_post h_tr h_le
 
-  apply Traceful.PreservesReachabilityFrom_bind
+  apply Traceful.PreservesReachabilityFrom.bind
   · apply Network.receiveMessage.preservesReachability
   · assumption
   · grind
   intro msgBytes tr h_post h_tr h_le
 
-  apply Traceful.PreservesReachabilityFrom_bind
-  · apply liftM_parse_preserves_reachability
+  apply Traceful.PreservesReachabilityFrom.bind
+  · apply liftM_parse.preservesReachability
   · assumption
   · grind
   intro msg tr h_post h_tr h_le
 
-  apply compromiseSigKeyAttackerLoop_PreservesReachability
+  apply compromiseSigKeyAttackerLoop.preservesReachability
   · assumption
   repeat' apply And.intro
   · grind (ematch := 10)
   · grind (ematch := 10)
   · unfold computeTranscriptHash
-    apply Hash.attacker_knows_hash
+    apply Hash.attackerKnows_hash
     have: initialTranscriptHash.AttackerKnows tr := by
       unfold initialTranscriptHash
       simp only [Comparse.BytesLike.empty]
-      apply Literal.attacker_knows_literalToBytes
+      apply Literal.attackerKnows_literalToBytes
     grind
   · unfold firstKey
-    apply Literal.attacker_knows_literalToBytes
+    apply Literal.attackerKnows_literalToBytes
 
 public
-theorem compromiseSigKeyAttacker_properties:
+theorem compromiseSigKeyAttacker.properties:
   let tr := (compromiseSigKeyAttacker.run (Trace.empty)).snd.val
   tr.Reachable transitionSystem ∧
   ∃ t transcript k,
     transcript.length = 21 ∧
-    tr.EventLoggedAt (RatchetEvent.SendUpdate "Alice" "Bob" transcript k) t ∧
+    tr.EventLoggedAt (RatchetEvent.sendUpdate "Alice" "Bob" transcript k) t ∧
     k.AttackerKnows tr
 := by
   intro tr
   refine ⟨ ?_, ?_ ⟩
-  · apply Traceful.PreservesReachability_to_Reachable compromiseSigKeyAttacker_PreservesReachability
+  · apply Traceful.reachable_of_preservesReachability compromiseSigKeyAttacker.preservesReachability
     grind
   suffices
     ∃ t t2 transcript k,
       transcript.length = 21 ∧
-      tr.EventLoggedAt (RatchetEvent.SendUpdate "Alice" "Bob" transcript k) t ∧
+      tr.EventLoggedAt (RatchetEvent.sendUpdate "Alice" "Bob" transcript k) t ∧
       tr.MessageSentAt k t2
   by
-    have := Trace.MessageSentAt_implies_AttackerKnows
+    have := Trace.attackerKnows_of_messageSentAt
     grind
-  simp only [DY.Trace.EventLoggedAt_eq_getEventAt]
-  simp only [DY.Trace.MessageSentAt_eq_getMessageSentAt]
+  simp only [DY.Trace.eventLoggedAt_iff_eventAt?_eq_some]
+  simp only [DY.Trace.messageSentAt_iff_messageSentAt?_eq_some]
   let witness :=
-    match (Trace.getEventAt RatchetEvent 153 tr) with
-    | some (RatchetEvent.SendUpdate _ _ transcript k) => (transcript, k)
+    match (Trace.eventAt? RatchetEvent 153 tr) with
+    | some (RatchetEvent.sendUpdate _ _ transcript k) => (transcript, k)
     | _ => ([], Comparse.BytesLike.empty)
   refine ⟨ 153, 156, witness.fst, witness.snd, ?_ ⟩
   native_decide
 
 /--
-info: 'DY.Example.Ratchet.compromiseSigKeyAttacker_properties' depends on axioms: [propext,
+info: 'DY.Example.Ratchet.compromiseSigKeyAttacker.properties' depends on axioms: [propext,
  Classical.choice,
  Quot.sound,
- compromiseSigKeyAttacker_properties._native.native_decide.ax_1_7]
+ compromiseSigKeyAttacker.properties._native.native_decide.ax_1_7]
 -/
 #guard_msgs in
-#print axioms compromiseSigKeyAttacker_properties
+#print axioms compromiseSigKeyAttacker.properties
 
 end DY.Example.Ratchet

@@ -12,7 +12,7 @@ structure TracePart.Exec (EventT: Type) where
 
 public
 def TracePart.baseAttackerKnows [Bytes.Def] [ExecTrace.Def] (EventT: Type): Trace.BaseAttackerKnows.Part (TracePart.Exec EventT) where
-  attackerKnows _ _ _ := False
+  AttackerKnows _ _ _ := False
 
 public
 abbrev TracePart.Proof (EventT: Type) := TracePart.Exec EventT
@@ -25,15 +25,15 @@ instance (EventT: Type): ExecEntryAssociatedWithProofEntry (TracePart.Exec Event
 
 public
 class EventInv [ExecTrace.Def] [ProofTrace.Def] (EventT: Type) where
-  invariant: ProofTrace → EventT → Prop
+  Invariant: ProofTrace → EventT → Prop
 
 public
 instance TracePart.invariant
   [ExecTrace.Def] [ProofTrace.Def] (EventT: Type) [EventInv EventT]
   : Trace.Invariant.Part (TracePart.Proof EventT)
 where
-  invariant tr entry :=
-    EventInv.invariant tr entry.ev
+  Invariant tr entry :=
+    EventInv.Invariant tr entry.ev
 
 public
 instance
@@ -43,7 +43,7 @@ instance
   [ProofTrace has% ProtocolEvent EventT]
   [EventInv EventT]
   [Trace.Invariant has% ProtocolEvent EventT]
-  : Trace.BaseAttackerKnows_implies_Publishable.Part (TracePart.Proof EventT) (TracePart.baseAttackerKnows EventT)
+  : Trace.publishable_of_baseAttackerKnows.Part (TracePart.Proof EventT) (TracePart.baseAttackerKnows EventT)
 where
   pf trBefore entry b := by
     simp [TracePart.baseAttackerKnows]
@@ -60,7 +60,7 @@ def _root_.DY.Trace.EventLoggedAt
   tr.at? time = some (TracePart.Exec.mk ev)
 
 public
-theorem _root_.DY.Trace.EventLoggedAt_implies_i_le_length
+theorem _root_.DY.Trace.lt_length_of_eventLoggedAt
   {EventT: Type}
   [ExecTrace.Def]
   [ExecTrace has% ProtocolEvent EventT]
@@ -71,10 +71,10 @@ theorem _root_.DY.Trace.EventLoggedAt_implies_i_le_length
 := by
   grind [Trace.EventLoggedAt]
 
-grind_pattern DY.Trace.EventLoggedAt_implies_i_le_length => tr.EventLoggedAt ev i
+grind_pattern DY.Trace.lt_length_of_eventLoggedAt => tr.EventLoggedAt ev i
 
 public
-def _root_.DY.Trace.getEventAt
+def _root_.DY.Trace.eventAt?
   (EventT: Type)
   [ExecTrace.Def]
   [ExecTrace has% ProtocolEvent EventT]
@@ -87,18 +87,18 @@ def _root_.DY.Trace.getEventAt
   | some entry => entry.ev
 
 public
-theorem _root_.DY.Trace.EventLoggedAt_eq_getEventAt
+theorem _root_.DY.Trace.eventLoggedAt_iff_eventAt?_eq_some
   {EventT: Type}
   [ExecTrace.Def]
   [ExecTrace has% ProtocolEvent EventT]
   (ev: EventT) (i: Nat) (tr: ExecTrace)
-  : tr.EventLoggedAt ev i = (tr.getEventAt EventT i = some ev)
+  : tr.EventLoggedAt ev i = (tr.eventAt? EventT i = some ev)
 := by
-  dsimp only [Trace.EventLoggedAt, Trace.getEventAt]
+  dsimp only [Trace.EventLoggedAt, Trace.eventAt?]
   grind [cases TracePart.Exec]
 
 public
-theorem _root_.DY.Trace.EventLoggedAt_le
+theorem _root_.DY.Trace.EventLoggedAt.mono
   {EventT: Type}
   [ExecTrace.Def]
   [ExecTrace has% ProtocolEvent EventT]
@@ -110,11 +110,11 @@ theorem _root_.DY.Trace.EventLoggedAt_le
 := by
   grind [Trace.EventLoggedAt]
 
-grind_pattern Trace.EventLoggedAt_le => tr1 ≤ tr2, tr1.EventLoggedAt ev time
-grind_pattern [grind_later] Trace.EventLoggedAt_le => tr1 ≤ tr2, tr1.EventLoggedAt ev time
+grind_pattern Trace.EventLoggedAt.mono => tr1 ≤ tr2, tr1.EventLoggedAt ev time
+grind_pattern [grind_mono] Trace.EventLoggedAt.mono => tr1 ≤ tr2, tr1.EventLoggedAt ev time
 
 public
-theorem _root_.DY.Trace.EventLoggedAt_le'
+theorem _root_.DY.Trace.eventLoggedAt_of_le_of_lt_length
   {EventT: Type}
   [ExecTrace.Def]
   [ExecTrace has% ProtocolEvent EventT]
@@ -125,10 +125,10 @@ theorem _root_.DY.Trace.EventLoggedAt_le'
     tr2.EventLoggedAt ev time →
     tr1.EventLoggedAt ev time
 := by
-  grind [Trace.EventLoggedAt, Trace.at?_eq_some]
+  grind [Trace.EventLoggedAt, Trace.at?_eq_some_iff]
 
-grind_pattern Trace.EventLoggedAt_le => tr1 ≤ tr2, tr1.EventLoggedAt ev time
-grind_pattern [grind_later] Trace.EventLoggedAt_le => tr1 ≤ tr2, tr1.EventLoggedAt ev time
+grind_pattern Trace.EventLoggedAt.mono => tr1 ≤ tr2, tr1.EventLoggedAt ev time
+grind_pattern [grind_mono] Trace.EventLoggedAt.mono => tr1 ≤ tr2, tr1.EventLoggedAt ev time
 
 @[expose, grind]
 public
@@ -143,7 +143,7 @@ def _root_.DY.Trace.EventLogged
   ∃ i, tr.EventLoggedAt ev i
 
 public
-theorem _root_.DY.Trace.EventLogged_le
+theorem _root_.DY.Trace.EventLogged.mono
   {EventT: Type}
   [ExecTrace.Def]
   [ExecTrace has% ProtocolEvent EventT]
@@ -155,11 +155,11 @@ theorem _root_.DY.Trace.EventLogged_le
 := by
   grind [Trace.EventLoggedAt]
 
-grind_pattern Trace.EventLogged_le => tr1 ≤ tr2, tr1.EventLogged ev
-grind_pattern [grind_later] Trace.EventLogged_le => tr1 ≤ tr2, tr1.EventLogged ev
+grind_pattern Trace.EventLogged.mono => tr1 ≤ tr2, tr1.EventLogged ev
+grind_pattern [grind_mono] Trace.EventLogged.mono => tr1 ≤ tr2, tr1.EventLogged ev
 
 public
-theorem _root_.DY.Trace.EventLoggedAt_imp_EventInv
+theorem _root_.DY.Trace.eventInv_of_eventLoggedAt
   {EventT: Type}
   [ExecTrace.Def] [ProofTrace.Def] [Trace.Invariant.Def]
   [EventInv EventT]
@@ -169,18 +169,18 @@ theorem _root_.DY.Trace.EventLoggedAt_imp_EventInv
   (tr: ProofTrace)
   : tr.Invariant →
     tr.erase.EventLoggedAt ev i →
-    EventInv.invariant (tr.prefix i) ev
+    EventInv.Invariant (tr.prefix i) ev
 := by
   intro h_inv h_ev
   have := Trace.invariant_at tr i (by grind [Trace.EventLoggedAt]) h_inv
-  suffices Trace.Invariant.Part.invariant (tr.prefix i) (TracePart.Exec.mk ev) by
-    simp_all [Trace.Invariant.Part.invariant]
-  rewrite [← Trace.Invariant.Has.inv_commutes]
-  simp [Trace.EventLoggedAt, Trace.at?_eq_some, Trace.erase_at, ProofTrace.Entry.erase_eq_imp_exists, ProofTrace.Part.erase] at h_ev
+  suffices Trace.Invariant.Part.Invariant (tr.prefix i) (TracePart.Exec.mk ev) by
+    simp_all [Trace.Invariant.Part.Invariant]
+  rewrite [← Trace.Invariant.Has.invariant_commutes]
+  simp [Trace.EventLoggedAt, Trace.at?_eq_some_iff, Trace.at_erase, ProofTrace.Entry.erase_eq_inj_iff, ProofTrace.Part.erase] at h_ev
   grind
 
 public
-theorem _root_.DY.Trace.EventLogged_imp_EventInv
+theorem _root_.DY.Trace.eventInv_of_eventLogged
   {EventT: Type}
   [ExecTrace.Def] [ProofTrace.Def] [Trace.Invariant.Def]
   [EventInv EventT]
@@ -189,10 +189,10 @@ theorem _root_.DY.Trace.EventLogged_imp_EventInv
   (tr: ProofTrace)
   : tr.Invariant →
     tr.erase.EventLogged ev →
-    ∃ i, EventInv.invariant (tr.prefix i) ev
+    ∃ i, EventInv.Invariant (tr.prefix i) ev
 := by
   intro h_inv ⟨ i, h_ev ⟩
-  exact ⟨ i, DY.Trace.EventLoggedAt_imp_EventInv ev i tr h_inv h_ev ⟩
+  exact ⟨ i, DY.Trace.eventInv_of_eventLoggedAt ev i tr h_inv h_ev ⟩
 
 public
 def logEvent
@@ -215,20 +215,20 @@ theorem logEvent.proof
   (ev: EventT)
   : HoareTriple
     (logEvent ev)
-    (fun tr => EventInv.invariant tr ev)
+    (fun tr => EventInv.Invariant tr ev)
     (fun _ tr => tr.erase.EventLogged ev)
 := by
   apply HoareTriple.mk
   unfold logEvent
   dsimp only
-  unfold hoareTriple
+  unfold Triple
   intro tr h_pre h_inv
   mark_non_monotone h_pre
-  step with ⟨ fun _ => TracePart.Exec.mk ev ⟩ by simp_all [ProofTrace.Part.erase, Trace.Invariant.Part.invariant]
+  step with ⟨ fun _ => TracePart.Exec.mk ev ⟩ by simp_all [ProofTrace.Part.erase, Trace.Invariant.Part.Invariant]
   step
   simp only [Trace.EventLogged, Trace.EventLoggedAt]
   exists _i
-  have := ProofTrace.Entry.at?_eq_some_erase tr _i (TracePart.Exec.mk ev)
+  have := Trace.at?_erase_eq_some tr _i (TracePart.Exec.mk ev)
   simp_all [ProofTrace.Part.erase]
 
 public
@@ -238,17 +238,17 @@ def label
   (ev: EventT)
   : Label
 where
-  isCorrupt tr := tr.EventLogged ev
+  IsCorrupt tr := tr.EventLogged ev
 
 public
-theorem label_isCorrupt
+theorem isCorrupt_label
   {EventT: Type}
   [ExecTrace.Def] [ExecTrace has% ProtocolEvent EventT]
   (ev: EventT) (tr: ExecTrace)
-  : (label ev).isCorrupt tr = tr.EventLogged ev
+  : (label ev).IsCorrupt tr = tr.EventLogged ev
 := by
   rfl
 
-grind_pattern label_isCorrupt => (label ev).isCorrupt tr
+grind_pattern isCorrupt_label => (label ev).IsCorrupt tr
 
 end DY.ProtocolEvent

@@ -59,7 +59,7 @@ instance: HasBytesInvariants where
 
 #combine +toplevel into
   Trace.Invariant,
-  Trace.BaseAttackerKnows_implies_Publishable,
+  Trace.publishable_of_baseAttackerKnows,
 from
   Network,
   Random,
@@ -68,7 +68,7 @@ from
   PersistentLocalState.CompromisableState StateOtherTurn,
   LongTermKeys "Ratchet PKI",
 
-#combine +toplevel into Bytes.AttackerKnows_implies_Publishable from
+#combine +toplevel into Bytes.publishable_of_attackerKnows from
   Random,
   Literal,
   Concat,

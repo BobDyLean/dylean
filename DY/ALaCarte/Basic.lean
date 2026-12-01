@@ -168,14 +168,14 @@ public
 class SubFunctor (f: Type → Type) (g: semiOutParam (Type → Type)) [FunctorSizeOf f] [semiOutParam (FunctorSizeOf g)] where
   inj: {a: Type} → f a → g a
   proj: {a: Type} → g a → Option (f a)
-  proj_inj {a: Type}:
+  proj_inj_eq {a: Type}:
     ∀ x: f a, proj (inj x) = some x
-  inj_proj {a: Type}:
+  inj_proj_eq {a: Type}:
     ∀ x: g a,
     match proj x with
     | some y => inj y = x
     | none => True
-  sizeOf_inj {a: Type} [SizeOf a] (x: f a):
+  sizeOf_commutes {a: Type} [SizeOf a] (x: f a):
     FunctorSizeOf.sizeOf (inj x) = FunctorSizeOf.sizeOf x
 
 -- Transitive Closure for SubFunctor
@@ -184,23 +184,23 @@ public
 class SubFunctorTC (f g: Type → Type) [FunctorSizeOf f] [FunctorSizeOf g] where
   inj: {a: Type} → f a → g a
   proj: {a: Type} → g a → Option (f a)
-  proj_inj {a: Type}:
+  proj_inj_eq {a: Type}:
     ∀ x: f a, proj (inj x) = some x
-  inj_proj {a: Type}:
+  inj_proj_eq {a: Type}:
     ∀ x: g a,
     match proj x with
     | some y => inj y = x
     | none => True
-  sizeOf_inj {a: Type} [SizeOf a] (x: f a):
+  sizeOf_commutes {a: Type} [SizeOf a] (x: f a):
     FunctorSizeOf.sizeOf (inj x) = FunctorSizeOf.sizeOf x
 
 public
 instance (f: Type → Type) [FunctorSizeOf f]: SubFunctorTC f f where
   inj x := x
   proj x := x
-  proj_inj x := rfl
-  inj_proj x := by simp
-  sizeOf_inj x := by simp
+  proj_inj_eq x := rfl
+  inj_proj_eq x := by simp
+  sizeOf_commutes x := by simp
 
 public
 instance {f g h: Type → Type} [FunctorSizeOf f] [FunctorSizeOf g] [FunctorSizeOf h] [SubFunctor f g] [SubFunctorTC g h]: SubFunctorTC f h where
@@ -209,9 +209,9 @@ instance {f g h: Type → Type} [FunctorSizeOf f] [FunctorSizeOf g] [FunctorSize
     match SubFunctorTC.proj (f := g) x with
     | none => none
     | some x' => SubFunctor.proj x'
-  proj_inj x := by grind [SubFunctorTC.proj_inj, SubFunctor.proj_inj]
-  inj_proj x := by grind [SubFunctorTC.inj_proj, SubFunctor.inj_proj]
-  sizeOf_inj x := by simp [SubFunctorTC.sizeOf_inj, SubFunctor.sizeOf_inj]
+  proj_inj_eq x := by grind [SubFunctorTC.proj_inj_eq, SubFunctor.proj_inj_eq]
+  inj_proj_eq x := by grind [SubFunctorTC.inj_proj_eq, SubFunctor.inj_proj_eq]
+  sizeOf_commutes x := by simp [SubFunctorTC.sizeOf_commutes, SubFunctor.sizeOf_commutes]
 
 /--
   A constructor of a functor / an inductive
@@ -260,8 +260,8 @@ class Representable (f: Type → Type) [FunctorSizeOf f] where
   ctors: Ctors CtorId
   toRepr: {a: Type} → f a → FunctorRepr ctors a
   fromRepr: {a: Type} → FunctorRepr ctors a → f a
-  from_to: {a: Type} → ∀ x: f a, fromRepr (toRepr x) = x
-  to_from: {a: Type} → ∀ x: FunctorRepr ctors a, toRepr (fromRepr x) = x
+  fromRepr_toRepr: {a: Type} → ∀ x: f a, fromRepr (toRepr x) = x
+  toRepr_fromRepr: {a: Type} → ∀ x: FunctorRepr ctors a, toRepr (fromRepr x) = x
   sizeOf_eq {a: Type} [SizeOf a]: ∀ x: f a, FunctorSizeOf.sizeOf x = FunctorSizeOf.sizeOf (toRepr x)
 
 public
@@ -271,9 +271,9 @@ structure BareContainer {CtorId} (ctors: Ctors CtorId) where
   as: Array (BareContainer ctors)
 
 public
-def BareContainer.wf {CtorId} {ctors: Ctors CtorId} (x: BareContainer ctors): Prop :=
+def BareContainer.Wf {CtorId} {ctors: Ctors CtorId} (x: BareContainer ctors): Prop :=
   x.as.size = (ctors x.id).nRec ∧
-  ∀ y, y ∈ x.as → y.wf
+  ∀ y, y ∈ x.as → y.Wf
 termination_by sizeOf x
 decreasing_by
   have := Array.sizeOf_lt_of_mem (by assumption)
@@ -286,7 +286,7 @@ decreasing_by
 -/
 public
 abbrev Container {CtorId} (ctors: Ctors CtorId): Type :=
-  Subtype (BareContainer.wf (ctors := ctors))
+  Subtype (BareContainer.Wf (ctors := ctors))
 
 /--
   When a functor is `Representable`, we can use `ContainerFor` as a shorthand for `Container`.
@@ -302,20 +302,20 @@ public
 abbrev ContainerFor (f: Type → Type) [FunctorSizeOf f] [Representable f] :=
   Container (Representable.ctors (f := f))
 
-def Container.intoFunctor
+def Container.toFunctor
   {CtorId: Type} {ctors: Ctors CtorId}
   (x: Container ctors)
   : FunctorRepr ctors (Container ctors)
 where
   id := x.val.id
   data := x.val.data
-  as := Vector.mk (x.val.as.attachWith BareContainer.wf (by
-    grind [BareContainer.wf]
+  as := Vector.mk (x.val.as.attachWith BareContainer.Wf (by
+    grind [BareContainer.Wf]
   )) (by
-    grind [BareContainer.wf, Array.size_attachWith]
+    grind [BareContainer.Wf, Array.size_attachWith]
   )
 
-def Container.fromFunctor
+def Container.ofFunctor
   {CtorId: Type} {ctors: Ctors CtorId}
   (x: FunctorRepr ctors (Container ctors))
   : Container ctors
@@ -325,26 +325,26 @@ def Container.fromFunctor
     data := x.data
     as := x.as.toArray.unattach
   } (by
-    grind [BareContainer.wf, Array.size_unattach, Array.mem_unattach]
+    grind [BareContainer.Wf, Array.size_unattach, Array.mem_unattach]
   )
 
-theorem Container.intoFunctor_fromFunctor
+theorem Container.toFunctor_ofFunctor
   {CtorId: Type} {ctors: Ctors CtorId}
   (x: FunctorRepr ctors (Container ctors))
-  : Container.intoFunctor (Container.fromFunctor x) = x
+  : Container.toFunctor (Container.ofFunctor x) = x
 := by
   cases x; rename_i id data as
-  rewrite [Container.fromFunctor, Container.intoFunctor]
+  rewrite [Container.ofFunctor, Container.toFunctor]
   simp [Array.attachWith_unattach]
 
-theorem Container.fromFunctor_intoFunctor
+theorem Container.ofFunctor_toFunctor
   {CtorId: Type} {ctors: Ctors CtorId}
   (x: Container ctors)
-  : Container.fromFunctor (Container.intoFunctor x) = x
+  : Container.ofFunctor (Container.toFunctor x) = x
 := by
   cases x; rename_i x h_x
   cases x; rename_i id data as
-  rewrite [Container.fromFunctor, Container.intoFunctor]
+  rewrite [Container.ofFunctor, Container.toFunctor]
   simp
 
 theorem List.map_sizeOf_attachWith
@@ -355,16 +355,16 @@ theorem List.map_sizeOf_attachWith
   induction l <;>
   simp_all
 
-theorem Container.sizeOf_intoFunctor
+theorem Container.sizeOf_toFunctor_lt
   {CtorId: Type} {ctors: Ctors CtorId}
   (x: Container ctors)
-  : FunctorSizeOf.sizeOf (Container.intoFunctor x) < sizeOf x
+  : FunctorSizeOf.sizeOf (Container.toFunctor x) < sizeOf x
 := by
   cases x; rename_i val property
   cases val; rename_i id data as
   cases as; rename_i l
   rewrite [Subtype.mk.sizeOf_spec]
-  simp only [FunctorSizeOf.sizeOf, intoFunctor, List.attachWith_toArray, Vector.map_mk, List.map_toArray, Vector.sum_mk, List.sum_toArray, BareContainer.mk.sizeOf_spec, sizeOf_default, Nat.add_zero, Array.mk.sizeOf_spec]
+  simp only [FunctorSizeOf.sizeOf, toFunctor, List.attachWith_toArray, Vector.map_mk, List.map_toArray, Vector.sum_mk, List.sum_toArray, BareContainer.mk.sizeOf_spec, sizeOf_default, Nat.add_zero, Array.mk.sizeOf_spec]
   refine Nat.lt_add_left 1 ?_
   refine Nat.lt_add_left 1 ?_
   refine Nat.lt_one_add_iff.mpr ?_
@@ -409,12 +409,12 @@ instance {a: Type} (Functors: a → (Type → Type)) [∀ id, FunctorSizeOf (Fun
       id := repr.id.idHead
       val := Representable.fromRepr (f := Functors repr.id.idHead) { repr with id := repr.id.idTail }
     }
-  from_to := by
+  fromRepr_toRepr := by
     intro a x
-    simp_all [Representable.from_to (f := Functors x.id) x.val]
-  to_from := by
+    simp_all [Representable.fromRepr_toRepr (f := Functors x.id) x.val]
+  toRepr_fromRepr := by
     intro a repr
-    have := Representable.to_from (f := Functors repr.id.idHead) { repr with id := repr.id.idTail }
+    have := Representable.toRepr_fromRepr (f := Functors repr.id.idHead) { repr with id := repr.id.idTail }
     cases repr
     simp_all
     grind
@@ -437,13 +437,13 @@ instance {a: Type} [DecidableEq a] (Functors: a → (Type → Type)) [∀ id, Fu
       some (h ▸ x.val)
     else
       none
-  proj_inj x := by grind
-  inj_proj x := by cases x; grind
-  sizeOf_inj x := by simp [FunctorSizeOf.sizeOf]
+  proj_inj_eq x := by grind
+  inj_proj_eq x := by cases x; grind
+  sizeOf_commutes x := by simp [FunctorSizeOf.sizeOf]
 
 public
 def Container.pack (f: Type → Type) {g: Type → Type} [FunctorSizeOf f] [FunctorSizeOf g] [SubFunctorTC f g] [Representable g] (x: f (ContainerFor g)): (ContainerFor g) :=
-  Container.fromFunctor (
+  Container.ofFunctor (
     Representable.toRepr (
       SubFunctorTC.inj x
     )
@@ -453,7 +453,7 @@ public
 def Container.view (f: Type → Type) {g: Type → Type} [FunctorSizeOf f] [FunctorSizeOf g] [SubFunctorTC f g] [Representable g] (x: ContainerFor g): Option (f (ContainerFor g)) :=
   SubFunctorTC.proj (
     Representable.fromRepr (
-      Container.intoFunctor x
+      Container.toFunctor x
     )
   )
 
@@ -466,7 +466,7 @@ theorem Container.view_pack
   : view f (pack f x) = some x
 := by
   unfold view pack
-  simp [Container.intoFunctor_fromFunctor, Representable.from_to, SubFunctorTC.proj_inj]
+  simp [Container.toFunctor_ofFunctor, Representable.fromRepr_toRepr, SubFunctorTC.proj_inj_eq]
 
 public
 theorem Container.pack_view
@@ -481,13 +481,13 @@ theorem Container.pack_view
   unfold view pack
   split
   · grind
-  · have := SubFunctorTC.inj_proj (f := f) (Representable.fromRepr x.intoFunctor)
-    have := Representable.to_from x.intoFunctor
-    have := Container.fromFunctor_intoFunctor x
+  · have := SubFunctorTC.inj_proj_eq (f := f) (Representable.fromRepr x.toFunctor)
+    have := Representable.toRepr_fromRepr x.toFunctor
+    have := Container.ofFunctor_toFunctor x
     simp_all
 
 public
-theorem Container.sizeOf_pack
+theorem Container.sizeOf_le_sizeOf_pack
   (f: Type → Type) {g: Type → Type}
   [FunctorSizeOf f] [FunctorSizeOf g]
   [SubFunctorTC f g]
@@ -496,14 +496,14 @@ theorem Container.sizeOf_pack
   : FunctorSizeOf.sizeOf x ≤ sizeOf (Container.pack f x)
 := by
   simp_all only [Container.pack]
-  have := SubFunctorTC.sizeOf_inj (g := g) x
+  have := SubFunctorTC.sizeOf_commutes (g := g) x
   have := Representable.sizeOf_eq (f := g) (SubFunctorTC.inj x)
-  have := Container.sizeOf_intoFunctor (fromFunctor (Representable.toRepr (SubFunctorTC.inj x)))
-  have := Container.intoFunctor_fromFunctor (Representable.toRepr (SubFunctorTC.inj x))
+  have := Container.sizeOf_toFunctor_lt (ofFunctor (Representable.toRepr (SubFunctorTC.inj x)))
+  have := Container.toFunctor_ofFunctor (Representable.toRepr (SubFunctorTC.inj x))
   grind
 
 public
-theorem Container.sizeOf_view
+theorem Container.sizeOf_view_le_sizeOf
   (f: Type → Type) {g: Type → Type}
   [FunctorSizeOf f] [FunctorSizeOf g]
   [SubFunctorTC f g]
@@ -517,7 +517,7 @@ theorem Container.sizeOf_view
   · grind
   rename_i y heq
   have: pack f y = x := by grind [Container.pack_view]
-  grind [Container.sizeOf_pack]
+  grind [Container.sizeOf_le_sizeOf_pack]
 
 public
 abbrev Container.PartialFunDep
@@ -546,14 +546,14 @@ def Container.rec
   (x: ContainerFor f)
   : motive x
 := by
-  have := pf (Representable.fromRepr (Container.intoFunctor x)) (fun y _ => Container.rec pf y)
-  simp only [pack, SubFunctorTC.inj, Representable.to_from, Container.fromFunctor_intoFunctor] at this
+  have := pf (Representable.fromRepr (Container.toFunctor x)) (fun y _ => Container.rec pf y)
+  simp only [pack, SubFunctorTC.inj, Representable.toRepr_fromRepr, Container.ofFunctor_toFunctor] at this
   exact this
 termination_by x
 decreasing_by
-  have := Representable.sizeOf_eq (Representable.fromRepr (Container.intoFunctor x))
-  have := Representable.to_from (Container.intoFunctor x)
-  have := Container.sizeOf_intoFunctor x
+  have := Representable.sizeOf_eq (Representable.fromRepr (Container.toFunctor x))
+  have := Representable.toRepr_fromRepr (Container.toFunctor x)
+  have := Container.sizeOf_toFunctor_lt x
   grind
 
 public
@@ -566,7 +566,7 @@ class SubPartialFun
   (f1: Container.PartialFun f h a)
   (f2: semiOutParam (Container.PartialFun g h a))
 where
-  pf (f1 f2): ∀ x rec, f1 x rec = f2 (SubFunctor.inj x) (fun y h => rec y (by simp_all [SubFunctor.sizeOf_inj x]))
+  pf (f1 f2): ∀ x rec, f1 x rec = f2 (SubFunctor.inj x) (fun y h => rec y (by simp_all [SubFunctor.sizeOf_commutes x]))
 
 public
 class SubPartialFunTC
@@ -578,7 +578,7 @@ class SubPartialFunTC
   (f1: Container.PartialFun f h a)
   (f2: Container.PartialFun g h a)
 where
-  pf (f1 f2): ∀ x rec, f1 x rec = f2 (SubFunctorTC.inj x) (fun y h => rec y (by simp_all [SubFunctorTC.sizeOf_inj x]))
+  pf (f1 f2): ∀ x rec, f1 x rec = f2 (SubFunctorTC.inj x) (fun y h => rec y (by simp_all [SubFunctorTC.sizeOf_commutes x]))
 
 public
 instance instSubPartialFunTC_refl
@@ -607,12 +607,12 @@ where
   pf := by
     intro x rec
     simp [SubFunctorTC.inj]
-    rewrite [← SubPartialFunTC.pf f2 f3 (SubFunctor.inj x) (fun y h => rec y (by grind [SubFunctor.sizeOf_inj]))]
+    rewrite [← SubPartialFunTC.pf f2 f3 (SubFunctor.inj x) (fun y h => rec y (by grind [SubFunctor.sizeOf_commutes]))]
     rewrite [← SubPartialFun.pf f1 f2 x (fun y h => rec y (by grind))]
     rfl
 
 public
-theorem Container.rec_eq
+theorem Container.rec_pack
   {f: Type → Type} {g: Type → Type} [FunctorSizeOf f] [FunctorSizeOf g] [SubFunctorTC f g] [Representable g]
   {a: Type}
   (partialFun: Container.PartialFun f g a)
@@ -623,8 +623,8 @@ theorem Container.rec_eq
 := by
   conv => lhs; unfold Container.rec pack
   simp only [eq_mp_eq_cast, cast_eq]
-  rewrite [Container.intoFunctor_fromFunctor]
-  rewrite [Representable.from_to]
+  rewrite [Container.toFunctor_ofFunctor]
+  rewrite [Representable.fromRepr_toRepr]
   rewrite [<- SubPartialFunTC.pf partialFun totalFun x (fun y h => rec totalFun y)]
   grind
 
@@ -683,7 +683,7 @@ def Container.PartialProof1
   ∀ x: f (ContainerFor g), (∀ y: ContainerFor g, sizeOf y ≤ FunctorSizeOf.sizeOf x → p (rec y)) → p (fn x (fun y _ => rec y))
 
 public
-theorem Container.PartialProof1.into
+theorem Container.PartialProof1.toPartialFunDep
   {f: Type → Type} [FunctorSizeOf f] [Representable f]
   {a: Type}
   {fn: Container.PartialFun f f a}
@@ -695,8 +695,8 @@ theorem Container.PartialProof1.into
   intro x rec
   unfold Container.rec pack
   simp only [SubFunctorTC.inj]
-  rewrite [Container.intoFunctor_fromFunctor]
-  rewrite [Representable.from_to]
+  rewrite [Container.toFunctor_ofFunctor]
+  rewrite [Representable.fromRepr_toRepr]
   exact pf x rec
 
 public
@@ -732,7 +732,7 @@ def Container.PartialProof2
   ∀ x: f (ContainerFor g), (∀ y: ContainerFor g, sizeOf y ≤ FunctorSizeOf.sizeOf x → p (rec1 y, rec2 y)) → p (fn1 x (fun y _ => rec1 y), fn2 x (fun y _ => rec2 y))
 
 public
-theorem Container.PartialProof2.into
+theorem Container.PartialProof2.toPartialFunDep
   {f: Type → Type} [FunctorSizeOf f] [Representable f]
   {a b: Type}
   {fn1: Container.PartialFun f f a}
@@ -745,8 +745,8 @@ theorem Container.PartialProof2.into
   intro x rec
   unfold Container.rec pack
   simp only [SubFunctorTC.inj]
-  rewrite [Container.intoFunctor_fromFunctor]
-  rewrite [Representable.from_to]
+  rewrite [Container.toFunctor_ofFunctor]
+  rewrite [Representable.fromRepr_toRepr]
   exact pf x rec
 
 public

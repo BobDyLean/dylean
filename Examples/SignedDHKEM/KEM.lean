@@ -46,8 +46,8 @@ instance: ALaCarte.Representable BytesPart.Functor where
   | {id, data, as} =>
     let sk := as[0]
     { sk }
-  from_to | {sk} => by rfl
-  to_from
+  fromRepr_toRepr | {sk} => by rfl
+  toRepr_fromRepr
   | {id, data, as} => by
     simp_all <;> grind
   sizeOf_eq | {sk} => by simp +arith [ALaCarte.FunctorSizeOf.sizeOf]
@@ -89,8 +89,8 @@ instance: ALaCarte.Representable BytesPart.Functor where
     let pk := as[0]
     let entropy := as[1]
     { pk, entropy }
-  from_to | {pk, entropy} => by rfl
-  to_from
+  fromRepr_toRepr | {pk, entropy} => by rfl
+  toRepr_fromRepr
   | {id, data, as} => by
     simp_all <;> grind
   sizeOf_eq | {pk, entropy} => by simp +arith [ALaCarte.FunctorSizeOf.sizeOf]
@@ -130,8 +130,8 @@ instance: ALaCarte.Representable BytesPart.Functor where
   | {id, data, as} =>
     let entropy := as[0]
     { entropy }
-  from_to | {entropy} => by rfl
-  to_from
+  fromRepr_toRepr | {entropy} => by rfl
+  toRepr_fromRepr
   | {id, data, as} => by
     simp_all <;> grind
   sizeOf_eq | {entropy} => by simp +arith [ALaCarte.FunctorSizeOf.sizeOf]
@@ -219,14 +219,14 @@ section AttackerKnowledge
 
 public
 def kemPk.attackerKnows [Bytes.Def] [Bytes has% KEM]: Bytes.AttackerKnows.Part BytesPart.Functor where
-  pred p out :=
+  Pred p out :=
     ∃ sk,
       out = kemPk sk ∧
       p sk
 
 public
 def kemEncapCipher.attackerKnows [Bytes.Def] [Bytes has% KEM]: Bytes.AttackerKnows.Part BytesPart.Functor where
-  pred p out :=
+  Pred p out :=
     ∃ pk entropy rhs,
       (out, rhs) = kemEncap pk entropy ∧
       p pk ∧
@@ -234,7 +234,7 @@ def kemEncapCipher.attackerKnows [Bytes.Def] [Bytes has% KEM]: Bytes.AttackerKno
 
 public
 def kemEncapSS.attackerKnows [Bytes.Def] [Bytes has% KEM]: Bytes.AttackerKnows.Part BytesPart.Functor where
-  pred p out :=
+  Pred p out :=
     ∃ pk entropy lhs,
       (lhs, out) = kemEncap pk entropy ∧
       p pk ∧
@@ -242,7 +242,7 @@ def kemEncapSS.attackerKnows [Bytes.Def] [Bytes has% KEM]: Bytes.AttackerKnows.P
 
 public
 def kemDecap.attackerKnows [Bytes.Def] [Bytes has% KEM]: Bytes.AttackerKnows.Part BytesPart.Functor where
-  pred p out :=
+  Pred p out :=
     ∃ sk cipher,
       some out = kemDecap sk cipher ∧
       p sk ∧
@@ -259,18 +259,18 @@ variable [ExecTrace.Def] [Trace.BaseAttackerKnows.Def]
 variable [Bytes.AttackerKnows.Def] [Bytes.AttackerKnows has% KEM]
 
 public
-theorem kemPk.attacker_knows
+theorem attackerKnows_kemPk
   (sk: Bytes) (tr: ExecTrace)
   : sk.AttackerKnows tr →
     (kemPk sk).AttackerKnows tr
 := by
   intro h_inp
-  apply Bytes.AttackerKnows.prove kemPk.attackerKnows
+  apply Bytes.AttackerKnows.of_operation kemPk.attackerKnows
   simp only [kemPk.attackerKnows]
   grind
 
 public
-theorem kemEncap.attacker_knows
+theorem attackerKnows_kemEncap
   (pk entropy: Bytes) (tr: ExecTrace)
   : pk.AttackerKnows tr →
     entropy.AttackerKnows tr →
@@ -279,15 +279,15 @@ theorem kemEncap.attacker_knows
 := by
   intro h_pk h_entropy
   apply And.intro
-  · apply Bytes.AttackerKnows.prove kemEncapCipher.attackerKnows
+  · apply Bytes.AttackerKnows.of_operation kemEncapCipher.attackerKnows
     simp only [kemEncapCipher.attackerKnows]
     grind
-  · apply Bytes.AttackerKnows.prove kemEncapSS.attackerKnows
+  · apply Bytes.AttackerKnows.of_operation kemEncapSS.attackerKnows
     simp only [kemEncapSS.attackerKnows]
     grind
 
 public
-theorem kemDecap.attacker_knows
+theorem attackerKnows_kemDecap
   (sk cipher: Bytes) (tr: ExecTrace)
   : sk.AttackerKnows tr →
     cipher.AttackerKnows tr →
@@ -298,7 +298,7 @@ theorem kemDecap.attacker_knows
   intro h_sk h_cipher
   split
   · grind
-  apply Bytes.AttackerKnows.prove kemDecap.attackerKnows
+  apply Bytes.AttackerKnows.of_operation kemDecap.attackerKnows
   simp only [kemDecap.attackerKnows]
   grind
 
@@ -320,7 +320,7 @@ public
 def ThisKemPkHasBeenBroken (brokenPk: Bytes) (tr: ExecTrace): Prop :=
   tr.EventLogged ({brokenPk}: BrokenKemEvent)
 
-theorem ThisKemPkHasBeenBroken_later
+theorem ThisKemPkHasBeenBroken.mono
   (brokenPk: Bytes) (tr1 tr2: ExecTrace)
   : tr1 ≤ tr2 →
     ThisKemPkHasBeenBroken brokenPk tr1 →
@@ -329,13 +329,13 @@ theorem ThisKemPkHasBeenBroken_later
   simp only [ThisKemPkHasBeenBroken]
   grind
 
-grind_pattern ThisKemPkHasBeenBroken_later => tr1 ≤ tr2, ThisKemPkHasBeenBroken brokenPk tr1
+grind_pattern ThisKemPkHasBeenBroken.mono => tr1 ≤ tr2, ThisKemPkHasBeenBroken brokenPk tr1
 
 public
 def OneKemPkHasBeenBroken (tr: ExecTrace): Prop :=
   ∃ brokenPk, ThisKemPkHasBeenBroken brokenPk tr
 
-theorem OneKemPkHasBeenBroken_later
+theorem OneKemPkHasBeenBroken.mono
   (tr1 tr2: ExecTrace)
   : tr1 ≤ tr2 →
     OneKemPkHasBeenBroken tr1 →
@@ -344,12 +344,12 @@ theorem OneKemPkHasBeenBroken_later
   simp only [OneKemPkHasBeenBroken]
   grind
 
-grind_pattern OneKemPkHasBeenBroken_later => tr1 ≤ tr2, OneKemPkHasBeenBroken tr1
+grind_pattern OneKemPkHasBeenBroken.mono => tr1 ≤ tr2, OneKemPkHasBeenBroken tr1
 
 @[expose]
 public
 def label (brokenPk: Bytes): Label where
-  isCorrupt tr := ThisKemPkHasBeenBroken brokenPk tr
+  IsCorrupt tr := ThisKemPkHasBeenBroken brokenPk tr
 
 variable [Bytes has% KEM]
 variable [ExecTrace has% Network]
@@ -378,7 +378,7 @@ variable [ExecTrace has% Broken]
 
 public
 def Pk.BytesPart.invariants: Bytes.Invariants.Part Pk.BytesPart.Functor where
-  well_formed := fun {sk := sk} rec tr =>
+  WellFormed := fun {sk := sk} rec tr =>
     (rec sk) tr
 
   usage := fun {sk := sk} rec tr =>
@@ -387,8 +387,8 @@ def Pk.BytesPart.invariants: Bytes.Invariants.Part Pk.BytesPart.Functor where
   label := fun {sk := sk} rec tr =>
     Label.pub
 
-  invariant := fun {sk := sk} rec tr =>
-    (sk.label tr).canFlow (Broken.label (kemPk sk)) tr.erase ∧
+  Invariant := fun {sk := sk} rec tr =>
+    (sk.label tr).CanFlow (Broken.label (kemPk sk)) tr.erase ∧
     (rec sk) tr
 
 public
@@ -405,11 +405,11 @@ variable [Bytes.Invariants.Def] [Bytes.Invariants has% Pk]
 
 @[simp]
 public
-theorem kemPk.WellFormed
+theorem kemPk.wellFormed
   (inp: Bytes) (tr: ProofTrace)
   : (kemPk inp).WellFormed tr = inp.WellFormed tr
 := by
-  simp [kemPk, Bytes.WellFormed.eq, Pk.BytesPart.invariants]
+  simp [kemPk, Bytes.wellFormed_pack, Pk.BytesPart.invariants]
 
 @[simp]
 public
@@ -417,24 +417,24 @@ theorem kemPk.label
   (inp: Bytes) (tr: ProofTrace)
   : (kemPk inp).label tr = Label.pub
 := by
-  simp [kemPk, Bytes.label.eq, Pk.BytesPart.invariants]
+  simp [kemPk, Bytes.label_pack, Pk.BytesPart.invariants]
 
 @[simp]
 public
-theorem kemPk.Invariant
+theorem kemPk.invariant
   (sk: Bytes) (tr: ProofTrace)
   : sk.Invariant tr →
-    (sk.label tr).canFlow (Broken.label (kemPk sk)) tr.erase →
+    (sk.label tr).CanFlow (Broken.label (kemPk sk)) tr.erase →
     (kemPk sk).Invariant tr
 := by
-  simp [kemPk, Bytes.Invariant.eq, Pk.BytesPart.invariants]
+  simp [kemPk, Bytes.invariant_pack, Pk.BytesPart.invariants]
   grind
 
 end PkLemmas
 
 end Invariants
 
--- Temporarly close the namespace to define Bytes.SignkeyHasUsage and Bytes.signkeyLabel
+-- Temporarly close the namespace to define Bytes.SignKeyHasUsage and Bytes.signKeyLabel
 end KEM
 
 section ExtractKemPk
@@ -458,13 +458,13 @@ theorem KEM.kemPk_extractKemSk (b: Bytes):
 
 variable [ExecTrace.Def] [ProofTrace.Def]
 
-theorem KEM.extractKemSk.preserves_WellFormed
+theorem KEM.extractKemSk.preservesWellFormed
   [ExecTrace has% KEM.Broken]
   [Bytes.Invariants.Def] [Bytes.Invariants has% KEM.Pk]
 : ExtractPreservesWellFormed KEM.extractKemSk
 := by
   simp [ExtractPreservesWellFormed]
-  grind [KEM.kemPk_extractKemSk, KEM.kemPk.WellFormed]
+  grind [KEM.kemPk_extractKemSk, KEM.kemPk.wellFormed]
 
 public
 def Bytes.KemSkHasUsage
@@ -474,7 +474,7 @@ def Bytes.KemSkHasUsage
   Bytes.XXXHasUsage KEM.extractKemSk pk skUsg tr
 
 public
-theorem Bytes.KemSkHasUsage_kemPk
+theorem Bytes.kemSkHasUsage_kemPk
   [Bytes.Invariants.Def]
   (sk: Bytes) (skUsg: Usage) (tr: ProofTrace)
   : (KEM.kemPk sk).KemSkHasUsage skUsg tr = sk.HasUsage skUsg tr
@@ -482,14 +482,14 @@ theorem Bytes.KemSkHasUsage_kemPk
   simp [Bytes.KemSkHasUsage, Bytes.XXXHasUsage, KEM.extractKemSk, KEM.kemPk]
   grind
 
-grind_pattern Bytes.KemSkHasUsage_kemPk => (KEM.kemPk sk).KemSkHasUsage skUsg tr
+grind_pattern Bytes.kemSkHasUsage_kemPk => (KEM.kemPk sk).KemSkHasUsage skUsg tr
 
 public
-theorem Bytes.KemSkHasUsage_later
+theorem Bytes.KemSkHasUsage.mono
   [Bytes.Invariants.Def]
   [ExecTrace has% KEM.Broken]
   [Bytes.Invariants has% KEM.Pk]
-  [Bytes.usage_later.Proof] [Bytes.label_later.Proof]
+  [Bytes.usage.mono.Proof] [Bytes.label.mono.Proof]
   (b: Bytes) (usg: Usage) (tr1 tr2: ProofTrace)
   : b.WellFormed tr1 →
     tr1 ≤ tr2 →
@@ -497,12 +497,12 @@ theorem Bytes.KemSkHasUsage_later
     b.KemSkHasUsage usg tr2
 := by
   simp [Bytes.KemSkHasUsage]
-  apply Bytes.XXXHasUsage_later KEM.extractKemSk KEM.extractKemSk.preserves_WellFormed
+  apply Bytes.XXXHasUsage.mono KEM.extractKemSk KEM.extractKemSk.preservesWellFormed
 
-grind_pattern Bytes.KemSkHasUsage_later => tr1 ≤ tr2, b.KemSkHasUsage usg tr1
+grind_pattern Bytes.KemSkHasUsage.mono => tr1 ≤ tr2, b.KemSkHasUsage usg tr1
 
 public
-theorem Bytes.KemSkHasUsage_later_fast
+theorem Bytes.KemSkHasUsage.mono_fast
   [Bytes.Invariants.Def] [Bytes.Invariants.Lawful]
   [ExecTrace has% KEM.Broken]
   [Bytes.Invariants has% KEM.Pk]
@@ -513,7 +513,7 @@ theorem Bytes.KemSkHasUsage_later_fast
     b.KemSkHasUsage usg tr2
 := by grind
 
-grind_pattern [grind_later] Bytes.KemSkHasUsage_later_fast => tr1 ≤ tr2, b.KemSkHasUsage usg tr1
+grind_pattern [grind_mono] Bytes.KemSkHasUsage.mono_fast => tr1 ≤ tr2, b.KemSkHasUsage usg tr1
 
 public
 noncomputable
@@ -537,23 +537,23 @@ theorem Bytes.kemSkLabel_kemPk
 grind_pattern Bytes.kemSkLabel_kemPk => (KEM.kemPk sk).kemSkLabel tr
 
 public
-theorem Bytes.kemSkLabel_later
+theorem Bytes.kemSkLabel.mono
   [Bytes.Invariants.Def]
   [ExecTrace has% KEM.Broken]
   [Bytes.Invariants has% KEM.Pk]
-  [Bytes.label_later.Proof]
+  [Bytes.label.mono.Proof]
   (b: Bytes) (tr1 tr2: ProofTrace)
   : b.WellFormed tr1 →
     tr1 ≤ tr2 →
     b.kemSkLabel tr1 = b.kemSkLabel tr2
 := by
   simp [Bytes.kemSkLabel]
-  apply Bytes.xxxLabel_later KEM.extractKemSk KEM.extractKemSk.preserves_WellFormed
+  apply Bytes.xxxLabel.mono KEM.extractKemSk KEM.extractKemSk.preservesWellFormed
 
-grind_pattern Bytes.kemSkLabel_later => tr1 ≤ tr2, b.kemSkLabel tr1
+grind_pattern Bytes.kemSkLabel.mono => tr1 ≤ tr2, b.kemSkLabel tr1
 
 public
-theorem Bytes.kemSkLabel_later_fast
+theorem Bytes.kemSkLabel.mono_fast
   [Bytes.Invariants.Def] [Bytes.Invariants.Lawful]
   [ExecTrace has% KEM.Broken]
   [Bytes.Invariants has% KEM.Pk]
@@ -563,7 +563,7 @@ theorem Bytes.kemSkLabel_later_fast
     b.kemSkLabel tr1 = b.kemSkLabel tr2
 := by grind
 
-grind_pattern [grind_later] Bytes.kemSkLabel_later_fast => tr1 ≤ tr2, b.kemSkLabel tr1
+grind_pattern [grind_mono] Bytes.kemSkLabel.mono_fast => tr1 ≤ tr2, b.kemSkLabel tr1
 
 end ExtractKemPk
 
@@ -578,7 +578,7 @@ variable [Bytes.Def]
 
 public
 def Encap.BytesPart.invariants [Bytes has% KEM]: Bytes.Invariants.Part Encap.BytesPart.Functor where
-  well_formed := fun {pk, entropy} rec tr =>
+  WellFormed := fun {pk, entropy} rec tr =>
       (rec pk) tr ∧
       (rec entropy) tr
 
@@ -588,11 +588,11 @@ def Encap.BytesPart.invariants [Bytes has% KEM]: Bytes.Invariants.Part Encap.Byt
   label := fun {pk, entropy} rec tr =>
     Label.pub
 
-  invariant := fun {pk, entropy} rec tr =>
+  Invariant := fun {pk, entropy} rec tr =>
       (rec pk) tr ∧
       (rec entropy) tr ∧
       (
-        (entropy.label tr).canFlow (pk.kemSkLabel tr) tr.erase ∧
+        (entropy.label tr).CanFlow (pk.kemSkLabel tr) tr.erase ∧
         True -- TODO usage
         -- (
         --   pk `has_kem_sk_usage tr` KemKey usg /\
@@ -607,7 +607,7 @@ theorem Encap.BytesPart.invariantsLawful [Bytes.Invariants.Def] [Bytes has% KEM]
 
 public
 def SharedSecret.BytesPart.invariants: Bytes.Invariants.Part SharedSecret.BytesPart.Functor where
-  well_formed := fun {entropy := entropy} rec tr =>
+  WellFormed := fun {entropy := entropy} rec tr =>
     (rec entropy) tr
 
   usage := fun {entropy := entropy} rec tr =>
@@ -616,7 +616,7 @@ def SharedSecret.BytesPart.invariants: Bytes.Invariants.Part SharedSecret.BytesP
   label := fun {entropy := entropy} rec tr =>
     (rec entropy) tr
 
-  invariant := fun {entropy := entropy} rec tr =>
+  Invariant := fun {entropy := entropy} rec tr =>
     (rec entropy) tr
 
 public
@@ -640,16 +640,16 @@ variable [ExecTrace has% Broken]
 variable [Bytes.Invariants.Def] [Bytes.Invariants has% KEM]
 
 public
-theorem kemEncap.WellFormed
+theorem kemEncap.wellFormed
   (pk entropy: Bytes) (tr: ProofTrace)
   : let (cipher, ss) := kemEncap pk entropy
     cipher.WellFormed tr = (pk.WellFormed tr ∧ entropy.WellFormed tr) ∧
     ss.WellFormed tr = entropy.WellFormed tr
 := by
-  simp [kemEncap, Bytes.WellFormed.eq, Encap.BytesPart.invariants, SharedSecret.BytesPart.invariants]
+  simp [kemEncap, Bytes.wellFormed_pack, Encap.BytesPart.invariants, SharedSecret.BytesPart.invariants]
 
 public
-theorem kemEncap.ss_label
+theorem kemEncap.label_snd
   (pk entropy: Bytes) (tr: ProofTrace)
   : let (_, ss) := kemEncap pk entropy
     ss.label tr = entropy.label tr
@@ -666,7 +666,7 @@ variable [ExecTrace has% Broken]
 variable [Bytes.Invariants.Def] [Bytes.Invariants has% KEM]
 
 public
-theorem kemDecap.WellFormed
+theorem kemDecap.wellFormed
   (sk cipher: Bytes) (tr: ProofTrace)
   : match kemDecap sk cipher with
     | none => True
@@ -685,7 +685,7 @@ theorem kemDecap.WellFormed
         have := Bytes.pack_view? Pk.BytesPart.Functor pk
         simp_all only
         subst_eqs
-        simp_all [Bytes.WellFormed.eq, Pk.BytesPart.invariants, Encap.BytesPart.invariants, SharedSecret.BytesPart.invariants]
+        simp_all [Bytes.wellFormed_pack, Pk.BytesPart.invariants, Encap.BytesPart.invariants, SharedSecret.BytesPart.invariants]
       · grind
     · grind
   · grind
@@ -701,33 +701,35 @@ variable [Bytes.Def] [Bytes has% KEM]
 variable [ExecTrace has% Broken]
 variable [Bytes.Invariants.Def] [Bytes.Invariants has% KEM]
 
+@[instance]
 public
-instance kemPk_hoareTriple
+theorem kemPk.proof
   (sk: Bytes)
   : HoareTriplePure
     (kemPk sk)
     (fun tr =>
       sk.Invariant tr ∧
-      (sk.label tr).canFlow (Broken.label (kemPk sk)) tr.erase
+      (sk.label tr).CanFlow (Broken.label (kemPk sk)) tr.erase
     )
     (fun res tr =>
       res.Invariant tr ∧
       res.label tr = Label.pub
       -- and usage
     )
-where
-  pf := by
-    grind [kemPk.Invariant, kemPk.label]
+:= by
+  apply HoareTriplePure.mk
+  grind [kemPk.invariant, kemPk.label]
 
+@[instance]
 public
-instance kemEncap_hoareTriple
+theorem kemEncap.proof
   (pk entropy: Bytes)
   : HoareTriplePure
     (kemEncap pk entropy)
     (fun tr =>
       pk.Invariant tr ∧
       entropy.Invariant tr ∧
-      (entropy.label tr).canFlow (pk.kemSkLabel tr) tr.erase
+      (entropy.label tr).CanFlow (pk.kemSkLabel tr) tr.erase
       -- nonce `has_usage tr` KemNonce usg /\
       -- (
       --   (
@@ -744,13 +746,14 @@ instance kemEncap_hoareTriple
       ss.label tr = entropy.label tr
       -- TODO usage
     )
-where
-  pf := by
-    simp [kemEncap, Bytes.Publishable, Bytes.Invariant.eq, Encap.BytesPart.invariants, SharedSecret.BytesPart.invariants]
-    grind
+:= by
+  apply HoareTriplePure.mk
+  simp [kemEncap, Bytes.Publishable, Bytes.invariant_pack, Encap.BytesPart.invariants, SharedSecret.BytesPart.invariants]
+  grind
 
+@[instance]
 public
-instance kemDecap_hoareTriple
+theorem kemDecap.proof
   [Trace.Invariant.Def]
   (sk cipher: Bytes)
   : HoareTriple
@@ -763,31 +766,31 @@ instance kemDecap_hoareTriple
     (fun ss tr =>
       kemDecap sk cipher = some ss ∧
       ss.Invariant tr ∧
-      (ss.label tr).canFlow (sk.label tr) tr.erase
+      (ss.label tr).CanFlow (sk.label tr) tr.erase
       -- TODO usage
     )
-where
-  pf := by
-    simp only [hoareTriple, wp, OptionT.run, kemDecap]
-    intro tr h_pre h_inv
-    split
-    · grind
-    rename_i ss heq
+:= by
+  apply HoareTriple.mk
+  simp only [Triple, wp, OptionT.run, kemDecap]
+  intro tr h_pre h_inv
+  split
+  · grind
+  rename_i ss heq
+  split at heq
+  · rename_i pk entropy _
     split at heq
-    · rename_i pk entropy _
+    · rename_i sk' _
       split at heq
-      · rename_i sk' _
-        split at heq
-        · have := Bytes.pack_view? Encap.BytesPart.Functor cipher
-          have := Bytes.pack_view? Pk.BytesPart.Functor pk
-          have := Bytes.kemSkLabel_kemPk sk tr
-          simp only [kemPk] at this
-          simp_all only
-          subst_eqs
-          simp_all [Pk.BytesPart.invariants, Encap.BytesPart.invariants, SharedSecret.BytesPart.invariants]
-        · grind
+      · have := Bytes.pack_view? Encap.BytesPart.Functor cipher
+        have := Bytes.pack_view? Pk.BytesPart.Functor pk
+        have := Bytes.kemSkLabel_kemPk sk tr
+        simp only [kemPk] at this
+        simp_all only
+        subst_eqs
+        simp_all [Pk.BytesPart.invariants, Encap.BytesPart.invariants, SharedSecret.BytesPart.invariants]
       · grind
     · grind
+  · grind
 
 end HoareTriples
 
@@ -802,42 +805,42 @@ variable [Bytes.Invariants has% KEM]
 -- Preserve publishability
 
 public
-instance: Bytes.AttackerKnows_implies_Publishable.Part kemPk.attackerKnows where
+instance: Bytes.publishable_of_attackerKnows.Part kemPk.attackerKnows where
   pf := by
     simp only [kemPk.attackerKnows]
     intro out tr h_tr ⟨sk, ⟨ h_out, h_sk ⟩⟩
     subst h_out
     simp_all [Bytes.Publishable]
-    grind [kemPk.Invariant, canFlowTrans]
+    grind [kemPk.invariant, Label.canFlow_trans]
 
 public
-instance: Bytes.AttackerKnows_implies_Publishable.Part kemEncapCipher.attackerKnows where
+instance: Bytes.publishable_of_attackerKnows.Part kemEncapCipher.attackerKnows where
   pf := by
     simp only [kemEncapCipher.attackerKnows]
     intro out tr h_tr ⟨pk, entropy, rhs, ⟨ h_out, h_inputs ⟩⟩
-    simp_all [kemEncap, Bytes.Publishable, Bytes.Publishable, Bytes.Invariant.eq, Encap.BytesPart.invariants]
-    grind [canFlowTrans]
+    simp_all [kemEncap, Bytes.Publishable, Bytes.Publishable, Bytes.invariant_pack, Encap.BytesPart.invariants]
+    grind [Label.canFlow_trans]
 
 public
-instance: Bytes.AttackerKnows_implies_Publishable.Part kemEncapSS.attackerKnows where
+instance: Bytes.publishable_of_attackerKnows.Part kemEncapSS.attackerKnows where
   pf := by
     simp only [kemEncapSS.attackerKnows]
     intro out tr h_tr ⟨pk, entropy, lhs, ⟨ h_out, h_inputs ⟩⟩
-    simp_all [kemEncap, Bytes.Publishable, Bytes.Publishable, Bytes.Invariant.eq, SharedSecret.BytesPart.invariants]
+    simp_all [kemEncap, Bytes.Publishable, Bytes.Publishable, Bytes.invariant_pack, SharedSecret.BytesPart.invariants]
 
 public
-instance: Bytes.AttackerKnows_implies_Publishable.Part kemDecap.attackerKnows where
+instance: Bytes.publishable_of_attackerKnows.Part kemDecap.attackerKnows where
   pf := by
     simp only [kemDecap.attackerKnows]
     intro out tr h_tr ⟨sk, cipher, ⟨ h_out, h_inputs ⟩⟩
-    have := (kemDecap_hoareTriple sk cipher).pf
-    simp only [hoareTriple, wp, OptionT.run, ← h_out] at this
-    grind [canFlowTrans]
+    have := (kemDecap.proof sk cipher).pf
+    simp only [Triple, wp, OptionT.run, ← h_out] at this
+    grind [Label.canFlow_trans]
 
 end AttackerKnowledgeTheorem
 section AttackerKnowledgeTheorem
 
-#combine [Bytes has% KEM] [ExecTrace has% Broken] [Bytes.Invariants has% KEM] into Bytes.AttackerKnows_implies_Publishable.merge from
+#combine [Bytes has% KEM] [ExecTrace has% Broken] [Bytes.Invariants has% KEM] into Bytes.publishable_of_attackerKnows.merge from
   kemPk,
   kemEncapCipher,
   kemEncapSS,
@@ -860,7 +863,7 @@ theorem kemPkInvert.proof (pk: Bytes)
     (fun sk tr => sk.Publishable tr)
 := by
   apply HoareTriple.mk
-  dsimp only [hoareTriple, wp, OptionT.run]
+  dsimp only [Triple, wp, OptionT.run]
   intro tr h_pk h_tr
   split
   · grind
@@ -868,19 +871,19 @@ theorem kemPkInvert.proof (pk: Bytes)
   have: pk = kemPk sk := by grind [kemPk_kemPkInvert pk]
   have h: (kemPk sk).Publishable tr := by grind
   simp only [kemPk, Bytes.Publishable] at h
-  simp only [Bytes.Invariant.eq, KEM.Pk.BytesPart.invariants] at h
-  simp only [Label.canFlow, Broken.label, Broken.ThisKemPkHasBeenBroken] at h
+  simp only [Bytes.invariant_pack, KEM.Pk.BytesPart.invariants] at h
+  simp only [Label.CanFlow, Broken.label, Broken.ThisKemPkHasBeenBroken] at h
   simp only [Bytes.Publishable]
   grind
 
 public
 instance: ProtocolEvent.EventInv (BrokenKemEvent) where
-  invariant _ _ := True
+  Invariant _ _ := True
 
 #combine into
   ProofTrace,
   Trace.Invariant,
-  Trace.BaseAttackerKnows_implies_Publishable,
+  Trace.publishable_of_baseAttackerKnows,
 from ProtocolEvent Broken.BrokenKemEvent
 
 variable [Bytes.Invariants.Lawful]
@@ -898,12 +901,12 @@ theorem breakKemPk.proof (msgHandle: Nat)
 := by
   unfold breakKemPk
   step
-  step by simp [ProtocolEvent.EventInv.invariant]
+  step by simp [ProtocolEvent.EventInv.Invariant]
   step
   step
   grind
 
-public instance: Trace.Reachable_implies_Invariant.Part breakKemPk.transitionSystem := .mk (fun (msgHandle) => breakKemPk.proof msgHandle)
+public instance: Trace.invariant_of_reachable.Part breakKemPk.transitionSystem := .mk (fun (msgHandle) => breakKemPk.proof msgHandle)
 
 end Broken
 

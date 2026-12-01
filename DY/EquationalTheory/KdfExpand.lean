@@ -42,8 +42,8 @@ instance: ALaCarte.Representable BytesPart.Functor where
     let info := as[1]
     let len := data
     { prk, info, len }
-  from_to | {prk, info, len} => by rfl
-  to_from
+  fromRepr_toRepr | {prk, info, len} => by rfl
+  toRepr_fromRepr
   | {id, data, as} => by
     simp_all <;> grind
   sizeOf_eq | {prk, info, len} => by simp +arith [ALaCarte.FunctorSizeOf.sizeOf]
@@ -77,7 +77,7 @@ section AttackerKnowledge
 
 public
 def kdfExpand.attackerKnows [Bytes.Def] [Bytes has% DY.KdfExpand]: Bytes.AttackerKnows.Part BytesPart.Functor where
-  pred p out :=
+  Pred p out :=
     ∃ prk info len,
       out = kdfExpand prk info len ∧
       p prk ∧
@@ -91,14 +91,14 @@ variable [ExecTrace.Def] [Trace.BaseAttackerKnows.Def]
 variable [Bytes.AttackerKnows.Def] [Bytes.AttackerKnows has% DY.KdfExpand]
 
 public
-theorem attacker_knows_kdfExpand
+theorem attackerKnows_kdfExpand
   (prk info: Bytes) (len: Nat) (tr: ExecTrace)
   : prk.AttackerKnows tr →
     info.AttackerKnows tr →
     (kdfExpand prk info len).AttackerKnows tr
 := by
   intro h_prk h_info
-  apply Bytes.AttackerKnows.prove kdfExpand.attackerKnows
+  apply Bytes.AttackerKnows.of_operation kdfExpand.attackerKnows
   simp only [kdfExpand.attackerKnows]
   grind
 
@@ -112,7 +112,7 @@ class KdfExpandInvariant [ExecTrace.Def] [Bytes.Def] where
   usage (prkUsage: Usage) (info: Bytes): Usage
   label (prkUsage: Usage) (prkLabel: Label) (info: Bytes): Label
   label_sound (prkUsage: Usage) (prkLabel: Label) (info: Bytes)
-    : ∀ tr, (label prkUsage prkLabel info).canFlow prkLabel tr
+    : ∀ tr, (label prkUsage prkLabel info).CanFlow prkLabel tr
     := by grind
 
 variable [ExecTrace.Def] [ProofTrace.Def]
@@ -120,7 +120,7 @@ variable [Bytes.Def]
 
 public
 def KdfExpand.BytesPart.invariants [KdfExpandInvariant] : Bytes.Invariants.Part KdfExpand.BytesPart.Functor where
-  well_formed := fun {prk, info, len} rec tr =>
+  WellFormed := fun {prk, info, len} rec tr =>
     (rec prk) tr ∧ (rec info) tr
 
   usage := fun {prk, info, len} rec tr =>
@@ -129,7 +129,7 @@ def KdfExpand.BytesPart.invariants [KdfExpandInvariant] : Bytes.Invariants.Part 
   label := fun {prk, info, len} rec tr =>
     KdfExpandInvariant.label (prk.usage tr) ((rec prk) tr) info
 
-  invariant := fun {prk, info, len} rec tr =>
+  Invariant := fun {prk, info, len} rec tr =>
     (rec prk) tr ∧ (rec info) tr
 
 public
@@ -148,17 +148,17 @@ variable [Bytes.Def] [Bytes has% DY.KdfExpand]
 
 @[simp]
 public
-theorem kdfExpand.WellFormed
+theorem kdfExpand.wellFormed
   [KdfExpandInvariant]
   [Bytes.WellFormed.Def] [Bytes.WellFormed has% KdfExpand]
   (prk info: Bytes) (len: Nat) (tr: ProofTrace)
   : (kdfExpand prk info len).WellFormed tr = (prk.WellFormed tr ∧ info.WellFormed tr)
 := by
-  simp [kdfExpand, Bytes.WellFormed.eq, KdfExpand.BytesPart.invariants]
+  simp [kdfExpand, Bytes.wellFormed_pack, KdfExpand.BytesPart.invariants]
 
 @[simp]
 public
-theorem kdfExpand.HasUsage
+theorem kdfExpand.hasUsage
   [KdfExpandInvariant]
   [Bytes.Invariants.Def] [Bytes.Invariants has% DY.KdfExpand]
   (prk info: Bytes) (len: Nat) (prkUsage: Usage) (tr: ProofTrace)
@@ -166,8 +166,8 @@ theorem kdfExpand.HasUsage
     (kdfExpand prk info len).HasUsage (KdfExpandInvariant.usage prkUsage info) tr
 := by
   have := KdfExpandInvariant.label_sound (prk.usage tr) (prk.label tr) info tr.erase
-  simp [kdfExpand, Bytes.HasUsage, Bytes.usage.eq, KdfExpand.BytesPart.invariants]
-  grind [canFlowTrans]
+  simp [kdfExpand, Bytes.HasUsage, Bytes.usage_pack, KdfExpand.BytesPart.invariants]
+  grind [Label.canFlow_trans]
 
 @[simp]
 public
@@ -176,22 +176,22 @@ theorem kdfExpand.label
   [Bytes.Invariants.Def] [Bytes.Invariants has% DY.KdfExpand]
   (prk info: Bytes) (len: Nat) (prkUsage: Usage) (tr: ProofTrace)
   : prk.HasUsage prkUsage tr →
-    ((kdfExpand prk info len).label tr).equivalent (KdfExpandInvariant.label prkUsage (prk.label tr) info) tr.erase
+    ((kdfExpand prk info len).label tr).Equivalent (KdfExpandInvariant.label prkUsage (prk.label tr) info) tr.erase
 := by
   have := KdfExpandInvariant.label_sound (prk.usage tr) (prk.label tr) info tr.erase
   have := KdfExpandInvariant.label_sound prkUsage (prk.label tr) info tr.erase
-  simp [kdfExpand, Bytes.label.eq, KdfExpand.BytesPart.invariants, Bytes.HasUsage]
-  grind [canFlowTrans]
+  simp [kdfExpand, Bytes.label_pack, KdfExpand.BytesPart.invariants, Bytes.HasUsage]
+  grind [Label.canFlow_trans]
 
 @[simp]
 public
-theorem kdfExpand.Invariant
+theorem kdfExpand.invariant
   [KdfExpandInvariant]
   [Bytes.Invariants.Def] [Bytes.Invariants has% DY.KdfExpand]
   (prk info: Bytes) (len: Nat) (tr: ProofTrace)
   : (kdfExpand prk info len).Invariant tr = (prk.Invariant tr ∧ info.Invariant tr)
 := by
-  simp [kdfExpand, Bytes.Invariant.eq, KdfExpand.BytesPart.invariants]
+  simp [kdfExpand, Bytes.invariant_pack, KdfExpand.BytesPart.invariants]
 
 end Invariants
 
@@ -222,12 +222,12 @@ instance
     )
     (fun res tr =>
       res.Invariant tr ∧
-      (res.label tr).equivalent (KdfExpandInvariant.label prkUsage (prk.label tr) info) tr.erase ∧
+      (res.label tr).Equivalent (KdfExpandInvariant.label prkUsage (prk.label tr) info) tr.erase ∧
       res.HasUsage (KdfExpandInvariant.usage prkUsage info) tr
     )
 where
   pf := by
-    grind [kdfExpand.Invariant, kdfExpand.label, kdfExpand.HasUsage]
+    grind [kdfExpand.invariant, kdfExpand.label, kdfExpand.hasUsage]
 
 end HoareTriples
 
@@ -240,7 +240,7 @@ variable [KdfExpandInvariant]
 variable [Bytes.Invariants has% DY.KdfExpand]
 
 public
-instance: Bytes.AttackerKnows_implies_Publishable.Part kdfExpand.attackerKnows where
+instance: Bytes.publishable_of_attackerKnows.Part kdfExpand.attackerKnows where
   pf := by
     simp only [kdfExpand.attackerKnows]
     intro out tr h_tr ⟨prk, info, len, ⟨ h_out, h_inputs ⟩⟩
@@ -249,12 +249,12 @@ instance: Bytes.AttackerKnows_implies_Publishable.Part kdfExpand.attackerKnows w
     have: prk.HasUsage (prk.usage tr) tr := by simp [Bytes.HasUsage]
     have := KdfExpandInvariant.label_sound (prk.usage tr) (prk.label tr) info tr.erase
     have := kdfExpand.label prk info len (prk.usage tr) tr
-    grind [canFlowTrans]
+    grind [Label.canFlow_trans]
 
 end AttackerKnowledgeTheorem
 section AttackerKnowledgeTheorem
 
-#combine [KdfExpandInvariant] [Bytes has% DY.KdfExpand] [Bytes.Invariants has% DY.KdfExpand] into Bytes.AttackerKnows_implies_Publishable.merge from
+#combine [KdfExpandInvariant] [Bytes has% DY.KdfExpand] [Bytes.Invariants has% DY.KdfExpand] into Bytes.publishable_of_attackerKnows.merge from
   kdfExpand,
 
 end AttackerKnowledgeTheorem

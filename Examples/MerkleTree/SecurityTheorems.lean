@@ -15,17 +15,17 @@ theorem client_authentication
   (time: Nat)
   : ∀ tr: ExecTrace,
     tr.Reachable transitionSystem →
-    tr.EventLoggedAt (TheEvent.ClientAccept server element) time →
+    tr.EventLoggedAt (MerkleTreeEvent.clientAccept server element) time →
     (
       let tr_before := tr.prefix time
-      tr_before.EventLogged (TheEvent.ServerAuthenticated server element) ∨
+      tr_before.EventLogged (MerkleTreeEvent.serverAuthenticated server element) ∨
       (∃ spk, LongTermKeys.LongTermKeyCompromised "MerkleTree PKI" server spk tr_before)
     )
 := by
-  apply Trace.apply_Reachable_implies_Invariant
+  apply Trace.forall_reachable_of_forall_invariant
   intro tr h_trinv h_ev
-  have := Trace.EventLoggedAt_imp_EventInv _ _ _ h_trinv h_ev
-  simp [ProtocolEvent.EventInv.invariant, LongTermKeys.label] at this
+  have := Trace.eventInv_of_eventLoggedAt _ _ _ h_trinv h_ev
+  simp [ProtocolEvent.EventInv.Invariant, LongTermKeys.label] at this
   grind
 
 /--

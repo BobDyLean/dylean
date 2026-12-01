@@ -42,8 +42,8 @@ instance: ALaCarte.Representable BytesPart.Functor where
     let lhs := as[0]
     let rhs := as[1]
     { lhs, rhs }
-  from_to | {lhs, rhs} => by rfl
-  to_from
+  fromRepr_toRepr | {lhs, rhs} => by rfl
+  toRepr_fromRepr
   | {id, data, as} => by
     simp_all <;> grind
   sizeOf_eq | {lhs, rhs} => by simp +arith [ALaCarte.FunctorSizeOf.sizeOf]
@@ -124,7 +124,7 @@ section AttackerKnowledge
 
 public
 def concat.attackerKnows [Bytes.Def] [Bytes has% DY.Concat] [Bytes.length.Def]: Bytes.AttackerKnows.Part BytesPart.Functor where
-  pred p out :=
+  Pred p out :=
     ∃ lhs rhs,
       out = concat lhs rhs ∧
       p lhs ∧
@@ -132,14 +132,14 @@ def concat.attackerKnows [Bytes.Def] [Bytes has% DY.Concat] [Bytes.length.Def]: 
 
 public
 def splitLeft.attackerKnows [Bytes.Def] [Bytes has% DY.Concat] [Bytes.length.Def]: Bytes.AttackerKnows.Part BytesPart.Functor where
-  pred p out :=
+  Pred p out :=
     ∃ inp rhs i,
       some (out, rhs) = split inp i ∧
       p inp
 
 public
 def splitRight.attackerKnows [Bytes.Def] [Bytes has% DY.Concat] [Bytes.length.Def]: Bytes.AttackerKnows.Part BytesPart.Functor where
-  pred p out :=
+  Pred p out :=
     ∃ inp lhs i,
       some (lhs, out) = split inp i ∧
       p inp
@@ -155,19 +155,19 @@ variable [ExecTrace.Def] [Trace.BaseAttackerKnows.Def]
 variable [Bytes.AttackerKnows.Def] [Bytes.AttackerKnows has% DY.Concat]
 
 public
-theorem attacker_knows_concat
+theorem attackerKnows_concat
   (lhs rhs: Bytes) (tr: ExecTrace)
   : lhs.AttackerKnows tr →
     rhs.AttackerKnows tr →
     (concat lhs rhs).AttackerKnows tr
 := by
   intro h_lhs h_rhs
-  apply Bytes.AttackerKnows.prove concat.attackerKnows
+  apply Bytes.AttackerKnows.of_operation concat.attackerKnows
   simp only [concat.attackerKnows]
   grind
 
 public
-theorem attacker_knows_split
+theorem attackerKnows_split
   (buf: Bytes) (i: Nat) (tr: ExecTrace)
   : buf.AttackerKnows tr →
     match split buf i with
@@ -181,10 +181,10 @@ theorem attacker_knows_split
   · grind
   rename_i lhs rhs _
   constructor
-  · apply Bytes.AttackerKnows.prove splitLeft.attackerKnows
+  · apply Bytes.AttackerKnows.of_operation splitLeft.attackerKnows
     simp only [splitLeft.attackerKnows]
     grind
-  · apply Bytes.AttackerKnows.prove splitRight.attackerKnows
+  · apply Bytes.AttackerKnows.of_operation splitRight.attackerKnows
     simp only [splitRight.attackerKnows]
     grind
 
@@ -199,7 +199,7 @@ variable [Bytes.Def]
 
 public
 def Concat.BytesPart.invariants: Bytes.Invariants.Part Concat.BytesPart.Functor where
-  well_formed := fun {lhs, rhs} rec tr =>
+  WellFormed := fun {lhs, rhs} rec tr =>
     (rec lhs) tr ∧ (rec rhs) tr
 
   usage := fun {lhs, rhs} rec tr => Usage.nothing
@@ -207,7 +207,7 @@ def Concat.BytesPart.invariants: Bytes.Invariants.Part Concat.BytesPart.Functor 
   label := fun {lhs, rhs} rec tr =>
     Label.meet ((rec lhs) tr) ((rec rhs) tr)
 
-  invariant := fun {lhs, rhs} rec tr =>
+  Invariant := fun {lhs, rhs} rec tr =>
     (rec lhs) tr ∧ (rec rhs) tr
 
 public
@@ -228,12 +228,12 @@ variable [Bytes.length.Def]
 
 @[simp]
 public
-theorem concat.WellFormed
+theorem concat.wellFormed
   [Bytes.WellFormed.Def] [Bytes.WellFormed has% Concat]
   (lhs rhs: Bytes) (tr: ProofTrace)
   : (concat lhs rhs).WellFormed tr = (lhs.WellFormed tr ∧ rhs.WellFormed tr)
 := by
-  simp [concat, Bytes.WellFormed.eq, Concat.BytesPart.invariants]
+  simp [concat, Bytes.wellFormed_pack, Concat.BytesPart.invariants]
 
 @[simp]
 public
@@ -242,20 +242,20 @@ theorem concat.label
   (lhs rhs: Bytes) (tr: ProofTrace)
   : (concat lhs rhs).label tr = Label.meet (lhs.label tr) (rhs.label tr)
 := by
-  simp [concat, Bytes.label.eq, Concat.BytesPart.invariants]
+  simp [concat, Bytes.label_pack, Concat.BytesPart.invariants]
 
 @[simp]
 public
-theorem concat.Invariant
+theorem concat.invariant
   [Bytes.Invariants.Def] [Bytes.Invariants has% DY.Concat]
   (lhs rhs: Bytes) (tr: ProofTrace)
   : (concat lhs rhs).Invariant tr = (lhs.Invariant tr ∧ rhs.Invariant tr)
 := by
-  simp [concat, Bytes.Invariant.eq, Concat.BytesPart.invariants]
+  simp [concat, Bytes.invariant_pack, Concat.BytesPart.invariants]
 
 @[simp]
 public
-theorem split.WellFormed
+theorem split.wellFormed
   [Bytes.WellFormed.Def] [Bytes.WellFormed has% Concat]
   (buf: Bytes) (i: Nat) (tr: ProofTrace)
   : match split buf i with
@@ -287,7 +287,7 @@ theorem split.label
 
 @[simp]
 public
-theorem split.Invariant
+theorem split.invariant
   [Bytes.Invariants.Def] [Bytes.Invariants has% DY.Concat]
   (buf: Bytes) (i: Nat) (tr: ProofTrace)
   : buf.Invariant tr →
@@ -314,7 +314,7 @@ variable [Bytes.length.Def]
 variable [Bytes.Invariants has% DY.Concat]
 
 public
-instance: Bytes.AttackerKnows_implies_Publishable.Part concat.attackerKnows where
+instance: Bytes.publishable_of_attackerKnows.Part concat.attackerKnows where
   pf := by
     simp only [concat.attackerKnows]
     intro out tr h_tr ⟨lhs, rhs, ⟨ h_out, h_inputs ⟩⟩
@@ -323,29 +323,29 @@ instance: Bytes.AttackerKnows_implies_Publishable.Part concat.attackerKnows wher
     grind
 
 public
-instance: Bytes.AttackerKnows_implies_Publishable.Part splitLeft.attackerKnows where
+instance: Bytes.publishable_of_attackerKnows.Part splitLeft.attackerKnows where
   pf := by
     simp only [splitLeft.attackerKnows]
     intro out tr h_tr ⟨inp, rhs, i, ⟨ h_out, h_inputs ⟩⟩
     simp [Bytes.Publishable]
     have := split.label inp i tr
-    have := split.Invariant inp i tr
+    have := split.invariant inp i tr
     grind
 
 public
-instance: Bytes.AttackerKnows_implies_Publishable.Part splitRight.attackerKnows where
+instance: Bytes.publishable_of_attackerKnows.Part splitRight.attackerKnows where
   pf := by
     simp only [splitRight.attackerKnows]
     intro out tr h_tr ⟨inp, lhs, i, ⟨ h_out, h_inputs ⟩⟩
     simp [Bytes.Publishable]
     have := split.label inp i tr
-    have := split.Invariant inp i tr
+    have := split.invariant inp i tr
     grind
 
 end AttackerKnowledgeTheorem
 section AttackerKnowledgeTheorem
 
-#combine [Bytes.length.Def] [Bytes has% DY.Concat] [Bytes.Invariants has% DY.Concat] into Bytes.AttackerKnows_implies_Publishable.merge from
+#combine [Bytes.length.Def] [Bytes has% DY.Concat] [Bytes.Invariants has% DY.Concat] into Bytes.publishable_of_attackerKnows.merge from
   concat,
   splitLeft,
   splitRight,

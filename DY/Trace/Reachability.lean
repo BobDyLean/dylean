@@ -33,14 +33,14 @@ def TransitionSystem.combine {α: Type} (configs: α → TransitionSystem): Tran
 public
 class TransitionSystem.HasStep (config1: TransitionSystem) (config2: semiOutParam TransitionSystem) where
   inj: config1.Input → config2.Input
-  pf_pre: ∀ input tr, config1.PreCond input tr = config2.PreCond (inj input) tr
-  pf_step: ∀ input, config1.step input = config2.step (inj input)
+  preCond_commutes: ∀ input tr, config1.PreCond input tr = config2.PreCond (inj input) tr
+  step_commutes: ∀ input, config1.step input = config2.step (inj input)
 
 public
 class TransitionSystem.Has (config1 config2: TransitionSystem) where
   inj: config1.Input → config2.Input
-  pf_pre: ∀ input tr, config1.PreCond input tr = config2.PreCond (inj input) tr
-  pf_step (config1 config2): ∀ input, config1.step input = config2.step (inj input)
+  preCond_commutes: ∀ input tr, config1.PreCond input tr = config2.PreCond (inj input) tr
+  step_commutes (config1 config2): ∀ input, config1.step input = config2.step (inj input)
 
 public
 instance instTransitionSystemHasItself
@@ -48,8 +48,8 @@ instance instTransitionSystemHasItself
   : TransitionSystem.Has config config
 where
   inj x := x
-  pf_pre input tr := by simp
-  pf_step input := by simp
+  preCond_commutes input tr := by simp
+  step_commutes input := by simp
 
 public
 instance instTransitionSystemHasStep
@@ -59,8 +59,8 @@ instance instTransitionSystemHasStep
   : TransitionSystem.Has config1 config3
 where
   inj x := inst23.inj (inst12.inj x)
-  pf_pre input tr := by simp [inst23.pf_pre, inst12.pf_pre]
-  pf_step input := by simp [inst23.pf_step, inst12.pf_step]
+  preCond_commutes input tr := by simp [inst23.preCond_commutes, inst12.preCond_commutes]
+  step_commutes input := by simp [inst23.step_commutes, inst12.step_commutes]
 
 public
 instance instTransitionSystemCombineHasStep
@@ -70,14 +70,14 @@ instance instTransitionSystemCombineHasStep
   : TransitionSystem.HasStep (configs id) (.combine configs)
 where
   inj x := ⟨ id, x ⟩
-  pf_pre input tr := by simp [TransitionSystem.combine]
-  pf_step input := by simp [TransitionSystem.combine]
+  preCond_commutes input tr := by simp [TransitionSystem.combine]
+  step_commutes input := by simp [TransitionSystem.combine]
 
 public
 inductive Trace.Reachable (config: TransitionSystem): ExecTrace → Prop where
-  | Base:
+  | base:
     Trace.Reachable config Trace.empty
-  | Step:
+  | step:
     {tr: ExecTrace} →
     (input: config.Input) →
     config.PreCond input tr →
@@ -117,7 +117,7 @@ def Traceful.PreservesReachability
     f.PreservesReachabilityFrom config post tr
 
 public
-theorem Traceful.PreservesReachabilityFrom_bind
+theorem Traceful.PreservesReachabilityFrom.bind
   {a b: Type}
   (config: TransitionSystem)
   (x: Traceful a) (f: a → Traceful b)
@@ -140,7 +140,7 @@ theorem Traceful.PreservesReachabilityFrom_bind
   grind
 
 public
-theorem Traceful.PreservesReachability_base
+theorem TransitionSystem.preservesReachability_step
   (subConfig config: TransitionSystem)
   [TransitionSystem.Has subConfig config]
   (input: subConfig.Input)
@@ -149,13 +149,13 @@ theorem Traceful.PreservesReachability_base
   dsimp only [Traceful.PreservesReachability, Traceful.PreservesReachabilityFrom]
   intro tr h_reach h_pre
   apply And.intro
-  · rewrite [TransitionSystem.Has.pf_step subConfig config]
-    apply Trace.Reachable.Step (TransitionSystem.Has.inj input) <;>
-    grind [TransitionSystem.Has.pf_pre]
+  · rewrite [TransitionSystem.Has.step_commutes subConfig config]
+    apply Trace.Reachable.step (TransitionSystem.Has.inj input) <;>
+    grind [TransitionSystem.Has.preCond_commutes]
   · grind
 
 public
-theorem Traceful.PreservesReachabilityFrom_pure
+theorem Traceful.PreservesReachabilityFrom.pure
   {α: Type}
   (config: TransitionSystem)
   (x: α)
@@ -169,7 +169,7 @@ theorem Traceful.PreservesReachabilityFrom_pure
   grind
 
 public
-theorem Traceful.PreservesReachability_to_Reachable
+theorem Traceful.reachable_of_preservesReachability
   {a: Type}
   {config: TransitionSystem}
   {f: Traceful a}
@@ -180,7 +180,7 @@ theorem Traceful.PreservesReachability_to_Reachable
     (f.run Trace.empty).snd.val.Reachable config
 := by
   simp_all [Traceful.PreservesReachability, Traceful.PreservesReachabilityFrom]
-  have := h Trace.empty (.Base)
+  have := h Trace.empty (.base)
   grind
 
 namespace Meta.CombineMacro

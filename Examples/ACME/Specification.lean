@@ -75,13 +75,13 @@ structure LetsEncryptPendingChallengeState where
   address: String
   token: Bytes
 
-structure DNSEntry where
+structure DnsEntry where
   address: String
   sig: Bytes
 
-inductive ACMEEvent where
-  | OwnerRegisterAddress (address: String) (oPk: Bytes)
-  | LetsEncryptAcceptAddress (address: String) (oPk: Bytes)
+inductive AcmeEvent where
+  | ownerRegisterAddress (address: String) (oPk: Bytes)
+  | letsEncryptAcceptAddress (address: String) (oPk: Bytes)
 deriving DecidableEq
 
 end Structures
@@ -92,119 +92,119 @@ public section Formats
 variable [HasExecBytes]
 
 public
-instance: ParseableSerializeable LetsEncryptMessage := .make <|
+instance: ParseableSerializable LetsEncryptMessage := .mk <|
   .triviallyIsomorphic
   (.prod .unboundedBytes .bytes)
   (fun ⟨ token, sig ⟩ => { token, sig })
   (fun { token, sig } => ⟨ token, sig ⟩)
 
 public
-theorem LetsEncryptMessage.IsWellFormed_eq
+theorem LetsEncryptMessage.isWellFormed_eq
   (pre: Bytes → τ → Prop) [BytesCompatibleTracePred pre] (x: LetsEncryptMessage) (tr: τ):
   IsWellFormed pre x tr = (
     pre x.token tr ∧
     pre x.sig tr
   )
 := by
-  simp [Comparse.IsWellFormed, Comparse.ParseableSerializeable.mf]
+  simp [Comparse.IsWellFormed, Comparse.ParseableSerializable.mf]
 
-grind_pattern LetsEncryptMessage.IsWellFormed_eq => IsWellFormed pre x tr
-grind_pattern [grind_later] LetsEncryptMessage.IsWellFormed_eq => IsWellFormed pre x tr
+grind_pattern LetsEncryptMessage.isWellFormed_eq => IsWellFormed pre x tr
+grind_pattern [grind_mono] LetsEncryptMessage.isWellFormed_eq => IsWellFormed pre x tr
 
 public
-instance: ParseableSerializeable OwnerMessage := .make <|
+instance: ParseableSerializable OwnerMessage := .mk <|
   .triviallyIsomorphic
   (.prod .unboundedString .bytes)
   (fun ⟨ address, oPk ⟩ => { address, oPk })
   (fun { address, oPk } => ⟨ address, oPk ⟩)
 
 public
-theorem OwnerMessage.IsWellFormed_eq
+theorem OwnerMessage.isWellFormed_eq
   (pre: Bytes → τ → Prop) [BytesCompatibleTracePred pre] (x: OwnerMessage) (tr: τ):
   IsWellFormed pre x tr = (
     pre x.oPk tr
   )
 := by
-  simp [Comparse.IsWellFormed, Comparse.ParseableSerializeable.mf]
+  simp [Comparse.IsWellFormed, Comparse.ParseableSerializable.mf]
 
-grind_pattern OwnerMessage.IsWellFormed_eq => IsWellFormed pre x tr
-grind_pattern [grind_later] OwnerMessage.IsWellFormed_eq => IsWellFormed pre x tr
+grind_pattern OwnerMessage.isWellFormed_eq => IsWellFormed pre x tr
+grind_pattern [grind_mono] OwnerMessage.isWellFormed_eq => IsWellFormed pre x tr
 
 public
-instance: ParseableSerializeable OwnerKeyState := .make <|
+instance: ParseableSerializable OwnerKeyState := .mk <|
   .triviallyIsomorphic
   (.bytes)
   (fun oSk => { oSk := oSk })
   (fun { oSk := oSk } => oSk)
 
 public
-theorem OwnerKeyState.IsWellFormed_eq
+theorem OwnerKeyState.isWellFormed_eq
   (pre: Bytes → τ → Prop) [BytesCompatibleTracePred pre] (x: OwnerKeyState) (tr: τ):
   IsWellFormed pre x tr = (
     pre x.oSk tr
   )
 := by
-  simp [Comparse.IsWellFormed, Comparse.ParseableSerializeable.mf]
+  simp [Comparse.IsWellFormed, Comparse.ParseableSerializable.mf]
 
-grind_pattern OwnerKeyState.IsWellFormed_eq => IsWellFormed pre x tr
-grind_pattern [grind_later] OwnerKeyState.IsWellFormed_eq => IsWellFormed pre x tr
+grind_pattern OwnerKeyState.isWellFormed_eq => IsWellFormed pre x tr
+grind_pattern [grind_mono] OwnerKeyState.isWellFormed_eq => IsWellFormed pre x tr
 
 public
-instance: ParseableSerializeableNE OwnerAddressState := .make <|
+instance: ParseableSerializableNonExtensible OwnerAddressState := .mk <|
   .triviallyIsomorphic
   (.prod .unboundedString .unboundedBytes)
   (fun ⟨ address, oSk ⟩ => { address, oSk })
   (fun { address, oSk } => ⟨ address, oSk ⟩)
 
 public
-theorem OwnerAddressState.IsWellFormed_eq
+theorem OwnerAddressState.isWellFormed_eq
   (pre: Bytes → τ → Prop) [BytesCompatibleTracePred pre] (x: OwnerAddressState) (tr: τ):
   IsWellFormed pre x tr = (
     pre x.oSk tr
   )
 := by
-  simp [Comparse.IsWellFormed, Comparse.ParseableSerializeableNE.mf, Comparse.ParseableSerializeable.mf]
+  simp [Comparse.IsWellFormed, Comparse.ParseableSerializableNonExtensible.mf, Comparse.ParseableSerializable.mf]
 
-grind_pattern OwnerAddressState.IsWellFormed_eq => IsWellFormed pre x tr
-grind_pattern [grind_later] OwnerAddressState.IsWellFormed_eq => IsWellFormed pre x tr
+grind_pattern OwnerAddressState.isWellFormed_eq => IsWellFormed pre x tr
+grind_pattern [grind_mono] OwnerAddressState.isWellFormed_eq => IsWellFormed pre x tr
 
 public
-instance: ParseableSerializeableNE LetsEncryptPendingChallengeState := .make <|
+instance: ParseableSerializableNonExtensible LetsEncryptPendingChallengeState := .mk <|
   .triviallyIsomorphic
   (.prod .unboundedString .unboundedBytes)
   (fun ⟨ address, token ⟩ => { address, token })
   (fun { address, token } => ⟨ address, token ⟩)
 
 public
-theorem LetsEncryptPendingChallengeState.IsWellFormed_eq
+theorem LetsEncryptPendingChallengeState.isWellFormed_eq
   (pre: Bytes → τ → Prop) [BytesCompatibleTracePred pre] (x: LetsEncryptPendingChallengeState) (tr: τ):
   IsWellFormed pre x tr = (
     pre x.token tr
   )
 := by
-  simp [Comparse.IsWellFormed, Comparse.ParseableSerializeableNE.mf, Comparse.ParseableSerializeable.mf]
+  simp [Comparse.IsWellFormed, Comparse.ParseableSerializableNonExtensible.mf, Comparse.ParseableSerializable.mf]
 
-grind_pattern LetsEncryptPendingChallengeState.IsWellFormed_eq => IsWellFormed pre x tr
-grind_pattern [grind_later] LetsEncryptPendingChallengeState.IsWellFormed_eq => IsWellFormed pre x tr
+grind_pattern LetsEncryptPendingChallengeState.isWellFormed_eq => IsWellFormed pre x tr
+grind_pattern [grind_mono] LetsEncryptPendingChallengeState.isWellFormed_eq => IsWellFormed pre x tr
 
 public
-instance: ParseableSerializeable DNSEntry := .make <|
+instance: ParseableSerializable DnsEntry := .mk <|
   .triviallyIsomorphic
   (.prod .unboundedString .bytes)
   (fun ⟨ address, sig ⟩ => { address, sig })
   (fun { address, sig } => ⟨ address, sig ⟩)
 
 public
-theorem DNSEntry.IsWellFormed_eq
-  (pre: Bytes → τ → Prop) [BytesCompatibleTracePred pre] (x: DNSEntry) (tr: τ):
+theorem DnsEntry.isWellFormed_eq
+  (pre: Bytes → τ → Prop) [BytesCompatibleTracePred pre] (x: DnsEntry) (tr: τ):
   IsWellFormed pre x tr = (
     pre x.sig tr
   )
 := by
-  simp [Comparse.IsWellFormed, Comparse.ParseableSerializeable.mf]
+  simp [Comparse.IsWellFormed, Comparse.ParseableSerializable.mf]
 
-grind_pattern DNSEntry.IsWellFormed_eq => IsWellFormed pre x tr
-grind_pattern [grind_later] DNSEntry.IsWellFormed_eq => IsWellFormed pre x tr
+grind_pattern DnsEntry.isWellFormed_eq => IsWellFormed pre x tr
+grind_pattern [grind_mono] DnsEntry.isWellFormed_eq => IsWellFormed pre x tr
 
 end Formats
 
@@ -215,11 +215,11 @@ class HasExecTrace extends HasExecBytes where
   [traceExec: ExecTrace.Def]
   [traceExec0: ExecTrace has% Network]
   [traceExec1: ExecTrace has% Random]
-  [traceExec2: ExecTrace has% ProtocolEvent ACMEEvent]
+  [traceExec2: ExecTrace has% ProtocolEvent AcmeEvent]
   [traceExec3: ExecTrace has% PersistentLocalState.CompromisableState OwnerKeyState]
   [traceExec4: ExecTrace has% PersistentLocalState.CompromisableState OwnerAddressState]
   [traceExec5: ExecTrace has% PersistentLocalState.CompromisableState LetsEncryptPendingChallengeState]
-  [traceExec6: ExecTrace has% PersistentGlobalState.CompromisableState DNSEntry]
+  [traceExec6: ExecTrace has% PersistentGlobalState.CompromisableState DnsEntry]
   [traceExec7: ExecTrace has% LongTermKeys "ACME PKI"]
   [attBase: Trace.BaseAttackerKnows.Def]
 
@@ -253,7 +253,7 @@ def Owner.generateKeyPair (owner: Participant): Traceful (Nat × Nat) := do
 def Owner.claimAddress (owner: Participant) (address: String) (oSkHandle: Nat): Traceful Nat := do
   let st: OwnerKeyState ← PersistentLocalState.getLocalState owner oSkHandle
   let oPk := Signature.vk st.oSk
-  ProtocolEvent.logEvent (ACMEEvent.OwnerRegisterAddress address oPk)
+  ProtocolEvent.logEvent (AcmeEvent.ownerRegisterAddress address oPk)
   let stHandle ← PersistentLocalState.storeLocalState owner ({ address, oSk := st.oSk }: OwnerAddressState)
   return stHandle
 
@@ -279,7 +279,7 @@ def Owner.respond (owner server: Participant) (msgHandle lePkHandle stHandle: Na
   let sigNonce ← Random.genRand 32
   let sig := Signature.sign st.oSk sigNonce msg.token
 
-  let dnsEntryHandle ← PersistentGlobalState.storeGlobalState ({ address := st.address, sig }: DNSEntry)
+  let dnsEntryHandle ← PersistentGlobalState.storeGlobalState ({ address := st.address, sig }: DnsEntry)
   let msgHandle ← Network.sendMessage (serialize ({address := st.address, oPk}: OwnerMessage))
   return (dnsEntryHandle, msgHandle)
 
@@ -288,11 +288,11 @@ def LetsEncrypt.finish (server: Participant) (msgHandle pendingStHandle dnsEntry
   let msg: OwnerMessage ← parse msgBytes
 
   let pendingSt: LetsEncryptPendingChallengeState ← PersistentLocalState.getLocalState server pendingStHandle
-  let dnsEntry: DNSEntry ← PersistentGlobalState.getGlobalState dnsEntryHandle
+  let dnsEntry: DnsEntry ← PersistentGlobalState.getGlobalState dnsEntryHandle
 
   guard (pendingSt.address = dnsEntry.address)
   guard (Signature.verify msg.oPk pendingSt.token dnsEntry.sig)
-  ProtocolEvent.logEvent (ACMEEvent.LetsEncryptAcceptAddress dnsEntry.address msg.oPk)
+  ProtocolEvent.logEvent (AcmeEvent.letsEncryptAcceptAddress dnsEntry.address msg.oPk)
   return ()
 
 def OwnerKeyState.compromise (stHandle: Nat): Traceful Nat := do
@@ -304,8 +304,8 @@ def OwnerAddressState.compromise (stHandle: Nat): Traceful Nat := do
 def LetsEncryptPendingChallengeState.compromise (stHandle: Nat): Traceful Nat := do
   PersistentLocalState.compromise LetsEncryptPendingChallengeState stHandle
 
-def DNSEntry.compromise (stHandle: Nat): Traceful Nat := do
-  PersistentGlobalState.compromise DNSEntry stHandle
+def DnsEntry.compromise (stHandle: Nat): Traceful Nat := do
+  PersistentGlobalState.compromise DnsEntry stHandle
 
 end Specification
 
@@ -324,7 +324,7 @@ def LetsEncrypt.finish.transitionSystem: TransitionSystem := .make (fun (server,
 def OwnerKeyState.compromise.transitionSystem: TransitionSystem := .make (fun stHandle => OwnerKeyState.compromise stHandle)
 def OwnerAddressState.compromise.transitionSystem: TransitionSystem := .make (fun stHandle => OwnerAddressState.compromise stHandle)
 def LetsEncryptPendingChallengeState.compromise.transitionSystem: TransitionSystem := .make (fun stHandle => LetsEncryptPendingChallengeState.compromise stHandle)
-def DNSEntry.compromise.transitionSystem: TransitionSystem := .make (fun stHandle => DNSEntry.compromise stHandle)
+def DnsEntry.compromise.transitionSystem: TransitionSystem := .make (fun stHandle => DnsEntry.compromise stHandle)
 end
 
 #combine into TransitionSystem from
@@ -339,7 +339,7 @@ end
   OwnerKeyState.compromise,
   OwnerAddressState.compromise,
   LetsEncryptPendingChallengeState.compromise,
-  DNSEntry.compromise,
+  DnsEntry.compromise,
 
 end Reachability
 

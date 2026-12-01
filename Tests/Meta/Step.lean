@@ -18,7 +18,7 @@ section Axiomatization
 set_option warn.sorry false
 
 def hash (b: Bytes): Bytes := sorry
-def test_publishable (b: Bytes): Bool := sorry
+def testPublishable (b: Bytes): Bool := sorry
 
 instance:
   HoareTriplePure
@@ -31,13 +31,13 @@ instance:
   where
     pf := sorry
 
-def mk_rand (len:Nat) : Traceful Bytes := sorry
-def send_message (b:Bytes) : Traceful Unit := sorry
-def receive_message (n:Nat) : Traceful Bytes := sorry
+def mkRand (len:Nat) : Traceful Bytes := sorry
+def sendMessage (b:Bytes) : Traceful Unit := sorry
+def receiveMessage (n:Nat) : Traceful Bytes := sorry
 
-abbrev is_knowable_by (b: Bytes) (l: Label) (tr: ProofTrace): Prop :=
+abbrev IsKnowableBy (b: Bytes) (l: Label) (tr: ProofTrace): Prop :=
   b.Invariant tr ∧
-  (b.label tr).canFlow l tr.erase
+  (b.label tr).CanFlow l tr.erase
 
 instance:
   HoareTriple
@@ -47,21 +47,21 @@ instance:
   where
     pf := sorry
 
-instance: HasGhostArgumentType (mk_rand len) Label where
+instance: HasGhostArgumentType (mkRand len) Label where
   dummy := ()
 
 instance:
   HoareTripleGhost
-    (mk_rand len)
+    (mkRand len)
     lab
     (fun _ => True)
-    (fun b tr => is_knowable_by b lab tr)
+    (fun b tr => IsKnowableBy b lab tr)
   where
     pf := sorry
 
 instance:
   HoareTriple
-    (send_message b)
+    (sendMessage b)
     (fun tr => b.Invariant tr)
     (fun _ _ => True)
   where
@@ -69,14 +69,14 @@ instance:
 
 instance:
   HoareTriple
-    (receive_message n)
+    (receiveMessage n)
     (fun _ => True) (fun b tr => b.Publishable tr)
   where
     pf := sorry
 
 instance:
   HoareTriplePure
-    (test_publishable b)
+    (testPublishable b)
     (fun _ => True) (fun res tr => res → b.Publishable tr)
   where
     pf := sorry
@@ -84,14 +84,14 @@ instance:
 end Axiomatization
 
 def test (b:Bytes) (b2: Bytes): Traceful Bytes := do
-  let msg1 ← receive_message 0
-  let r ← mk_rand 32
+  let msg1 ← receiveMessage 0
+  let r ← mkRand 32
   let hb := hash b
-  send_message (hash r)
-  send_message hb
-  send_message msg1
-  guard (test_publishable b2)
-  send_message b2
+  sendMessage (hash r)
+  sendMessage hb
+  sendMessage msg1
+  guard (testPublishable b2)
+  sendMessage b2
   pure msg1
 
 example:
@@ -139,8 +139,8 @@ end Axiomatization
 
 def testNonMono: Traceful Unit := do
   testNonMonoPre
-  let msg ← receive_message 0
-  send_message msg
+  let msg ← receiveMessage 0
+  sendMessage msg
 
 /--
 trace: inst✝⁵ : ExecTrace.Def
@@ -151,12 +151,12 @@ inst✝¹ : Bytes.Invariants.Def
 inst✝ : Bytes.Invariants.Lawful
 tr : ProofTrace
 h_inv : Trace.Invariant tr
-pre : Step.nonMono (nonMonotoneProperty tr)
+pre : Step.NonMono (nonMonotoneProperty tr)
 ⊢ wp
     (do
       testNonMonoPre
-      let msg ← receive_message 0
-      send_message msg)
+      let msg ← receiveMessage 0
+      sendMessage msg)
     (fun x x_1 => True) tr
 ---
 trace: case pf_next
@@ -170,8 +170,8 @@ tr : Trace ProofTrace.Entry
 h_inv : tr.Invariant
 ⊢ wp
     (do
-      let msg ← receive_message 0
-      send_message msg)
+      let msg ← receiveMessage 0
+      sendMessage msg)
     (fun x x_1 => True) tr
 -/
 #guard_msgs in
@@ -219,9 +219,9 @@ end AdmitMono
 section UnprovedPrecondition
 
 def testUnprovenPrecondition: Traceful Unit := do
-  let msg ← receive_message 0
-  send_message msg
-  send_message msg
+  let msg ← receiveMessage 0
+  sendMessage msg
+  sendMessage msg
 
 /-- error: unsolved goal in precondition proof -/
 #guard_msgs in
@@ -248,25 +248,25 @@ section Axiomatization
 
 set_option warn.sorry false
 
-def mk_rand_bis (len:Nat) : Traceful Bytes := sorry
+def mkRand' (len:Nat) : Traceful Bytes := sorry
 
-instance: HasGhostArgumentType (mk_rand_bis len) ((Bytes → Label) × String) where
+instance: HasGhostArgumentType (mkRand' len) ((Bytes → Label) × String) where
   dummy := ()
 
 instance (len: Nat) (lab: Bytes → Label) (usg: String):
   HoareTripleGhost
-    (mk_rand_bis len)
+    (mkRand' len)
     (lab, usg)
     (fun _ => True)
-    (fun b tr => is_knowable_by b (lab b) tr)
+    (fun b tr => IsKnowableBy b (lab b) tr)
   where
     pf := sorry
 
 end Axiomatization
 
 def testUnifyGhostType: Traceful Unit := do
-  let b ← mk_rand_bis 32
-  send_message b
+  let b ← mkRand' 32
+  sendMessage b
 
 example:
 HoareTriple
@@ -303,12 +303,12 @@ instance:
 end Axiomatization
 
 def testIncrementalCleanup: Traceful Unit := do
-  let b ← receive_message 0
-  send_message b
-  send_message b
+  let b ← receiveMessage 0
+  sendMessage b
+  sendMessage b
   weirdUnitFunction
-  send_message b
-  send_message b
+  sendMessage b
+  sendMessage b
 
 /--
 trace: case pf_next
@@ -361,12 +361,12 @@ instance:
 end Axiomatization
 
 def testIncrementalCleanup': Traceful Unit := do
-  let b ← receive_message 0
-  send_message b
-  send_message b
+  let b ← receiveMessage 0
+  sendMessage b
+  sendMessage b
   weirderUnitFunction
-  send_message b
-  send_message b
+  sendMessage b
+  sendMessage b
 
 /--
 trace: case pf_next
@@ -383,8 +383,8 @@ h_b✝ : b.Publishable tr
 h___r✝ : __r✝ = PUnit.unit
 ⊢ wp
     (do
-      send_message b
-      send_message b)
+      sendMessage b
+      sendMessage b)
     (fun x x_1 => True) tr
 -/
 #guard_msgs in
@@ -409,9 +409,9 @@ end IncrementalCleanup
 section BrutalCleanup
 
 def testBrutalCleanup (n: Nat): Traceful Unit := do
-  let b ← receive_message n
-  send_message b
-  send_message b
+  let b ← receiveMessage n
+  sendMessage b
+  sendMessage b
 
 /--
 trace: case pf_next
@@ -427,7 +427,7 @@ h : tr.Invariant
 a✝ : n + 0 = n
 b : Bytes
 h_b✝ : b.Publishable tr
-⊢ wp (send_message b) (fun x x_1 => True) tr
+⊢ wp (sendMessage b) (fun x x_1 => True) tr
 ---
 trace: case pf_next
 inst : ExecTrace.Def
@@ -440,7 +440,7 @@ tr : Trace ProofTrace.Entry
 h : tr.Invariant
 b : Bytes
 h_b✝ : b.Publishable tr
-⊢ wp (send_message b) (fun x x_1 => True) tr
+⊢ wp (sendMessage b) (fun x x_1 => True) tr
 -/
 #guard_msgs in
 example (n: Nat):
@@ -466,8 +466,8 @@ set_option warn.sorry false
 
 example:
   HoareTriple (do
-    let msg ← receive_message 0
-    send_message msg
+    let msg ← receiveMessage 0
+    sendMessage msg
   )
   (fun _ => True)
   (fun _ _ => False)
@@ -493,9 +493,9 @@ instance:
 
 example:
   HoareTriple (do
-    let msg ← receive_message 0
+    let msg ← receiveMessage 0
     abort
-    send_message msg
+    sendMessage msg
   )
   (fun _ => True)
   (fun _ _ => False)
@@ -509,9 +509,9 @@ section InconsistentContext3
 
 example:
   HoareTriple (do
-    let msg ← receive_message 0
+    let msg ← receiveMessage 0
     guard False
-    send_message msg
+    sendMessage msg
   )
   (fun _ => True)
   (fun _ _ => False)
@@ -527,7 +527,7 @@ example (n: Nat):
   HoareTriple (do
     guard (n = 0)
     guard (n = 1)
-    let _ ← receive_message 0
+    let _ ← receiveMessage 0
   )
   (fun _ => True)
   (fun _ _ => False)
