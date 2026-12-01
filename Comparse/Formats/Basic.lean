@@ -8,7 +8,7 @@ namespace Comparse
 variable {Bytes: Type} [BytesLike Bytes]
 
 @[simp, local grind =]
-theorem concatPrefixes_concatPrefixes
+theorem concatPrefixes_append
   (l1 l2: List Bytes) (suffix: Bytes)
   : concatPrefixes (l1 ++ l2) suffix = concatPrefixes l1 (concatPrefixes l2 suffix)
 := by
@@ -40,15 +40,15 @@ def NonExtensibleMessageFormat.unit: NonExtensibleMessageFormat Bytes Unit where
 namespace NonExtensibleMessageFormat.unit
 
 public
-instance: (unit: NonExtensibleMessageFormat Bytes Unit).IsNonAmbiguous
+instance: (unit: NonExtensibleMessageFormat Bytes Unit).IsUnambiguous
 where
-  parse_serialize_inv x suffix := by
+  parse_serialize x suffix := by
     rfl
 
 public
 instance: (unit: NonExtensibleMessageFormat Bytes Unit).HasUniqueRepresentation
 where
-  serialize_parse_inv buf := by
+  serialize_parse buf := by
     rfl
 
 @[simp]
@@ -56,9 +56,9 @@ public
 theorem wf_eq
   (pred: Bytes → Prop) [BytesCompatiblePred pred]
   (x: Unit)
-  : unit.wf pred x
+  : unit.Wf pred x
 := by
-  simp [wf, unit]
+  simp [Wf, unit]
 
 end NonExtensibleMessageFormat.unit
 
@@ -70,15 +70,15 @@ def ExtensibleMessageFormat.bytes: ExtensibleMessageFormat Bytes Bytes where
 namespace ExtensibleMessageFormat.bytes
 
 public
-instance: (bytes: ExtensibleMessageFormat Bytes Bytes).IsNonAmbiguous
+instance: (bytes: ExtensibleMessageFormat Bytes Bytes).IsUnambiguous
 where
-  parse_serialize_inv x := by
+  parse_serialize x := by
     rfl
 
 public
 instance: (bytes: ExtensibleMessageFormat Bytes Bytes).HasUniqueRepresentation
 where
-  serialize_parse_inv buf := by
+  serialize_parse buf := by
     rfl
 
 @[simp]
@@ -86,9 +86,9 @@ public
 theorem wf_eq
   (pred: Bytes → Prop) [BytesCompatiblePred pred]
   (x: Bytes)
-  : bytes.wf pred x = pred x
+  : bytes.Wf pred x = pred x
 := by
-  simp [wf, bytes]
+  simp [Wf, bytes]
 
 end ExtensibleMessageFormat.bytes
 
@@ -114,12 +114,12 @@ public
 instance
   {a: Type}
   (mf: NonExtensibleMessageFormat Bytes a)
-  [mf.IsNonAmbiguous]
-  : mf.toExtensible.IsNonAmbiguous
+  [mf.IsUnambiguous]
+  : mf.toExtensible.IsUnambiguous
 where
-  parse_serialize_inv x := by
+  parse_serialize x := by
     dsimp only [toExtensible]
-    simp [IsNonAmbiguous.parse_serialize_inv, BytesLike.recognizeEmpty_correct]
+    simp [IsUnambiguous.parse_serialize, BytesLike.recognizeEmpty_iff]
 
 public
 instance
@@ -128,15 +128,15 @@ instance
   [mf.HasUniqueRepresentation]
   : mf.toExtensible.HasUniqueRepresentation
 where
-  serialize_parse_inv buf := by
+  serialize_parse buf := by
     dsimp only [toExtensible]
     split
     · grind
     rename_i x heq
     split at heq
     · contradiction
-    have := HasUniqueRepresentation.serialize_parse_inv mf buf
-    simp_all [BytesLike.recognizeEmpty_correct]
+    have := HasUniqueRepresentation.serialize_parse mf buf
+    simp_all [BytesLike.recognizeEmpty_iff]
 
 @[simp]
 public
@@ -145,9 +145,9 @@ theorem wf_eq
   (mf: NonExtensibleMessageFormat Bytes a)
   (pred: Bytes → Prop) [BytesCompatiblePred pred]
   (x: a)
-  : mf.toExtensible.wf pred x = mf.wf pred x
+  : mf.toExtensible.Wf pred x = mf.Wf pred x
 := by
-  simp [NonExtensibleMessageFormat.wf, ExtensibleMessageFormat.wf, toExtensible, BytesCompatiblePred.pred_concatPrefixes, BytesCompatiblePred.pred_empty]
+  simp [NonExtensibleMessageFormat.Wf, ExtensibleMessageFormat.Wf, toExtensible, BytesCompatiblePred.pred_concatPrefixes, BytesCompatiblePred.pred_empty]
 
 end NonExtensibleMessageFormat.toExtensible
 
@@ -169,7 +169,7 @@ where
 
   serialize x := [mf.serialize x]
 
-  parse_wf := by grind [BytesLike.split_length]
+  parse_wf := by grind [BytesLike.length_split]
 
 namespace ExtensibleMessageFormat.toNonExtensible
 
@@ -179,15 +179,15 @@ instance
   (mf: ExtensibleMessageFormat Bytes a)
   (len: Nat)
   (h: ∀ x, BytesLike.length (mf.serialize x) = len)
-  [mf.IsNonAmbiguous]
-  : (mf.toNonExtensible len h).IsNonAmbiguous
+  [mf.IsUnambiguous]
+  : (mf.toNonExtensible len h).IsUnambiguous
 where
-  parse_serialize_inv := by
+  parse_serialize := by
     intro x suffix
     dsimp only [toNonExtensible]
     dsimp only [concatPrefixes, List.foldr_cons, List.foldr_nil]
     rewrite [← h x]
-    simp [BytesLike.split_concat, IsNonAmbiguous.parse_serialize_inv mf x]
+    simp [BytesLike.split_concat, IsUnambiguous.parse_serialize mf x]
 
 public
 instance
@@ -198,7 +198,7 @@ instance
   [mf.HasUniqueRepresentation]
   : (mf.toNonExtensible len h).HasUniqueRepresentation
 where
-  serialize_parse_inv := by
+  serialize_parse := by
     intro buf
     dsimp only [toNonExtensible]
     dsimp only [concatPrefixes, List.foldr_cons, List.foldr_nil]
@@ -212,7 +212,7 @@ where
     · contradiction
     rename_i  x' heq''
     have := BytesLike.concat_split buf len
-    have := HasUniqueRepresentation.serialize_parse_inv mf bufPrefix
+    have := HasUniqueRepresentation.serialize_parse mf bufPrefix
     grind
 
 public
@@ -222,11 +222,11 @@ instance
   (len: Nat)
   (h: ∀ x, BytesLike.length (mf.serialize x) = len)
   [NeZero len]
-  : (mf.toNonExtensible len h).ParseConsumes
+  : (mf.toNonExtensible len h).IsConsuming
 where
   parse_consumes x := by
     dsimp only [toNonExtensible]
-    have := BytesLike.split_length x len
+    have := BytesLike.length_split x len
     grind [NeZero]
 
 @[simp]
@@ -238,9 +238,9 @@ theorem wf_eq
   (h: ∀ x, BytesLike.length (mf.serialize x) = len)
   (pred: Bytes → Prop) [BytesCompatiblePred pred]
   (x: a)
-  : (mf.toNonExtensible len h).wf pred x = mf.wf pred x
+  : (mf.toNonExtensible len h).Wf pred x = mf.Wf pred x
 := by
-  simp [NonExtensibleMessageFormat.wf, ExtensibleMessageFormat.wf, toNonExtensible]
+  simp [NonExtensibleMessageFormat.Wf, ExtensibleMessageFormat.Wf, toNonExtensible]
 
 end ExtensibleMessageFormat.toNonExtensible
 
@@ -276,15 +276,15 @@ instance
   {a: Type} {b: a → Type}
   (mfa: NonExtensibleMessageFormat Bytes a)
   (mfb: (x: a) → NonExtensibleMessageFormat Bytes (b x))
-  [mfa.IsNonAmbiguous]
-  [∀ x, (mfb x).IsNonAmbiguous]
-  : (sigma mfa mfb).IsNonAmbiguous
+  [mfa.IsUnambiguous]
+  [∀ x, (mfb x).IsUnambiguous]
+  : (sigma mfa mfb).IsUnambiguous
 where
-  parse_serialize_inv := by
+  parse_serialize := by
     intro ⟨ xa, xb ⟩ suffix
     dsimp only [sigma]
-    have := IsNonAmbiguous.parse_serialize_inv mfa xa
-    have := IsNonAmbiguous.parse_serialize_inv (mfb xa) xb
+    have := IsUnambiguous.parse_serialize mfa xa
+    have := IsUnambiguous.parse_serialize (mfb xa) xb
     simp_all
 
 public
@@ -296,7 +296,7 @@ instance
   [∀ x, (mfb x).HasUniqueRepresentation]
   : (sigma mfa mfb).HasUniqueRepresentation
 where
-  serialize_parse_inv buf := by
+  serialize_parse buf := by
     dsimp only [sigma]
     split
     · grind
@@ -308,8 +308,8 @@ where
     split at heq
     · contradiction
     rename_i xb' bufSuffixSuffix' heq''
-    have := HasUniqueRepresentation.serialize_parse_inv mfa buf
-    have := HasUniqueRepresentation.serialize_parse_inv (mfb xa) bufSuffix'
+    have := HasUniqueRepresentation.serialize_parse mfa buf
+    have := HasUniqueRepresentation.serialize_parse (mfb xa) bufSuffix'
     grind
 
 public
@@ -317,12 +317,12 @@ instance
   {a: Type} {b: a → Type}
   (mfa: NonExtensibleMessageFormat Bytes a)
   (mfb: (x: a) → NonExtensibleMessageFormat Bytes (b x))
-  [mfa.ParseConsumes]
-  : (sigma mfa mfb).ParseConsumes
+  [mfa.IsConsuming]
+  : (sigma mfa mfb).IsConsuming
 where
   parse_consumes x := by
     dsimp only [sigma]
-    have := ParseConsumes.parse_consumes mfa
+    have := IsConsuming.parse_consumes mfa
     have := fun x => (mfb x).parse_wf
     grind
 
@@ -331,13 +331,13 @@ instance
   {a: Type} {b: a → Type}
   (mfa: NonExtensibleMessageFormat Bytes a)
   (mfb: (x: a) → NonExtensibleMessageFormat Bytes (b x))
-  [∀ x, (mfb x).ParseConsumes]
-  : (sigma mfa mfb).ParseConsumes
+  [∀ x, (mfb x).IsConsuming]
+  : (sigma mfa mfb).IsConsuming
 where
   parse_consumes x := by
     dsimp only [sigma]
     have := mfa.parse_wf
-    have := fun x => ParseConsumes.parse_consumes (mfb x)
+    have := fun x => IsConsuming.parse_consumes (mfb x)
     grind
 
 @[simp]
@@ -348,9 +348,9 @@ theorem wf_eq
   (mfb: (x: a) → NonExtensibleMessageFormat Bytes (b x))
   (pred: Bytes → Prop) [BytesCompatiblePred pred]
   (x: Sigma b)
-  : (sigma mfa mfb).wf pred x = ((mfa.wf pred x.fst) ∧ ((mfb x.fst).wf pred x.snd))
+  : (sigma mfa mfb).Wf pred x = ((mfa.Wf pred x.fst) ∧ ((mfb x.fst).Wf pred x.snd))
 := by
-  simp [wf, sigma]
+  simp [Wf, sigma]
   grind
 
 end NonExtensibleMessageFormat.sigma
@@ -382,15 +382,15 @@ instance
   {a: Type} {b: a → Type}
   (mfa: NonExtensibleMessageFormat Bytes a)
   (mfb: (x: a) → ExtensibleMessageFormat Bytes (b x))
-  [mfa.IsNonAmbiguous]
-  [∀ x, (mfb x).IsNonAmbiguous]
-  : (sigma mfa mfb).IsNonAmbiguous
+  [mfa.IsUnambiguous]
+  [∀ x, (mfb x).IsUnambiguous]
+  : (sigma mfa mfb).IsUnambiguous
 where
-  parse_serialize_inv := by
+  parse_serialize := by
     intro ⟨ xa, xb ⟩
     dsimp only [sigma]
-    have := NonExtensibleMessageFormat.IsNonAmbiguous.parse_serialize_inv mfa xa
-    have := IsNonAmbiguous.parse_serialize_inv (mfb xa) xb
+    have := NonExtensibleMessageFormat.IsUnambiguous.parse_serialize mfa xa
+    have := IsUnambiguous.parse_serialize (mfb xa) xb
     simp_all
 
 public
@@ -402,7 +402,7 @@ instance
   [∀ x, (mfb x).HasUniqueRepresentation]
   : (sigma mfa mfb).HasUniqueRepresentation
 where
-  serialize_parse_inv buf := by
+  serialize_parse buf := by
     dsimp only [sigma]
     split
     · grind
@@ -414,8 +414,8 @@ where
     split at heq
     · contradiction
     rename_i xb' heq''
-    have := NonExtensibleMessageFormat.HasUniqueRepresentation.serialize_parse_inv mfa buf
-    have := HasUniqueRepresentation.serialize_parse_inv (mfb xa) bufSuffix'
+    have := NonExtensibleMessageFormat.HasUniqueRepresentation.serialize_parse mfa buf
+    have := HasUniqueRepresentation.serialize_parse (mfb xa) bufSuffix'
     grind
 
 @[simp]
@@ -426,18 +426,18 @@ theorem wf_eq
   (mfb: (x: a) → ExtensibleMessageFormat Bytes (b x))
   (pred: Bytes → Prop) [BytesCompatiblePred pred]
   (x: Sigma b)
-  : (sigma mfa mfb).wf pred x = ((mfa.wf pred x.fst) ∧ ((mfb x.fst).wf pred x.snd))
+  : (sigma mfa mfb).Wf pred x = ((mfa.Wf pred x.fst) ∧ ((mfb x.fst).Wf pred x.snd))
 := by
-  simp [NonExtensibleMessageFormat.wf, ExtensibleMessageFormat.wf, sigma, BytesCompatiblePred.pred_concatPrefixes]
+  simp [NonExtensibleMessageFormat.Wf, ExtensibleMessageFormat.Wf, sigma, BytesCompatiblePred.pred_concatPrefixes]
 
 end ExtensibleMessageFormat.sigma
 
 public
-class SubsetRightInverse (g: b → a) (f: a → Option b) where
+class IsPartialRightInverse (g: b → a) (f: a → Option b) where
   right_inv (g f): ∀ x, f (g x) = some x
 
 public
-class SubsetLeftInverse (g: b → a) (f: a → Option b) where
+class IsPartialLeftInverse (g: b → a) (f: a → Option b) where
   left_inv (g f):
     ∀ x,
       match f x with
@@ -445,7 +445,7 @@ class SubsetLeftInverse (g: b → a) (f: a → Option b) where
       | some y => g y = x
 
 public
-def NonExtensibleMessageFormat.subsetIsomorphic
+def NonExtensibleMessageFormat.partiallyIsomorphic
   {a b: Type}
   (mf: NonExtensibleMessageFormat Bytes a)
   (f: a → Option b) (g: b → a)
@@ -462,22 +462,22 @@ where
     mf.serialize (g x)
   parse_wf := by have := mf.parse_wf; grind
 
-namespace NonExtensibleMessageFormat.subsetIsomorphic
+namespace NonExtensibleMessageFormat.partiallyIsomorphic
 
 public
 instance
   {a b: Type}
   (mf: NonExtensibleMessageFormat Bytes a)
   (f: a → Option b) (g: b → a)
-  [mf.IsNonAmbiguous]
-  [SubsetRightInverse g f]
-  : (subsetIsomorphic mf f g).IsNonAmbiguous
+  [mf.IsUnambiguous]
+  [IsPartialRightInverse g f]
+  : (partiallyIsomorphic mf f g).IsUnambiguous
 where
-  parse_serialize_inv := by
+  parse_serialize := by
     intro x suffix
-    dsimp only [subsetIsomorphic]
-    have := IsNonAmbiguous.parse_serialize_inv mf (g x)
-    have := SubsetRightInverse.right_inv g f
+    dsimp only [partiallyIsomorphic]
+    have := IsUnambiguous.parse_serialize mf (g x)
+    have := IsPartialRightInverse.right_inv g f
     grind
 
 public
@@ -486,14 +486,14 @@ instance
   (mf: NonExtensibleMessageFormat Bytes a)
   (f: a → Option b) (g: b → a)
   [mf.HasUniqueRepresentation]
-  [SubsetLeftInverse g f]
-  : (subsetIsomorphic mf f g).HasUniqueRepresentation
+  [IsPartialLeftInverse g f]
+  : (partiallyIsomorphic mf f g).HasUniqueRepresentation
 where
-  serialize_parse_inv := by
+  serialize_parse := by
     intro buf
-    dsimp only [subsetIsomorphic]
-    have := HasUniqueRepresentation.serialize_parse_inv mf buf
-    have := SubsetLeftInverse.left_inv g f
+    dsimp only [partiallyIsomorphic]
+    have := HasUniqueRepresentation.serialize_parse mf buf
+    have := IsPartialLeftInverse.left_inv g f
     grind
 
 public
@@ -501,12 +501,12 @@ instance
   {a b: Type}
   (mf: NonExtensibleMessageFormat Bytes a)
   (f: a → Option b) (g: b → a)
-  [mf.ParseConsumes]
-  : (subsetIsomorphic mf f g).ParseConsumes
+  [mf.IsConsuming]
+  : (partiallyIsomorphic mf f g).IsConsuming
 where
   parse_consumes buf := by
-    dsimp only [subsetIsomorphic]
-    have := ParseConsumes.parse_consumes mf
+    dsimp only [partiallyIsomorphic]
+    have := IsConsuming.parse_consumes mf
     grind
 
 @[simp]
@@ -517,14 +517,14 @@ theorem wf_eq
   (f: a → Option b) (g: b → a)
   (pred: Bytes → Prop) [BytesCompatiblePred pred]
   (x: b)
-  : (subsetIsomorphic mf f g).wf pred x = mf.wf pred (g x)
+  : (partiallyIsomorphic mf f g).Wf pred x = mf.Wf pred (g x)
 := by
-  simp [wf, subsetIsomorphic]
+  simp [Wf, partiallyIsomorphic]
 
-end NonExtensibleMessageFormat.subsetIsomorphic
+end NonExtensibleMessageFormat.partiallyIsomorphic
 
 public
-def ExtensibleMessageFormat.subsetIsomorphic
+def ExtensibleMessageFormat.partiallyIsomorphic
   {a b: Type}
   (mf: ExtensibleMessageFormat Bytes a)
   (f: a → Option b) (g: b → a)
@@ -537,22 +537,22 @@ where
   serialize x :=
     mf.serialize (g x)
 
-namespace ExtensibleMessageFormat.subsetIsomorphic
+namespace ExtensibleMessageFormat.partiallyIsomorphic
 
 public
 instance
   {a b: Type}
   (mf: ExtensibleMessageFormat Bytes a)
   (f: a → Option b) (g: b → a)
-  [mf.IsNonAmbiguous]
-  [SubsetRightInverse g f]
-  : (subsetIsomorphic mf f g).IsNonAmbiguous
+  [mf.IsUnambiguous]
+  [IsPartialRightInverse g f]
+  : (partiallyIsomorphic mf f g).IsUnambiguous
 where
-  parse_serialize_inv := by
+  parse_serialize := by
     intro x
-    dsimp only [subsetIsomorphic]
-    have := IsNonAmbiguous.parse_serialize_inv mf (g x)
-    have := SubsetRightInverse.right_inv g f
+    dsimp only [partiallyIsomorphic]
+    have := IsUnambiguous.parse_serialize mf (g x)
+    have := IsPartialRightInverse.right_inv g f
     grind
 
 public
@@ -561,14 +561,14 @@ instance
   (mf: ExtensibleMessageFormat Bytes a)
   (f: a → Option b) (g: b → a)
   [mf.HasUniqueRepresentation]
-  [SubsetLeftInverse g f]
-  : (subsetIsomorphic mf f g).HasUniqueRepresentation
+  [IsPartialLeftInverse g f]
+  : (partiallyIsomorphic mf f g).HasUniqueRepresentation
 where
-  serialize_parse_inv := by
+  serialize_parse := by
     intro buf
-    dsimp only [subsetIsomorphic]
-    have := HasUniqueRepresentation.serialize_parse_inv mf buf
-    have := SubsetLeftInverse.left_inv g f
+    dsimp only [partiallyIsomorphic]
+    have := HasUniqueRepresentation.serialize_parse mf buf
+    have := IsPartialLeftInverse.left_inv g f
     grind
 
 @[simp]
@@ -579,17 +579,17 @@ theorem wf_eq
   (f: a → Option b) (g: b → a)
   (pred: Bytes → Prop) [BytesCompatiblePred pred]
   (x: b)
-  : (subsetIsomorphic mf f g).wf pred x = mf.wf pred (g x)
+  : (partiallyIsomorphic mf f g).Wf pred x = mf.Wf pred (g x)
 := by
-  simp [wf, subsetIsomorphic]
+  simp [Wf, partiallyIsomorphic]
 
-end ExtensibleMessageFormat.subsetIsomorphic
+end ExtensibleMessageFormat.partiallyIsomorphic
 
 public
 def ExtensibleMessageFormat.list.parse
   {a: Type}
   (mf: NonExtensibleMessageFormat Bytes a)
-  [mf.ParseConsumes]
+  [mf.IsConsuming]
   (buf: Bytes)
   : Option (List a)
 :=
@@ -604,7 +604,7 @@ def ExtensibleMessageFormat.list.parse
       | some t => some (h::t)
 termination_by BytesLike.length buf
 decreasing_by
-  have := NonExtensibleMessageFormat.ParseConsumes.parse_consumes mf buf
+  have := NonExtensibleMessageFormat.IsConsuming.parse_consumes mf buf
   grind
 
 public
@@ -622,7 +622,7 @@ public
 def ExtensibleMessageFormat.list
   {a: Type}
   (mf: NonExtensibleMessageFormat Bytes a)
-  [mf.ParseConsumes]
+  [mf.IsConsuming]
   : ExtensibleMessageFormat Bytes (List a)
 :=
   { parse := list.parse mf, serialize := list.serialize mf }
@@ -633,42 +633,42 @@ public
 instance
   {a: Type}
   (mf: NonExtensibleMessageFormat Bytes a)
-  [mf.ParseConsumes]
-  [mf.IsNonAmbiguous]
-  : (list mf).IsNonAmbiguous
+  [mf.IsConsuming]
+  [mf.IsUnambiguous]
+  : (list mf).IsUnambiguous
 where
-  parse_serialize_inv := by
+  parse_serialize := by
     intro l
     dsimp only [list]
     induction l
     · dsimp only [list.serialize]; rewrite [list.parse]
-      simp [BytesLike.recognizeEmpty_correct]
+      simp [BytesLike.recognizeEmpty_iff]
     · rename_i h t _
       dsimp only [list.serialize]; rewrite [list.parse]
       split
       · exfalso
-        have := NonExtensibleMessageFormat.ParseConsumes.parse_consumes mf (concatPrefixes (mf.serialize h) (serialize mf t))
-        have := NonExtensibleMessageFormat.IsNonAmbiguous.parse_serialize_inv mf h (serialize mf t)
-        have := BytesLike.recognizeEmpty_correct (concatPrefixes (mf.serialize h) (serialize mf t))
-        have := BytesLike.empty_length (Bytes := Bytes)
+        have := NonExtensibleMessageFormat.IsConsuming.parse_consumes mf (concatPrefixes (mf.serialize h) (serialize mf t))
+        have := NonExtensibleMessageFormat.IsUnambiguous.parse_serialize mf h (serialize mf t)
+        have := BytesLike.recognizeEmpty_iff (concatPrefixes (mf.serialize h) (serialize mf t))
+        have := BytesLike.length_empty (Bytes := Bytes)
         grind
-      have := NonExtensibleMessageFormat.IsNonAmbiguous.parse_serialize_inv mf h (serialize mf t)
+      have := NonExtensibleMessageFormat.IsUnambiguous.parse_serialize mf h (serialize mf t)
       grind
 
 public
 instance
   {a: Type}
   (mf: NonExtensibleMessageFormat Bytes a)
-  [mf.ParseConsumes]
+  [mf.IsConsuming]
   [mf.HasUniqueRepresentation]
   : (list mf).HasUniqueRepresentation
 where
-  serialize_parse_inv := by
+  serialize_parse := by
     intro buf
     dsimp only [list]
     fun_induction parse mf buf <;> dsimp only [list.serialize]
-    · grind [BytesLike.recognizeEmpty_correct]
-    · have := NonExtensibleMessageFormat.HasUniqueRepresentation.serialize_parse_inv mf
+    · grind [BytesLike.recognizeEmpty_iff]
+    · have := NonExtensibleMessageFormat.HasUniqueRepresentation.serialize_parse mf
       grind
 
 @[simp]
@@ -676,16 +676,16 @@ public
 theorem wf_eq
   {a: Type}
   (mf: NonExtensibleMessageFormat Bytes a)
-  [mf.ParseConsumes]
+  [mf.IsConsuming]
   (pred: Bytes → Prop) [BytesCompatiblePred pred]
   (l: List a)
-  : (list mf).wf pred l = (∀ x, x ∈ l → mf.wf pred x)
+  : (list mf).Wf pred l = (∀ x, x ∈ l → mf.Wf pred x)
 := by
-  simp only [wf, list]
+  simp only [Wf, list]
   induction l
   · simp [list.serialize, BytesCompatiblePred.pred_empty]
   simp_all [list.serialize, BytesCompatiblePred.pred_concatPrefixes]
-  grind [NonExtensibleMessageFormat.wf]
+  grind [NonExtensibleMessageFormat.Wf]
 
 end ExtensibleMessageFormat.list
 
@@ -698,7 +698,7 @@ public
 def NonExtensibleMessageFormat.listUntil.parse
   {a: Type}
   (mf: NonExtensibleMessageFormat Bytes a)
-  [mf.ParseConsumes]
+  [mf.IsConsuming]
   (p: a → Prop) [DecidablePred p]
   (buf: Bytes)
   : Option (ListUntil p × Bytes)
@@ -715,14 +715,14 @@ def NonExtensibleMessageFormat.listUntil.parse
         some ({ init := (⟨ h, h_h ⟩)::init, last}, suffixSuffix)
 termination_by BytesLike.length buf
 decreasing_by
-  have := NonExtensibleMessageFormat.ParseConsumes.parse_consumes mf buf
+  have := NonExtensibleMessageFormat.IsConsuming.parse_consumes mf buf
   grind
 
 public
 def NonExtensibleMessageFormat.listUntil.serialize
   {a: Type}
   (mf: NonExtensibleMessageFormat Bytes a)
-  [mf.ParseConsumes]
+  [mf.IsConsuming]
   (p: a → Prop) [DecidablePred p]
   (l: ListUntil p)
   : List Bytes
@@ -736,7 +736,7 @@ public
 def NonExtensibleMessageFormat.listUntil
   {a: Type}
   (mf: NonExtensibleMessageFormat Bytes a)
-  [mf.ParseConsumes]
+  [mf.IsConsuming]
   (p: a → Prop) [DecidablePred p]
   : NonExtensibleMessageFormat Bytes (ListUntil p)
 where
@@ -745,7 +745,7 @@ where
   parse_wf buf := by
     fun_induction listUntil.parse mf p buf
     all_goals
-      have := NonExtensibleMessageFormat.ParseConsumes.parse_consumes mf
+      have := NonExtensibleMessageFormat.IsConsuming.parse_consumes mf
       grind
 
 namespace NonExtensibleMessageFormat.listUntil
@@ -755,18 +755,18 @@ instance
   {a: Type}
   (mf: NonExtensibleMessageFormat Bytes a)
   (p: a → Prop) [DecidablePred p]
-  [mf.IsNonAmbiguous] [mf.ParseConsumes]
-  : (listUntil mf p).IsNonAmbiguous
+  [mf.IsUnambiguous] [mf.IsConsuming]
+  : (listUntil mf p).IsUnambiguous
 where
-  parse_serialize_inv := by
+  parse_serialize := by
     intro ⟨ init, last ⟩ suffix
     dsimp only [listUntil]
     induction init
     · simp only [serialize, List.map_nil, List.foldr_nil]; rewrite [parse]
-      have := IsNonAmbiguous.parse_serialize_inv mf
+      have := IsUnambiguous.parse_serialize mf
       grind
     rename_i hInit tInit ih
-    have := IsNonAmbiguous.parse_serialize_inv mf
+    have := IsUnambiguous.parse_serialize mf
     simp [serialize]; rewrite [parse]
     simp [serialize] at ih
     grind
@@ -776,15 +776,15 @@ instance
   {a: Type}
   (mf: NonExtensibleMessageFormat Bytes a)
   (p: a → Prop) [DecidablePred p]
-  [mf.HasUniqueRepresentation] [mf.ParseConsumes]
+  [mf.HasUniqueRepresentation] [mf.IsConsuming]
   : (listUntil mf p).HasUniqueRepresentation
 where
-  serialize_parse_inv := by
+  serialize_parse := by
     intro buf
     dsimp only [listUntil]
     fun_induction parse mf p buf
     all_goals
-      have := HasUniqueRepresentation.serialize_parse_inv mf
+      have := HasUniqueRepresentation.serialize_parse mf
       grind [serialize]
 
 public
@@ -792,14 +792,14 @@ instance
   {a: Type}
   (mf: NonExtensibleMessageFormat Bytes a)
   (p: a → Prop) [DecidablePred p]
-  [mf.ParseConsumes]
-  : (listUntil mf p).ParseConsumes
+  [mf.IsConsuming]
+  : (listUntil mf p).IsConsuming
 where
   parse_consumes buf := by
     dsimp only [listUntil]
     fun_induction listUntil.parse mf p buf
     all_goals
-      have := NonExtensibleMessageFormat.ParseConsumes.parse_consumes mf
+      have := NonExtensibleMessageFormat.IsConsuming.parse_consumes mf
       grind
 
 @[simp]
@@ -807,13 +807,13 @@ public
 theorem wf_eq
   {a: Type}
   (mf: NonExtensibleMessageFormat Bytes a)
-  [mf.ParseConsumes]
+  [mf.IsConsuming]
   (p: a → Prop) [DecidablePred p]
   (pred: Bytes → Prop) [BytesCompatiblePred pred]
   (l: ListUntil p)
-  : (listUntil mf p).wf pred l = ((∀ x, x ∈ l.init → mf.wf pred x.val) ∧ (mf.wf pred l.last.val))
+  : (listUntil mf p).Wf pred l = ((∀ x, x ∈ l.init → mf.Wf pred x.val) ∧ (mf.Wf pred l.last.val))
 := by
-  simp only [wf, listUntil]
+  simp only [Wf, listUntil]
   obtain ⟨ init, last ⟩ := l
   induction init
   · simp [listUntil.serialize]

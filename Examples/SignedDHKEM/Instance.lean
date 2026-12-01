@@ -25,9 +25,9 @@ instance: HasExecBytes where
 from
   Network,
   Random,
-  ProtocolEvent SignedDHKEMEvent,
-  PersistentLocalState.CompromisableState ClientInitiateDHState,
-  PersistentLocalState.CompromisableState ClientInitiateKEMState,
+  ProtocolEvent SignedDhKemEvent,
+  PersistentLocalState.CompromisableState ClientInitiateDhState,
+  PersistentLocalState.CompromisableState ClientInitiateKemState,
   PersistentLocalState.CompromisableState ClientFinishState,
   PersistentLocalState.CompromisableState ServerFinishState,
   LongTermKeys "SignedDHKEM PKI",
@@ -42,9 +42,9 @@ instance: HasExecTrace where
 from
   Network,
   Random,
-  ProtocolEvent SignedDHKEMEvent,
-  PersistentLocalState.CompromisableState ClientInitiateDHState,
-  PersistentLocalState.CompromisableState ClientInitiateKEMState,
+  ProtocolEvent SignedDhKemEvent,
+  PersistentLocalState.CompromisableState ClientInitiateDhState,
+  PersistentLocalState.CompromisableState ClientInitiateKemState,
   PersistentLocalState.CompromisableState ClientFinishState,
   PersistentLocalState.CompromisableState ServerFinishState,
   LongTermKeys "SignedDHKEM PKI",
@@ -67,13 +67,13 @@ instance: HasBytesInvariants where
 
 #combine +toplevel into
   Trace.Invariant,
-  Trace.BaseAttackerKnows_implies_Publishable,
+  Trace.publishable_of_baseAttackerKnows,
 from
   Network,
   Random,
-  ProtocolEvent SignedDHKEMEvent,
-  PersistentLocalState.CompromisableState ClientInitiateDHState,
-  PersistentLocalState.CompromisableState ClientInitiateKEMState,
+  ProtocolEvent SignedDhKemEvent,
+  PersistentLocalState.CompromisableState ClientInitiateDhState,
+  PersistentLocalState.CompromisableState ClientInitiateKemState,
   PersistentLocalState.CompromisableState ClientFinishState,
   PersistentLocalState.CompromisableState ServerFinishState,
   LongTermKeys "SignedDHKEM PKI",
@@ -81,7 +81,7 @@ from
   DiffieHellman'.Broken,
   Signature'.Broken,
 
-#combine +toplevel into Bytes.AttackerKnows_implies_Publishable from
+#combine +toplevel into Bytes.publishable_of_attackerKnows from
   Random,
   Literal,
   Concat,

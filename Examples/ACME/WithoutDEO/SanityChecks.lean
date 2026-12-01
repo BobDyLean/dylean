@@ -21,81 +21,81 @@ def honestAttacker: Traceful Unit := do
 #guard (honestAttacker.run Trace.empty).fst = some ()
 
 -- Future work: we could design a step-like tactic to automate this proof
-theorem honestAttacker_PreservesReachability
+theorem honestAttacker.preservesReachability
   : honestAttacker.PreservesReachability transitionSystem (fun _ => True) (fun _ _ => True)
 := by
   unfold Traceful.PreservesReachability
   intro tr h_tr h_pre
   unfold honestAttacker
 
-  apply Traceful.PreservesReachabilityFrom_bind
-  · apply Traceful.PreservesReachability_base (LongTermKeys.generateKeyPair.transitionSystem "ACME PKI")
+  apply Traceful.PreservesReachabilityFrom.bind
+  · apply TransitionSystem.preservesReachability_step (LongTermKeys.generateKeyPair.transitionSystem "ACME PKI")
   · assumption
   · simp [LongTermKeys.generateKeyPair.transitionSystem]
   intro ⟨ _, pkHandle, skHandle ⟩ tr h_post h_tr h_le
 
-  apply Traceful.PreservesReachabilityFrom_bind
-  · apply Traceful.PreservesReachability_base (Owner.generateKeyPair.transitionSystem)
+  apply Traceful.PreservesReachabilityFrom.bind
+  · apply TransitionSystem.preservesReachability_step (Owner.generateKeyPair.transitionSystem)
   · assumption
   · simp [Owner.generateKeyPair.transitionSystem]
   intro ⟨ _, oSkHandle ⟩ tr h_post h_tr h_le
 
-  apply Traceful.PreservesReachabilityFrom_bind
-  · apply Traceful.PreservesReachability_base (Owner.claimAddress.transitionSystem) _ ("Owner", "example.com", oSkHandle)
+  apply Traceful.PreservesReachabilityFrom.bind
+  · apply TransitionSystem.preservesReachability_step (Owner.claimAddress.transitionSystem) _ ("Owner", "example.com", oSkHandle)
   · assumption
   · simp [Owner.claimAddress.transitionSystem]
   intro stHandle tr h_post h_tr h_le
 
-  apply Traceful.PreservesReachabilityFrom_bind
-  · apply Traceful.PreservesReachability_base (LetsEncrypt.initiate.transitionSystem) _ ("LetsEncrypt", "example.com", skHandle)
+  apply Traceful.PreservesReachabilityFrom.bind
+  · apply TransitionSystem.preservesReachability_step (LetsEncrypt.initiate.transitionSystem) _ ("LetsEncrypt", "example.com", skHandle)
   · assumption
   · simp [LetsEncrypt.initiate.transitionSystem]
   intro ⟨ msgHandle, pendingStHandle ⟩ tr h_post h_tr h_le
 
-  apply Traceful.PreservesReachabilityFrom_bind
-  · apply Traceful.PreservesReachability_base (Owner.respond.transitionSystem) _ ("Owner", "LetsEncrypt", msgHandle, pkHandle, stHandle)
+  apply Traceful.PreservesReachabilityFrom.bind
+  · apply TransitionSystem.preservesReachability_step (Owner.respond.transitionSystem) _ ("Owner", "LetsEncrypt", msgHandle, pkHandle, stHandle)
   · assumption
   · simp [Owner.respond.transitionSystem]
   intro ⟨ dnsEntryHandle, msgHandle' ⟩ tr h_post h_tr h_le
 
-  apply Traceful.PreservesReachabilityFrom_bind
-  · apply Traceful.PreservesReachability_base (LetsEncrypt.finish.transitionSystem) _ ("LetsEncrypt", msgHandle', pendingStHandle, dnsEntryHandle)
+  apply Traceful.PreservesReachabilityFrom.bind
+  · apply TransitionSystem.preservesReachability_step (LetsEncrypt.finish.transitionSystem) _ ("LetsEncrypt", msgHandle', pendingStHandle, dnsEntryHandle)
   · assumption
   · simp [LetsEncrypt.finish.transitionSystem]
   intro _ tr h_post h_tr h_le
 
-  apply Traceful.PreservesReachabilityFrom_pure
+  apply Traceful.PreservesReachabilityFrom.pure
   · assumption
   grind
 
 public
-theorem honestAttacker_properties:
+theorem honestAttacker.properties:
   let tr := (honestAttacker.run (Trace.empty)).snd.val
   tr.Reachable transitionSystem ∧
   ∃ t1 t2 oPk,
     t1 < t2 ∧
-    tr.EventLoggedAt (ACMEEvent.OwnerRegisterAddress "example.com" oPk) t1 ∧
-    tr.EventLoggedAt (ACMEEvent.LetsEncryptAcceptAddress "example.com" oPk) t2
+    tr.EventLoggedAt (AcmeEvent.ownerRegisterAddress "example.com" oPk) t1 ∧
+    tr.EventLoggedAt (AcmeEvent.letsEncryptAcceptAddress "example.com" oPk) t2
 := by
   intro tr
   refine ⟨ ?_, ?_ ⟩
-  · apply Traceful.PreservesReachability_to_Reachable honestAttacker_PreservesReachability
+  · apply Traceful.reachable_of_preservesReachability honestAttacker.preservesReachability
     grind
-  simp only [DY.Trace.EventLoggedAt_eq_getEventAt]
+  simp only [DY.Trace.eventLoggedAt_iff_eventAt?_eq_some]
   let witness :=
-    match (Trace.getEventAt ACMEEvent 7 tr) with
-    | some (ACMEEvent.OwnerRegisterAddress addr oPk) => oPk
+    match (Trace.eventAt? AcmeEvent 7 tr) with
+    | some (AcmeEvent.ownerRegisterAddress addr oPk) => oPk
     | _ => Comparse.BytesLike.empty
   refine ⟨ 7, 16, witness, ?_ ⟩
   native_decide
 
 /--
-info: 'DY.Example.ACME.WithoutDEO.honestAttacker_properties' depends on axioms: [propext,
+info: 'DY.Example.ACME.WithoutDEO.honestAttacker.properties' depends on axioms: [propext,
  Classical.choice,
  Quot.sound,
- honestAttacker_properties._native.native_decide.ax_1_6]
+ honestAttacker.properties._native.native_decide.ax_1_6]
 -/
 #guard_msgs in
-#print axioms honestAttacker_properties
+#print axioms honestAttacker.properties
 
 end DY.Example.ACME.WithoutDEO

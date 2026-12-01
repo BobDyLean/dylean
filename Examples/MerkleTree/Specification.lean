@@ -19,9 +19,9 @@ section MerkleTreeStructures
 
 public
 inductive MerkleTreeNode (Bytes: Type) (α: Type) where
-  | Empty: MerkleTreeNode Bytes α
-  | Leaf: α → MerkleTreeNode Bytes α
-  | Internal: Bytes → Bytes → MerkleTreeNode Bytes α
+  | empty: MerkleTreeNode Bytes α
+  | leaf: α → MerkleTreeNode Bytes α
+  | internal: Bytes → Bytes → MerkleTreeNode Bytes α
 deriving DecidableEq
 
 end MerkleTreeStructures
@@ -29,33 +29,33 @@ end MerkleTreeStructures
 -- Future work: the following section is boilerplate that could be meta-programmed
 section MerkleTreeFormats
 
-def MerkleTreeNode.internalType (Bytes α: Type) : Fin 3 → Type
+def MerkleTreeNode.Repr (Bytes α: Type) : Fin 3 → Type
   | 0 => Unit
   | 1 => α
   | 2 => Bytes × Bytes
 
-def MerkleTreeNode.internalType.mf (Bytes α: Type) [Comparse.BytesLike Bytes] (mf: Comparse.ExtensibleMessageFormat Bytes α): ∀ id, Comparse.ExtensibleMessageFormat Bytes (internalType Bytes α id)
+def MerkleTreeNode.Repr.format (Bytes α: Type) [Comparse.BytesLike Bytes] (mf: Comparse.ExtensibleMessageFormat Bytes α): ∀ id, Comparse.ExtensibleMessageFormat Bytes (Repr Bytes α id)
   | 0 => Comparse.NonExtensibleMessageFormat.toExtensible .unit
   | 1 => mf
   | 2 => .prod (.unboundedBytes) (.bytes)
 
-def MerkleTreeNode.mf
+def MerkleTreeNode.format
   {Bytes: Type} [Comparse.BytesLike Bytes]
   {α: Type} (mf: Comparse.ExtensibleMessageFormat Bytes α)
   : Comparse.ExtensibleMessageFormat Bytes (MerkleTreeNode Bytes α)
 :=
-  .triviallyIsomorphic (.sigma (.fin8 3 (by decide)) (internalType.mf Bytes α mf))
+  .triviallyIsomorphic (.sigma (.fin8 3 (by decide)) (Repr.format Bytes α mf))
   (fun x =>
     match x with
-    | ⟨ 0, () ⟩ => MerkleTreeNode.Empty
-    | ⟨ 1, x ⟩ => MerkleTreeNode.Leaf x
-    | ⟨ 2, (b1, b2) ⟩ => MerkleTreeNode.Internal b1 b2
+    | ⟨ 0, () ⟩ => MerkleTreeNode.empty
+    | ⟨ 1, x ⟩ => MerkleTreeNode.leaf x
+    | ⟨ 2, (b1, b2) ⟩ => MerkleTreeNode.internal b1 b2
   )
   (fun x =>
     match x with
-    | .Empty => ⟨ 0, () ⟩
-    | .Leaf x => ⟨ 1, x ⟩
-    | .Internal b1 b2 => ⟨ 2, (b1, b2) ⟩
+    | .empty => ⟨ 0, () ⟩
+    | .leaf x => ⟨ 1, x ⟩
+    | .internal b1 b2 => ⟨ 2, (b1, b2) ⟩
   )
   (by grind)
   (by grind)
@@ -63,36 +63,36 @@ def MerkleTreeNode.mf
 instance
   {Bytes: Type} [Comparse.BytesLike Bytes]
   {α: Type} (mf: Comparse.ExtensibleMessageFormat Bytes α)
-  [mf.IsNonAmbiguous]
-  : ∀ id, ((MerkleTreeNode.internalType.mf Bytes α mf id).IsNonAmbiguous)
+  [mf.IsUnambiguous]
+  : ∀ id, ((MerkleTreeNode.Repr.format Bytes α mf id).IsUnambiguous)
 | 0 | 1 | 2 => by
-  dsimp only [MerkleTreeNode.internalType.mf, MerkleTreeNode.internalType]
+  dsimp only [MerkleTreeNode.Repr.format, MerkleTreeNode.Repr]
   infer_instance
 
 instance
   {Bytes: Type} [Comparse.BytesLike Bytes]
   {α: Type} (mf: Comparse.ExtensibleMessageFormat Bytes α)
-  [mf.IsNonAmbiguous]
-  : ((MerkleTreeNode.mf mf).IsNonAmbiguous)
+  [mf.IsUnambiguous]
+  : ((MerkleTreeNode.format mf).IsUnambiguous)
 := by
-  dsimp only [MerkleTreeNode.mf]
+  dsimp only [MerkleTreeNode.format]
   infer_instance
 
 @[simp]
-theorem MerkleTreeNode.mf.wf_eq
+theorem MerkleTreeNode.format.wf_eq
   {Bytes: Type} [Comparse.BytesLike Bytes]
   {α: Type} (mf: Comparse.ExtensibleMessageFormat Bytes α)
   (pred: Bytes → Prop) [Comparse.BytesCompatiblePred pred]
   (x: MerkleTreeNode Bytes α)
-  : (MerkleTreeNode.mf mf).wf pred x = (
+  : (MerkleTreeNode.format mf).Wf pred x = (
       match x with
-      | .Empty => True
-      | .Leaf elem => mf.wf pred elem
-      | .Internal left right => pred left ∧ pred right
+      | .empty => True
+      | .leaf elem => mf.Wf pred elem
+      | .internal left right => pred left ∧ pred right
     )
 := by
   cases x <;>
-  simp [MerkleTreeNode.mf, MerkleTreeNode.internalType.mf, MerkleTreeNode.internalType]
+  simp [MerkleTreeNode.format, MerkleTreeNode.Repr.format, MerkleTreeNode.Repr]
 
 end MerkleTreeFormats
 
@@ -113,28 +113,28 @@ where
 #guard_msgs in
 #eval List.range 10 |>.map (fun n => (n, previousPowerOfTwo n))
 
-theorem previousPowerOfTwo_le (n: Nat): 2 ≤ n → previousPowerOfTwo n < n := by
-  apply previousPowerOfTwo.go_le
+theorem previousPowerOfTwo_lt (n: Nat): 2 ≤ n → previousPowerOfTwo n < n := by
+  apply previousPowerOfTwo.go_lt
 where
-  previousPowerOfTwo.go_le
+  previousPowerOfTwo.go_lt
     (n: Nat) (power: Nat) (h: power > 0)
     : power < n →
       previousPowerOfTwo.go n power h < n
   := by
     fun_induction previousPowerOfTwo.go n power h <;> grind
 
-grind_pattern previousPowerOfTwo_le => previousPowerOfTwo n
+grind_pattern previousPowerOfTwo_lt => previousPowerOfTwo n
 
-theorem previousPowerOfTwo_mul_2_le (n: Nat): n ≤ (previousPowerOfTwo n)*2 := by
-  apply previousPowerOfTwo.go_mul_2_le
+theorem le_previousPowerOfTwo_mul_two (n: Nat): n ≤ (previousPowerOfTwo n)*2 := by
+  apply previousPowerOfTwo.le_go_mul_two
 where
-  previousPowerOfTwo.go_mul_2_le
+  previousPowerOfTwo.le_go_mul_two
     (n: Nat) (power: Nat) (h: power > 0)
     : n ≤ (previousPowerOfTwo.go n power h)*2
   := by
     fun_induction previousPowerOfTwo.go n power h <;> grind
 
-grind_pattern previousPowerOfTwo_mul_2_le => previousPowerOfTwo n
+grind_pattern le_previousPowerOfTwo_mul_two => previousPowerOfTwo n
 
 mutual
 
@@ -147,12 +147,12 @@ def merkleTreeHashInput
 :=
   match _: l with
   | [] =>
-    .Empty
+    .empty
   | [x] =>
-    .Leaf x
+    .leaf x
   | _::_::_ =>
     let k := previousPowerOfTwo l.length
-    .Internal (merkleTreeHash mf (l.take k)) (merkleTreeHash mf (l.drop k))
+    .internal (merkleTreeHash mf (l.take k)) (merkleTreeHash mf (l.drop k))
 termination_by (l.length, 0)
 decreasing_by all_goals grind
 
@@ -165,7 +165,7 @@ def merkleTreeHash
   : Bytes
 :=
   let node := merkleTreeHashInput mf l
-  DY.Hash.hash ((MerkleTreeNode.mf mf).serialize node)
+  DY.Hash.hash ((MerkleTreeNode.format mf).serialize node)
 termination_by (l.length, 1)
 decreasing_by grind
 
@@ -201,13 +201,13 @@ def inclusionProofToRootHashInput
   : MerkleTreeNode Bytes α
 :=
   match proof with
-  | [] => .Leaf leaf
+  | [] => .leaf leaf
   | h::t =>
     let k := previousPowerOfTwo length
     if _: i < k then
-      .Internal (inclusionProofToRootHash mf t leaf i k) h
+      .internal (inclusionProofToRootHash mf t leaf i k) h
     else
-      .Internal h (inclusionProofToRootHash mf t leaf (i-k) (length-k))
+      .internal h (inclusionProofToRootHash mf t leaf (i-k) (length-k))
 
 def inclusionProofToRootHash
   {Bytes: Type}
@@ -217,14 +217,14 @@ def inclusionProofToRootHash
   (i: Nat) (length: Nat)
   : Bytes
 :=
-  DY.Hash.hash ((MerkleTreeNode.mf mf).serialize (inclusionProofToRootHashInput mf proof leaf i length))
+  DY.Hash.hash ((MerkleTreeNode.format mf).serialize (inclusionProofToRootHashInput mf proof leaf i length))
 
 end
 
 /-
   Sanity check: computing the root hash from an inclusion proof yields the correct root hash.
 -/
-theorem inclusionProofToRootHash_mkInclusionProof_correct
+theorem inclusionProofToRootHash_mkInclusionProof
   {Bytes: Type}
   [Comparse.BytesLike Bytes] [DY.Hash.CanHash Bytes]
   {α: Type} (mf: Comparse.ExtensibleMessageFormat Bytes α)
@@ -243,7 +243,7 @@ theorem inclusionProofToRootHash_mkInclusionProof_correct
   This shows why when checking the inclusion proof,
   we must check that the index is in bounds of the (claimed) list length.
 -/
-theorem inclusionProofToRootHash_mkInclusionProof_outOfBounds
+theorem inclusionProofToRootHash_mkInclusionProof_of_length_le
   {Bytes: Type}
   [Comparse.BytesLike Bytes] [DY.Hash.CanHash Bytes]
   {α: Type} (mf: Comparse.ExtensibleMessageFormat Bytes α)
@@ -334,9 +334,9 @@ structure ElementAndInclusionProof where
 structure ServerState where
   elements: List Bytes
 
-inductive TheEvent where
-  | ServerAuthenticated (server: Participant) (msg: Bytes)
-  | ClientAccept (server: Participant) (msg: Bytes)
+inductive MerkleTreeEvent where
+  | serverAuthenticated (server: Participant) (msg: Bytes)
+  | clientAccept (server: Participant) (msg: Bytes)
 deriving DecidableEq
 
 end Structures
@@ -348,73 +348,73 @@ open DY.Comparse
 
 variable [HasExecBytes]
 
-instance SignedRootHashTBS.ps : ParseableSerializeableNE SignedRootHashTBS := .make <|
+instance SignedRootHashTBS.ps : ParseableSerializableNonExtensible SignedRootHashTBS := .mk <|
   .triviallyIsomorphic
   (.prod .unboundedBytes .unboundedNat)
   (fun ⟨ rootHash, length ⟩ => { rootHash, length })
   (fun { rootHash, length } => ⟨ rootHash, length ⟩)
 
-theorem SignedRootHashTBS.IsWellFormed_eq
+theorem SignedRootHashTBS.isWellFormed_eq
   (pre: Bytes → τ → Prop) [BytesCompatibleTracePred pre] (x: SignedRootHashTBS) (tr: τ):
   IsWellFormed pre x tr = pre x.rootHash tr
 := by
-  simp [IsWellFormed, ParseableSerializeable.mf, ParseableSerializeableNE.mf]
+  simp [IsWellFormed, ParseableSerializable.mf, ParseableSerializableNonExtensible.mf]
 
-grind_pattern SignedRootHashTBS.IsWellFormed_eq => IsWellFormed pre x tr
-grind_pattern [grind_later] SignedRootHashTBS.IsWellFormed_eq => IsWellFormed pre x tr
+grind_pattern SignedRootHashTBS.isWellFormed_eq => IsWellFormed pre x tr
+grind_pattern [grind_mono] SignedRootHashTBS.isWellFormed_eq => IsWellFormed pre x tr
 
-instance SignedRootHash.ps : ParseableSerializeableNE SignedRootHash := .make <|
+instance SignedRootHash.ps : ParseableSerializableNonExtensible SignedRootHash := .mk <|
   .triviallyIsomorphic
   (.prod SignedRootHashTBS.ps.mf .unboundedBytes)
   (fun ⟨ tbs, sig ⟩ => { tbs, sig })
   (fun { tbs, sig } => ⟨ tbs, sig ⟩)
 
-theorem SignedRootHash.IsWellFormed_eq
+theorem SignedRootHash.isWellFormed_eq
   (pre: Bytes → τ → Prop) [BytesCompatibleTracePred pre] (x: SignedRootHash) (tr: τ):
   IsWellFormed pre x tr = (
     IsWellFormed pre x.tbs tr ∧
     pre x.sig tr
   )
 := by
-  simp [IsWellFormed, ParseableSerializeable.mf, ParseableSerializeableNE.mf]
+  simp [IsWellFormed, ParseableSerializable.mf, ParseableSerializableNonExtensible.mf]
 
-grind_pattern SignedRootHash.IsWellFormed_eq => IsWellFormed pre x tr
-grind_pattern [grind_later] SignedRootHash.IsWellFormed_eq => IsWellFormed pre x tr
+grind_pattern SignedRootHash.isWellFormed_eq => IsWellFormed pre x tr
+grind_pattern [grind_mono] SignedRootHash.isWellFormed_eq => IsWellFormed pre x tr
 
-instance ElementAndInclusionProof.ps: ParseableSerializeable ElementAndInclusionProof := .make <|
+instance ElementAndInclusionProof.ps: ParseableSerializable ElementAndInclusionProof := .mk <|
   .triviallyIsomorphic
   (.prod .unboundedBytes (.prod .unboundedNat (.list .unboundedBytes)))
   (fun ⟨ element, i, inclusionProof ⟩ => { element, i, inclusionProof })
   (fun { element, i, inclusionProof } => ⟨ element, i, inclusionProof ⟩)
 
-theorem ElementAndInclusionProof.IsWellFormed_eq
+theorem ElementAndInclusionProof.isWellFormed_eq
   (pre: Bytes → τ → Prop) [BytesCompatibleTracePred pre] (x: ElementAndInclusionProof) (tr: τ):
   IsWellFormed pre x tr = (
     pre x.element tr ∧
     (∀ b, b ∈ x.inclusionProof → pre b tr)
   )
 := by
-  simp [IsWellFormed, ParseableSerializeable.mf]
+  simp [IsWellFormed, ParseableSerializable.mf]
 
-grind_pattern ElementAndInclusionProof.IsWellFormed_eq => IsWellFormed pre x tr
-grind_pattern [grind_later] ElementAndInclusionProof.IsWellFormed_eq => IsWellFormed pre x tr
+grind_pattern ElementAndInclusionProof.isWellFormed_eq => IsWellFormed pre x tr
+grind_pattern [grind_mono] ElementAndInclusionProof.isWellFormed_eq => IsWellFormed pre x tr
 
-instance ServerState.ps: ParseableSerializeable ServerState := .make <|
+instance ServerState.ps: ParseableSerializable ServerState := .mk <|
   .triviallyIsomorphic
   (.list .unboundedBytes)
   (ServerState.mk)
   (ServerState.elements)
 
-theorem ServerState.IsWellFormed_eq
+theorem ServerState.isWellFormed_eq
   (pre: Bytes → τ → Prop) [BytesCompatibleTracePred pre] (x: ServerState) (tr: τ):
   IsWellFormed pre x tr = (
     ∀ element, element ∈ x.elements → pre element tr
   )
 := by
-  simp [IsWellFormed, ParseableSerializeable.mf]
+  simp [IsWellFormed, ParseableSerializable.mf]
 
-grind_pattern ServerState.IsWellFormed_eq => IsWellFormed pre x tr
-grind_pattern [grind_later] ServerState.IsWellFormed_eq => IsWellFormed pre x tr
+grind_pattern ServerState.isWellFormed_eq => IsWellFormed pre x tr
+grind_pattern [grind_mono] ServerState.isWellFormed_eq => IsWellFormed pre x tr
 
 end Formats
 
@@ -425,7 +425,7 @@ class HasExecTrace extends HasExecBytes where
   [traceExec: ExecTrace.Def]
   [traceExec0: ExecTrace.Has Network.TracePart.Exec]
   [traceExec1: ExecTrace.Has Random.TracePart.Exec]
-  [traceExec2: ExecTrace.Has (ProtocolEvent.TracePart.Exec TheEvent)]
+  [traceExec2: ExecTrace.Has (ProtocolEvent.TracePart.Exec MerkleTreeEvent)]
   [traceExec3: ExecTrace.Has (LongTermKeys.TracePart.Exec "MerkleTree PKI")]
   [traceExec4: ExecTrace.Has (PersistentLocalState.CompromisableState.TracePart.Exec ServerState)]
   [attBase: Trace.BaseAttackerKnows.Def]
@@ -450,7 +450,7 @@ def Server.authenticate (server: Participant) (msgHandles: List Nat) (skHandle: 
   let mut elements := #[]
   for handle in msgHandles do
     let msg ← Network.receiveMessage handle
-    ProtocolEvent.logEvent (TheEvent.ServerAuthenticated server msg)
+    ProtocolEvent.logEvent (MerkleTreeEvent.serverAuthenticated server msg)
     elements := elements.push msg
   let sk ← LongTermKeys.getPrivateKey "MerkleTree PKI" server skHandle
 
@@ -488,7 +488,7 @@ def Client.checkInclusion (server: Participant) (msgSigHandle: Nat) (msgInclHand
   guard (Signature.verify vk (Comparse.serialize signedRoot.tbs) signedRoot.sig)
   guard (checkInclusionProof (.bytes) element.inclusionProof element.element element.i signedRoot.tbs.rootHash signedRoot.tbs.length)
 
-  ProtocolEvent.logEvent (TheEvent.ClientAccept server element.element)
+  ProtocolEvent.logEvent (MerkleTreeEvent.clientAccept server element.element)
 
 def ServerState.compromise (stHandle: Nat): Traceful Nat := do
   PersistentLocalState.compromise ServerState stHandle

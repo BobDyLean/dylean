@@ -9,7 +9,7 @@ namespace DY
 
 public
 structure Trace.BaseAttackerKnows.Part [Bytes.Def] [ExecTrace.Def] (ExecEntryT: Type) where
-  attackerKnows: ExecTrace → ExecEntryT → Bytes → Prop
+  AttackerKnows: ExecTrace → ExecEntryT → Bytes → Prop
 
 public
 class Trace.BaseAttackerKnows.Def [Bytes.Def] [ExecTrace.Def] where
@@ -24,8 +24,8 @@ class Trace.BaseAttackerKnows.Has
   (sub: Trace.BaseAttackerKnows.Part ExecEntryT)
 where
   pf: ∀ tr entry b,
-    sub.attackerKnows tr entry b →
-    Trace.BaseAttackerKnows.Def.whole.attackerKnows tr (TraceEntryHas.inj entry) b
+    sub.AttackerKnows tr entry b →
+    Trace.BaseAttackerKnows.Def.whole.AttackerKnows tr (TraceEntryHas.inj entry) b
 
 public
 class Trace.BaseAttackerKnows.HasStep
@@ -36,8 +36,8 @@ class Trace.BaseAttackerKnows.HasStep
   (sub2: semiOutParam (Trace.BaseAttackerKnows.Part ExecEntryT2))
 where
   pf: ∀ tr entry b,
-    sub1.attackerKnows tr entry b →
-    sub2.attackerKnows tr (ExecTrace.HasStep.inj entry) b
+    sub1.AttackerKnows tr entry b →
+    sub2.AttackerKnows tr (ExecTrace.HasStep.inj entry) b
 
 public
 instance instTraceBaseAttackerKnowsHasItself
@@ -74,8 +74,8 @@ def Trace.BaseAttackerKnows.combine
   (subs: (id: Fin n) → Trace.BaseAttackerKnows.Part (Types id))
   : Trace.BaseAttackerKnows.Part (ExecTrace.combine Types)
 where
-  attackerKnows := fun tr {id, entry} b =>
-    (subs id).attackerKnows tr entry b
+  AttackerKnows := fun tr {id, entry} b =>
+    (subs id).AttackerKnows tr entry b
 
 public
 instance instTraceBaseAttackerKnowsCombineHasStep
@@ -95,10 +95,10 @@ def Trace.BaseAttackerKnows
   (tr: ExecTrace) (b: Bytes)
   : Prop
 :=
-  ∃ i h_i, Trace.BaseAttackerKnows.Def.whole.attackerKnows (tr.prefix i) (tr.at i h_i) b
+  ∃ i h_i, Trace.BaseAttackerKnows.Def.whole.AttackerKnows (tr.prefix i) (tr.at i h_i) b
 
 public
-theorem Trace.BaseAttackerKnows_le
+theorem Trace.BaseAttackerKnows.mono
   [Bytes.Def] [ExecTrace.Def] [Trace.BaseAttackerKnows.Def]
   (b: Bytes) (tr1 tr2: ExecTrace)
   : tr1 ≤ tr2 →
@@ -107,10 +107,10 @@ theorem Trace.BaseAttackerKnows_le
 := by
   grind [Trace.BaseAttackerKnows]
 
-grind_pattern Trace.BaseAttackerKnows_le => tr1 ≤ tr2, Trace.BaseAttackerKnows tr1 b
+grind_pattern Trace.BaseAttackerKnows.mono => tr1 ≤ tr2, Trace.BaseAttackerKnows tr1 b
 
 public
-theorem Trace.prove_BaseAttackerKnows
+theorem Trace.BaseAttackerKnows.intro
   [Bytes.Def] [ExecTrace.Def] [Trace.BaseAttackerKnows.Def]
   {ExecEntryT: Type}
   [ExecTrace.Has ExecEntryT]
@@ -119,11 +119,11 @@ theorem Trace.prove_BaseAttackerKnows
   (tr: ExecTrace) (entry: ExecEntryT) (b: Bytes)
   (time: Nat)
   : tr.at? time = some entry →
-    sub.attackerKnows (tr.prefix time) entry b →
+    sub.AttackerKnows (tr.prefix time) entry b →
     Trace.BaseAttackerKnows tr b
 := by
   dsimp only [Trace.BaseAttackerKnows]
-  simp only [Trace.at?_eq_some]
+  simp only [Trace.at?_eq_some_iff]
   have := Trace.BaseAttackerKnows.Has.pf (sub := sub) (tr.prefix time) entry b
   grind
 

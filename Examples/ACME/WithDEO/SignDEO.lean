@@ -32,8 +32,8 @@ instance: ALaCarte.Representable BytesPart.Functor where
     let msg := as[0]
     let sig := as[1]
     { msg, sig }
-  from_to | {msg, sig} => by rfl
-  to_from
+  fromRepr_toRepr | {msg, sig} => by rfl
+  toRepr_fromRepr
   | {id, data, as} => by
     simp_all <;> grind
   sizeOf_eq | {msg, sig} => by simp +arith [ALaCarte.FunctorSizeOf.sizeOf]
@@ -106,14 +106,14 @@ section AttackerKnowledge
 
 public
 def vk.attackerKnows [Bytes.Def] [Bytes.Has BytesPart.Functor]: Bytes.AttackerKnows.Part BytesPart.Functor where
-  pred p out :=
+  Pred p out :=
     ∃ sk,
       out = Signature.vk sk ∧
       p sk
 
 public
 def sign.attackerKnows [Bytes.Def] [Bytes.Has BytesPart.Functor]: Bytes.AttackerKnows.Part BytesPart.Functor where
-  pred p out :=
+  Pred p out :=
     ∃ sk nonce msg,
       out = Signature.sign sk nonce msg ∧
       p sk ∧
@@ -122,7 +122,7 @@ def sign.attackerKnows [Bytes.Def] [Bytes.Has BytesPart.Functor]: Bytes.Attacker
 
 public
 def deogen.attackerKnows [Bytes.Def] [Bytes.Has BytesPart.Functor]: Bytes.AttackerKnows.Part BytesPart.Functor where
-  pred p out :=
+  Pred p out :=
     ∃ msg sig,
       out = deogen msg sig ∧
       p msg ∧
@@ -138,18 +138,18 @@ variable [ExecTrace.Def] [Trace.BaseAttackerKnows.Def]
 variable [Bytes.AttackerKnows.Def] [Bytes.AttackerKnows.Has attackerKnows]
 
 public
-theorem attacker_knows_vk
+theorem attackerKnows_vk
   (sk: Bytes) (tr: ExecTrace)
   : sk.AttackerKnows tr →
     (Signature.vk sk).AttackerKnows tr
 := by
   intro h_inp
-  apply Bytes.AttackerKnows.prove vk.attackerKnows
+  apply Bytes.AttackerKnows.of_operation vk.attackerKnows
   simp only [vk.attackerKnows]
   grind
 
 public
-theorem attacker_knows_sign
+theorem attackerKnows_sign
   (sk nonce msg: Bytes) (tr: ExecTrace)
   : sk.AttackerKnows tr →
     nonce.AttackerKnows tr →
@@ -157,19 +157,19 @@ theorem attacker_knows_sign
     (Signature.sign sk nonce msg).AttackerKnows tr
 := by
   intro h_inp h_nonce h_msg
-  apply Bytes.AttackerKnows.prove sign.attackerKnows
+  apply Bytes.AttackerKnows.of_operation sign.attackerKnows
   simp only [sign.attackerKnows]
   grind
 
 public
-theorem attacker_knows_deogen
+theorem attackerKnows_deogen
   (msg sig: Bytes) (tr: ExecTrace)
   : msg.AttackerKnows tr →
     sig.AttackerKnows tr →
     (deogen msg sig).AttackerKnows tr
 := by
   intro h_msg h_sig
-  apply Bytes.AttackerKnows.prove deogen.attackerKnows
+  apply Bytes.AttackerKnows.of_operation deogen.attackerKnows
   simp only [deogen.attackerKnows]
   grind
 

@@ -22,11 +22,11 @@ instance: HasExecBytesWithoutDEO where
 from
   Network,
   Random,
-  ProtocolEvent ACMEEvent,
+  ProtocolEvent AcmeEvent,
   PersistentLocalState.CompromisableState OwnerKeyState,
   PersistentLocalState.CompromisableState OwnerAddressState,
   PersistentLocalState.CompromisableState LetsEncryptPendingChallengeState,
-  PersistentGlobalState.CompromisableState DNSEntry,
+  PersistentGlobalState.CompromisableState DnsEntry,
   LongTermKeys "ACME PKI",
 
 instance: HasExecTraceWithoutDEO where
@@ -36,11 +36,11 @@ instance: HasExecTraceWithoutDEO where
 from
   Network,
   Random,
-  ProtocolEvent ACMEEvent,
+  ProtocolEvent AcmeEvent,
   PersistentLocalState.CompromisableState OwnerKeyState,
   PersistentLocalState.CompromisableState OwnerAddressState,
   PersistentLocalState.CompromisableState LetsEncryptPendingChallengeState,
-  PersistentGlobalState.CompromisableState DNSEntry,
+  PersistentGlobalState.CompromisableState DnsEntry,
   LongTermKeys "ACME PKI",
 
 instance: HasProofTrace where
@@ -55,18 +55,18 @@ instance: HasBytesInvariants where
 
 #combine +toplevel into
   Trace.Invariant,
-  Trace.BaseAttackerKnows_implies_Publishable,
+  Trace.publishable_of_baseAttackerKnows,
 from
   Network,
   Random,
-  ProtocolEvent ACMEEvent,
+  ProtocolEvent AcmeEvent,
   PersistentLocalState.CompromisableState OwnerKeyState,
   PersistentLocalState.CompromisableState OwnerAddressState,
   PersistentLocalState.CompromisableState LetsEncryptPendingChallengeState,
-  PersistentGlobalState.CompromisableState DNSEntry,
+  PersistentGlobalState.CompromisableState DnsEntry,
   LongTermKeys "ACME PKI",
 
-#combine +toplevel into Bytes.AttackerKnows_implies_Publishable from
+#combine +toplevel into Bytes.publishable_of_attackerKnows from
   Random,
   Literal,
   Concat,

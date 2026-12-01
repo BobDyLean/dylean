@@ -16,17 +16,17 @@ theorem authentication
   (time: Nat)
   : ∀ tr: ExecTrace,
     tr.Reachable transitionSystem →
-    tr.EventLoggedAt (RatchetEvent.ReceiveUpdate me recipient transcript k) time →
+    tr.EventLoggedAt (RatchetEvent.receiveUpdate me recipient transcript k) time →
     (
       let trBefore := tr.prefix time
-      trBefore.EventLogged (RatchetEvent.SendUpdate recipient me transcript k) ∨
+      trBefore.EventLogged (RatchetEvent.sendUpdate recipient me transcript k) ∨
       (∃ spk, LongTermKeys.LongTermKeyCompromised "Ratchet PKI" recipient spk trBefore)
     )
 := by
-  apply Trace.apply_Reachable_implies_Invariant
+  apply Trace.forall_reachable_of_forall_invariant
   intro tr h_trinv h_ev
-  have := Trace.EventLoggedAt_imp_EventInv _ _ _ h_trinv h_ev
-  simp [ProtocolEvent.EventInv.invariant] at this
+  have := Trace.eventInv_of_eventLoggedAt _ _ _ h_trinv h_ev
+  simp [ProtocolEvent.EventInv.Invariant] at this
   grind
 
 /--
@@ -45,9 +45,9 @@ def ReceiveUpdateKeyCompromiseScenario (me recipient: Participant) (transcript: 
     StateCompromised me transcript.tail tr ∨
     StateCompromised recipient transcript tr
   ) ∨ (
-    (∃ k i, tr.EventLoggedAt (RatchetEvent.ReceiveUpdate me recipient transcript k) i) ∧
+    (∃ k i, tr.EventLoggedAt (RatchetEvent.receiveUpdate me recipient transcript k) i) ∧
     (∀ k i,
-      tr.EventLoggedAt (RatchetEvent.ReceiveUpdate me recipient transcript k) i →
+      tr.EventLoggedAt (RatchetEvent.receiveUpdate me recipient transcript k) i →
       (∃ spk, LongTermKeys.LongTermKeyCompromised "Ratchet PKI" recipient spk (tr.prefix i))
     ) ∧
     ∃ _: 1 ≤ transcript.length,
@@ -62,9 +62,9 @@ def SendUpdateKeyCompromiseScenario (me recipient: Participant) (transcript: Tra
     StateCompromised recipient transcript tr ∨
     StateCompromised recipient transcript.tail tr
   ) ∨ (
-    (∃ k i, tr.EventLoggedAt (RatchetEvent.ReceiveUpdate me recipient transcript.tail k) i) ∧
+    (∃ k i, tr.EventLoggedAt (RatchetEvent.receiveUpdate me recipient transcript.tail k) i) ∧
     (∀ k i,
-      tr.EventLoggedAt (RatchetEvent.ReceiveUpdate me recipient transcript.tail k) i →
+      tr.EventLoggedAt (RatchetEvent.receiveUpdate me recipient transcript.tail k) i →
       (∃ spk, LongTermKeys.LongTermKeyCompromised "Ratchet PKI" recipient spk (tr.prefix i))
     ) ∧
     ∃ _: 1 ≤ transcript.length,
@@ -80,15 +80,15 @@ mutual
 theorem ReceiveUpdateKeyCompromiseScenario_lemma
   (me recipient: Participant) (transcript: Transcript) (tr: ProofTrace)
   : tr.Invariant →
-    (∃ k i, tr.erase.EventLoggedAt (RatchetEvent.ReceiveUpdate me recipient transcript k) i) →
-    (keyLabelMyTurn me recipient transcript).isCorrupt tr.erase →
+    (∃ k i, tr.erase.EventLoggedAt (RatchetEvent.receiveUpdate me recipient transcript k) i) →
+    (keyLabelMyTurn me recipient transcript).IsCorrupt tr.erase →
     ReceiveUpdateKeyCompromiseScenario me recipient transcript tr.erase
 := by
   intro h_inv h_ev h_corrupt
   unfold ReceiveUpdateKeyCompromiseScenario
   by_cases transcript.length ≤ 1
   · grind
-  rewrite [keyLabelMyTurn_isCorrupt_eq] at h_corrupt
+  rewrite [isCorrupt_keyLabelMyTurn] at h_corrupt
   cases h_corrupt
   · left; grind
   right
@@ -96,42 +96,42 @@ theorem ReceiveUpdateKeyCompromiseScenario_lemma
   obtain ⟨ h_key_corrupt, h_sig_corrupt ⟩ := h_corrupt
   repeat' apply And.intro
   · grind
-  · have := labelBeforeEvent_ltkLabel_isCorrupt_implies me recipient transcript tr.erase (by grind) (by grind)
+  · have := longTermKeyCompromised_of_isCorrupt_labelBeforeEvent_ltkLabel me recipient transcript tr.erase (by grind) (by grind)
     grind
   · refine ⟨ by grind, ?_ ⟩
     apply SendUpdateKeyCompromiseScenario_lemma me recipient transcript.tail tr
     · exact h_inv
     · obtain ⟨ k, i, h_ev ⟩ := h_ev
-      have h_ev_inv := Trace.EventLoggedAt_imp_EventInv _ _ _ h_inv h_ev
-      simp only [ProtocolEvent.EventInv.invariant] at h_ev_inv
+      have h_ev_inv := Trace.eventInv_of_eventLoggedAt _ _ _ h_inv h_ev
+      simp only [ProtocolEvent.EventInv.Invariant] at h_ev_inv
       grind
     · grind
 
 theorem SendUpdateKeyCompromiseScenario_lemma
   (me recipient: Participant) (transcript: Transcript) (tr: ProofTrace)
   : tr.Invariant →
-    (∃ k i, tr.erase.EventLoggedAt (RatchetEvent.SendUpdate me recipient transcript k) i) →
-    (keyLabelOtherTurn me recipient transcript).isCorrupt tr.erase →
+    (∃ k i, tr.erase.EventLoggedAt (RatchetEvent.sendUpdate me recipient transcript k) i) →
+    (keyLabelOtherTurn me recipient transcript).IsCorrupt tr.erase →
     SendUpdateKeyCompromiseScenario me recipient transcript tr.erase
 := by
   intro h_inv h_ev h_corrupt
   unfold SendUpdateKeyCompromiseScenario
   by_cases transcript.length ≤ 1
   · grind
-  rewrite [keyLabelOtherTurn_isCorrupt_eq] at h_corrupt
+  rewrite [isCorrupt_keyLabelOtherTurn] at h_corrupt
   cases h_corrupt
   · left; grind
   right
   rename_i h_corrupt
   obtain ⟨ h_key_corrupt, h_sig_corrupt ⟩ := h_corrupt
-  have: ∃ k i, Trace.EventLoggedAt (RatchetEvent.ReceiveUpdate me recipient (List.tail transcript) k) i (Trace.erase tr) := by
+  have: ∃ k i, Trace.EventLoggedAt (RatchetEvent.receiveUpdate me recipient (List.tail transcript) k) i (Trace.erase tr) := by
     obtain ⟨ k, i, h_ev ⟩ := h_ev
-    have h_ev_inv := Trace.EventLoggedAt_imp_EventInv _ _ _ h_inv h_ev
-    simp only [ProtocolEvent.EventInv.invariant] at h_ev_inv
+    have h_ev_inv := Trace.eventInv_of_eventLoggedAt _ _ _ h_inv h_ev
+    simp only [ProtocolEvent.EventInv.Invariant] at h_ev_inv
     grind
   repeat' apply And.intro
   · grind
-  · have := labelBeforeEvent_ltkLabel_isCorrupt_implies me recipient transcript.tail tr.erase (by grind) (by grind)
+  · have := longTermKeyCompromised_of_isCorrupt_labelBeforeEvent_ltkLabel me recipient transcript.tail tr.erase (by grind) (by grind)
     grind
   · refine ⟨ by grind, ?_ ⟩
     apply ReceiveUpdateKeyCompromiseScenario_lemma me recipient transcript.tail tr
@@ -150,17 +150,17 @@ theorem secrecy_receiveUpdate_recursive
   : ∀ tr: ExecTrace,
     tr.Reachable transitionSystem →
     k.AttackerKnows tr →
-    tr.EventLogged (RatchetEvent.ReceiveUpdate me recipient transcript k)  →
+    tr.EventLogged (RatchetEvent.receiveUpdate me recipient transcript k)  →
     ReceiveUpdateKeyCompromiseScenario me recipient transcript tr
 := by
-  apply Trace.apply_Reachable_implies_Invariant
+  apply Trace.forall_reachable_of_forall_invariant
   intro tr h_trinv h_pub h_ev
   by_cases transcript.length ≤ 1
   · unfold ReceiveUpdateKeyCompromiseScenario
     grind
-  have h_corrupt: (keyLabelMyTurn me recipient transcript).isCorrupt tr.erase := by
+  have h_corrupt: (keyLabelMyTurn me recipient transcript).IsCorrupt tr.erase := by
     have := eventLogged_receiveUpdate_key_label me recipient transcript k tr (by grind) (by grind) (by grind)
-    grind [Label.canFlow]
+    grind [Label.CanFlow]
   have := ReceiveUpdateKeyCompromiseScenario_lemma me recipient transcript tr h_trinv (by grind)
   grind
 
@@ -177,18 +177,18 @@ theorem secrecy_sendUpdate_recursive
   : ∀ tr: ExecTrace,
     tr.Reachable transitionSystem →
     k.AttackerKnows tr →
-    tr.EventLogged (RatchetEvent.SendUpdate me recipient transcript k)  →
+    tr.EventLogged (RatchetEvent.sendUpdate me recipient transcript k)  →
     SendUpdateKeyCompromiseScenario me recipient transcript tr
 := by
-  apply Trace.apply_Reachable_implies_Invariant
+  apply Trace.forall_reachable_of_forall_invariant
   intro tr h_trinv h_pub h_ev
   by_cases transcript.length ≤ 1
   · unfold SendUpdateKeyCompromiseScenario
     grind
-  have h_corrupt: (keyLabelOtherTurn me recipient transcript).isCorrupt tr.erase := by
-    have h_ev_inv := Trace.EventLogged_imp_EventInv _ _ h_trinv h_ev
-    simp [ProtocolEvent.EventInv.invariant] at h_ev_inv
-    grind [Label.canFlow]
+  have h_corrupt: (keyLabelOtherTurn me recipient transcript).IsCorrupt tr.erase := by
+    have h_ev_inv := Trace.eventInv_of_eventLogged _ _ h_trinv h_ev
+    simp [ProtocolEvent.EventInv.Invariant] at h_ev_inv
+    grind [Label.CanFlow]
   have := SendUpdateKeyCompromiseScenario_lemma me recipient transcript tr h_trinv (by grind)
   grind
 
@@ -205,7 +205,7 @@ theorem secrecy_receiveUpdate_unfolded
   : ∀ tr: ExecTrace,
     tr.Reachable transitionSystem →
     k.AttackerKnows tr →
-    tr.EventLogged (RatchetEvent.ReceiveUpdate me recipient transcript k)  →
+    tr.EventLogged (RatchetEvent.receiveUpdate me recipient transcript k)  →
     (
       (
         transcript.length ≤ 1 ∨
@@ -215,7 +215,7 @@ theorem secrecy_receiveUpdate_unfolded
       ) ∨ (
         ∃ previousTranscript i k,
           previousTranscript <:+ transcript ∧
-          tr.EventLoggedAt (RatchetEvent.ReceiveUpdate me recipient previousTranscript k) i ∧
+          tr.EventLoggedAt (RatchetEvent.receiveUpdate me recipient previousTranscript k) i ∧
           (∃ spk, LongTermKeys.LongTermKeyCompromised "Ratchet PKI" recipient spk (tr.prefix i)) ∧ (
             previousTranscript.length ≤ 2 ∨
             StateCompromised me previousTranscript tr ∨
@@ -226,21 +226,21 @@ theorem secrecy_receiveUpdate_unfolded
       )
     )
 := by
-  apply Trace.apply_Reachable_implies_Invariant
+  apply Trace.forall_reachable_of_forall_invariant
   intro tr h_trinv h_pub h_ev
   by_cases transcript.length ≤ 1
   · grind
   have := eventLogged_receiveUpdate_key_label me recipient transcript k tr (by grind) (by grind) (by grind)
-  have h_corrupt: (keyLabelMyTurn me recipient transcript).isCorrupt tr.erase := by grind [Label.canFlow]
-  have h_almost_theorem := keyLabelMyTurn_isCorrupt_implies _ _ _ _ h_corrupt
+  have h_corrupt: (keyLabelMyTurn me recipient transcript).IsCorrupt tr.erase := by grind [Label.CanFlow]
+  have h_almost_theorem := compromised_of_isCorrupt_keyLabelMyTurn _ _ _ _ h_corrupt
   cases h_almost_theorem
   · left; grind
   rename_i h_almost_theorem
   right
   obtain ⟨ previousTranscript, _ ⟩ := h_almost_theorem
   exists previousTranscript
-  have := logged_receive_update_implies_logged_previous_transcript me recipient transcript previousTranscript tr (by grind) (by grind) (by grind) (by grind) (by grind)
-  have := labelBeforeEvent_ltkLabel_isCorrupt_implies me recipient previousTranscript tr.erase (by grind) (by grind)
+  have := logged_previous_transcript_of_logged_receive_update me recipient transcript previousTranscript tr (by grind) (by grind) (by grind) (by grind) (by grind)
+  have := longTermKeyCompromised_of_isCorrupt_labelBeforeEvent_ltkLabel me recipient previousTranscript tr.erase (by grind) (by grind)
   grind
 
 /--
@@ -256,7 +256,7 @@ theorem secrecy_sendUpdate_unfolded
   : ∀ tr: ExecTrace,
     tr.Reachable transitionSystem →
     k.AttackerKnows tr →
-    tr.EventLogged (RatchetEvent.SendUpdate me recipient transcript k)  →
+    tr.EventLogged (RatchetEvent.sendUpdate me recipient transcript k)  →
     (
       (
         transcript.length ≤ 1 ∨
@@ -266,7 +266,7 @@ theorem secrecy_sendUpdate_unfolded
       ) ∨ (
         ∃ previousTranscript i k,
           previousTranscript <:+ transcript ∧
-          tr.EventLoggedAt (RatchetEvent.ReceiveUpdate me recipient previousTranscript k) i ∧
+          tr.EventLoggedAt (RatchetEvent.receiveUpdate me recipient previousTranscript k) i ∧
           (∃ spk, LongTermKeys.LongTermKeyCompromised "Ratchet PKI" recipient spk (tr.prefix i)) ∧ (
             previousTranscript.length ≤ 2 ∨
             StateCompromised me previousTranscript tr ∨
@@ -277,27 +277,27 @@ theorem secrecy_sendUpdate_unfolded
       )
     )
 := by
-  apply Trace.apply_Reachable_implies_Invariant
+  apply Trace.forall_reachable_of_forall_invariant
   intro tr h_trinv h_pub h_ev
   by_cases transcript.length ≤ 1
   · grind
-  have h_corrupt: (keyLabelOtherTurn me recipient transcript).isCorrupt tr.erase := by
-    have h_ev_inv := Trace.EventLogged_imp_EventInv _ _ h_trinv h_ev
-    simp [ProtocolEvent.EventInv.invariant] at h_ev_inv
-    grind [Label.canFlow]
-  have h_ev_tail: (∃ k, tr.erase.EventLogged (RatchetEvent.ReceiveUpdate me recipient transcript.tail k)) := by
-    have h_ev_inv := Trace.EventLogged_imp_EventInv _ _ h_trinv h_ev
-    simp [ProtocolEvent.EventInv.invariant] at h_ev_inv
+  have h_corrupt: (keyLabelOtherTurn me recipient transcript).IsCorrupt tr.erase := by
+    have h_ev_inv := Trace.eventInv_of_eventLogged _ _ h_trinv h_ev
+    simp [ProtocolEvent.EventInv.Invariant] at h_ev_inv
+    grind [Label.CanFlow]
+  have h_ev_tail: (∃ k, tr.erase.EventLogged (RatchetEvent.receiveUpdate me recipient transcript.tail k)) := by
+    have h_ev_inv := Trace.eventInv_of_eventLogged _ _ h_trinv h_ev
+    simp [ProtocolEvent.EventInv.Invariant] at h_ev_inv
     grind
-  have h_almost_theorem := keyLabelOtherTurn_isCorrupt_implies _ _ _ _ h_corrupt
+  have h_almost_theorem := compromised_of_isCorrupt_keyLabelOtherTurn _ _ _ _ h_corrupt
   cases h_almost_theorem
   · left; grind
   rename_i h_almost_theorem
   right
   obtain ⟨ previousTranscript, _ ⟩ := h_almost_theorem
   exists previousTranscript
-  have := logged_receive_update_implies_logged_previous_transcript me recipient transcript.tail previousTranscript tr (by grind) (by grind) (by grind) (by grind) (by grind)
-  have := labelBeforeEvent_ltkLabel_isCorrupt_implies me recipient previousTranscript tr.erase (by grind) (by grind)
+  have := logged_previous_transcript_of_logged_receive_update me recipient transcript.tail previousTranscript tr (by grind) (by grind) (by grind) (by grind) (by grind)
+  have := longTermKeyCompromised_of_isCorrupt_labelBeforeEvent_ltkLabel me recipient previousTranscript tr.erase (by grind) (by grind)
   grind [List.tail_suffix]
 
 /--

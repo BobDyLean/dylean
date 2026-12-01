@@ -47,7 +47,7 @@ public
 class TraceEntryHas (EntryT: Type) (α: Type) where
   inj: EntryT → α
   proj: α → Option EntryT
-  inj_proj_eq: ∀ x y, (proj x = some y) = (x = inj y)
+  proj_eq_some_iff_eq_inj: ∀ x y, (proj x = some y) = (x = inj y)
 
 public
 def Trace.append
@@ -58,7 +58,7 @@ def Trace.append
   ⟨ tr.toArray.push (TraceEntryHas.inj entry) ⟩
 
 public
-theorem Trace.append_le
+theorem Trace.le_append
   {EntryT α: Type} [TraceEntryHas EntryT α]
   (tr: Trace α) (entry: EntryT)
   : tr ≤ tr.append entry
@@ -72,7 +72,7 @@ def Trace.length {α: Type} (tr: Trace α) : Nat :=
   tr.toArray.size
 
 public
-theorem Trace.length_le
+theorem Trace.length.mono
   {α: Type} (tr1 tr2: Trace α)
   : tr1 ≤ tr2 →
     tr1.length ≤ tr2.length
@@ -81,10 +81,10 @@ theorem Trace.length_le
   dsimp only [LE.le, Trace.length]
   grind
 
-grind_pattern Trace.length_le => tr1 ≤ tr2, tr1.length
+grind_pattern Trace.length.mono => tr1 ≤ tr2, tr1.length
 
 public
-theorem Trace.append_length
+theorem Trace.length_append
   {EntryT α: Type} [TraceEntryHas EntryT α]
   (tr: Trace α) (entry: EntryT)
   : (tr.append entry).length = tr.length + 1
@@ -93,14 +93,14 @@ theorem Trace.append_length
   dsimp only [Trace.append, Trace.length]
   grind
 
-grind_pattern Trace.append_length => (tr.append entry).length
+grind_pattern Trace.length_append => (tr.append entry).length
 
 public
 def Trace.prefix {α: Type} (tr: Trace α) (i: Nat): Trace α :=
   ⟨ tr.toArray.take i ⟩
 
 public
-theorem Trace.prefix_length
+theorem Trace.length_prefix
   {α: Type}
   (tr: Trace α) (i: Nat)
   : (tr.prefix i).length = min tr.length i
@@ -109,10 +109,10 @@ theorem Trace.prefix_length
   dsimp only [Trace.prefix, Trace.length]
   grind
 
-grind_pattern Trace.prefix_length => (tr.prefix i).length
+grind_pattern Trace.length_prefix => (tr.prefix i).length
 
 public
-theorem Trace.prefix_le_self
+theorem Trace.prefix_le
   {α: Type}
   (tr: Trace α) (i: Nat)
   : tr.prefix i ≤ tr
@@ -121,10 +121,10 @@ theorem Trace.prefix_le_self
   dsimp only [Trace.prefix, LE.le]
   grind
 
-grind_pattern Trace.prefix_le_self => tr.prefix i
+grind_pattern Trace.prefix_le => tr.prefix i
 
 public
-theorem Trace.prefix_le_prefix
+theorem Trace.prefix.mono_index
   {α: Type}
   (tr: Trace α) (i1 i2: Nat)
   : i1 ≤ i2 →
@@ -134,11 +134,11 @@ theorem Trace.prefix_le_prefix
   dsimp only [Trace.prefix, LE.le]
   grind
 
-grind_pattern Trace.prefix_le_prefix => tr.prefix i1 ≤ tr.prefix i2
+grind_pattern Trace.prefix.mono_index => tr.prefix i1 ≤ tr.prefix i2
 
 @[simp, grind =]
 public
-theorem Trace.prefix_length_eq_self
+theorem Trace.prefix_length
   {α: Type}
   (tr: Trace α)
   : tr.prefix tr.length = tr
@@ -148,7 +148,7 @@ theorem Trace.prefix_length_eq_self
   simp
 
 public
-theorem Trace.prefix_ge_length_eq_self
+theorem Trace.prefix_of_length_le
   {α: Type}
   (tr: Trace α) (i: Nat)
   : tr.length ≤ i →
@@ -160,7 +160,7 @@ theorem Trace.prefix_ge_length_eq_self
   grind
 
 public
-theorem Trace.le_imp_prefix_eq
+theorem Trace.prefix_length_of_le
   {α: Type}
   (tr1 tr2: Trace α)
   : tr1 ≤ tr2 →
@@ -170,10 +170,10 @@ theorem Trace.le_imp_prefix_eq
   dsimp only [Trace.prefix, Trace.length, LE.le]
   grind
 
-grind_pattern Trace.le_imp_prefix_eq => tr1 ≤ tr2, tr2.prefix (tr1.length)
+grind_pattern Trace.prefix_length_of_le => tr1 ≤ tr2, tr2.prefix (tr1.length)
 
 public
-theorem Trace.le_imp_prefix_le_length_eq
+theorem Trace.prefix_eq_prefix_of_le
   {α: Type}
   (tr1 tr2: Trace α)
   (i: Nat)
@@ -185,10 +185,10 @@ theorem Trace.le_imp_prefix_le_length_eq
   dsimp only [Trace.prefix, Trace.length, LE.le]
   grind
 
-grind_pattern Trace.le_imp_prefix_le_length_eq => tr1 ≤ tr2, tr1.prefix i, tr2.prefix i
+grind_pattern Trace.prefix_eq_prefix_of_le => tr1 ≤ tr2, tr1.prefix i, tr2.prefix i
 
 public
-theorem Trace.prefix_prefix_le
+theorem Trace.prefix.mono_trace
   {α: Type}
   (tr1 tr2: Trace α) (i: Nat)
   : tr1 ≤ tr2 →
@@ -198,10 +198,10 @@ theorem Trace.prefix_prefix_le
   dsimp only [Trace.prefix, LE.le]
   grind
 
-grind_pattern Trace.prefix_prefix_le => tr1 ≤ tr2, tr1.prefix i, tr2.prefix i
+grind_pattern Trace.prefix.mono_trace => tr1 ≤ tr2, tr1.prefix i, tr2.prefix i
 
 public
-theorem Trace.append_prefix
+theorem Trace.prefix_append
   {EntryT α: Type} [TraceEntryHas EntryT α]
   (tr: Trace α) (entry: EntryT)
   (i: Nat) (h_i: i ≤ tr.length)
@@ -217,7 +217,7 @@ def Trace.at {α: Type} (tr: Trace α) (i: Nat) (h_i: i < tr.length): α :=
   tr.toArray[i]
 
 public
-theorem Trace.at_le
+theorem Trace.at.mono
   {α: Type} (tr1 tr2: Trace α) (i: Nat) (h_i: i < tr1.length)
   (h_le: tr1 ≤ tr2)
   : tr1.at i h_i = tr2.at i (by grind)
@@ -227,8 +227,8 @@ theorem Trace.at_le
   dsimp only [Trace.at, Trace.length, LE.le]
   grind
 
-grind_pattern Trace.at_le => tr1 ≤ tr2, tr1.at i h_i
-grind_pattern [grind_later] Trace.at_le => tr1 ≤ tr2, tr1.at i h_i
+grind_pattern Trace.at.mono => tr1 ≤ tr2, tr1.at i h_i
+grind_pattern [grind_mono] Trace.at.mono => tr1 ≤ tr2, tr1.at i h_i
 
 @[expose]
 public
@@ -243,7 +243,7 @@ def Trace.at?
     none
 
 public
-theorem Trace.at?_le
+theorem Trace.at?.mono
   {EntryT α: Type} [TraceEntryHas EntryT α]
   (tr1 tr2: Trace α) (i: Nat)
   : tr1 ≤ tr2 →
@@ -254,27 +254,27 @@ theorem Trace.at?_le
   simp only [Trace.at?]
   grind
 
-grind_pattern Trace.at?_le => tr1 ≤ tr2, tr1.at? (EntryT := EntryT) i
-grind_pattern [grind_later] Trace.at?_le => tr1 ≤ tr2, tr1.at? (EntryT := EntryT) i
+grind_pattern Trace.at?.mono => tr1 ≤ tr2, tr1.at? (EntryT := EntryT) i
+grind_pattern [grind_mono] Trace.at?.mono => tr1 ≤ tr2, tr1.at? (EntryT := EntryT) i
 
 public
-theorem Trace.at?_append
+theorem Trace.at?_append_length
   {EntryT α: Type} [TraceEntryHas EntryT α]
   (tr: Trace α) (entry: EntryT)
   : (tr.append entry).at? tr.length = some entry
 := by
-  grind [Trace.append, Trace.at?, Trace.at, Trace.length, TraceEntryHas.inj_proj_eq]
+  grind [Trace.append, Trace.at?, Trace.at, Trace.length, TraceEntryHas.proj_eq_some_iff_eq_inj]
 
 public
-theorem Trace.at?_eq_some
+theorem Trace.at?_eq_some_iff
   {EntryT α: Type} [TraceEntryHas EntryT α]
   (tr: Trace α) (i: Nat) (entry: EntryT)
   : (tr.at? i = some entry) = (∃ h_i: i < tr.length, tr.at i h_i = TraceEntryHas.inj entry)
 := by
-  grind [Trace.at?, TraceEntryHas.inj_proj_eq]
+  grind [Trace.at?, TraceEntryHas.proj_eq_some_iff_eq_inj]
 
 public
-theorem Trace.at?_eq_some_implies_length_le
+theorem Trace.lt_length_of_at?_eq_some
   {EntryT α: Type} [TraceEntryHas EntryT α]
   (tr: Trace α) (i: Nat)
   : match (tr.at? i: Option EntryT) with
@@ -283,7 +283,7 @@ theorem Trace.at?_eq_some_implies_length_le
 := by
   grind [Trace.at?]
 
-grind_pattern Trace.at?_eq_some_implies_length_le => (tr.at? i: Option EntryT)
+grind_pattern Trace.lt_length_of_at?_eq_some => (tr.at? i: Option EntryT)
 
 -- Execution trace
 
@@ -306,13 +306,13 @@ public
 class ExecTrace.HasStep (ExecEntryT1: Type) (ExecEntryT2: semiOutParam Type) where
   inj: ExecEntryT1 → ExecEntryT2
   proj: ExecEntryT2 → Option ExecEntryT1
-  inj_proj_eq: ∀ x y, (proj x = some y) = (x = inj y)
+  proj_eq_some_iff_eq_inj: ∀ x y, (proj x = some y) = (x = inj y)
 
 public
 instance instExecTraceHasItself [ExecTrace.Def]: ExecTrace.Has ExecTrace.Entry where
   inj x := x
   proj x := some x
-  inj_proj_eq := by grind
+  proj_eq_some_iff_eq_inj := by grind
 
 public
 instance instExecTraceHasStep
@@ -327,16 +327,16 @@ where
     match TraceEntryHas.proj (EntryT := ExecEntryT2) x with
     | none => none
     | some y => ExecTrace.HasStep.proj y
-  inj_proj_eq x y := by
-    have := TraceEntryHas.inj_proj_eq (EntryT := ExecEntryT2) x
-    have := ExecTrace.HasStep.inj_proj_eq (ExecEntryT1 := ExecEntryT1) (ExecEntryT2 := ExecEntryT2)
+  proj_eq_some_iff_eq_inj x y := by
+    have := TraceEntryHas.proj_eq_some_iff_eq_inj (EntryT := ExecEntryT2) x
+    have := ExecTrace.HasStep.proj_eq_some_iff_eq_inj (ExecEntryT1 := ExecEntryT1) (ExecEntryT2 := ExecEntryT2)
     grind
 
 public
 instance [ExecTrace.Def] (ExecEntryT: Type) [inst: ExecTrace.Has ExecEntryT]: TraceEntryHas ExecEntryT ExecTrace.Entry where
   inj := inst.inj
   proj := inst.proj
-  inj_proj_eq := inst.inj_proj_eq
+  proj_eq_some_iff_eq_inj := inst.proj_eq_some_iff_eq_inj
 
 @[grind inj]
 public
@@ -346,8 +346,8 @@ theorem TraceEntryHas.inj_injective
   : Function.Injective (TraceEntryHas.inj (EntryT := EntryT) (α := α))
 := by
   intro x1 x2
-  have := TraceEntryHas.inj_proj_eq (EntryT := EntryT) (α := α) (TraceEntryHas.inj x1) x1
-  have := TraceEntryHas.inj_proj_eq (EntryT := EntryT) (α := α) (TraceEntryHas.inj x2) x2
+  have := TraceEntryHas.proj_eq_some_iff_eq_inj (EntryT := EntryT) (α := α) (TraceEntryHas.inj x1) x1
+  have := TraceEntryHas.proj_eq_some_iff_eq_inj (EntryT := EntryT) (α := α) (TraceEntryHas.inj x2) x2
   grind
 
 public
@@ -367,7 +367,7 @@ instance instExecTraceCombineHasStep
       some (h ▸ entry.entry)
     else
       none
-  inj_proj_eq x y := by
+  proj_eq_some_iff_eq_inj x y := by
     cases x
     grind
 

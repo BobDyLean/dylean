@@ -9,25 +9,18 @@ variable [ExecTrace.Def]
 
 public
 structure Label [ExecTrace.Def] where
-  isCorrupt: ExecTrace → Prop
-  isCorruptLater:
-    ∀ tr1 tr2, tr1 ≤ tr2 → isCorrupt tr1 → isCorrupt tr2
+  IsCorrupt: ExecTrace → Prop
+  isCorrupt_mono:
+    ∀ tr1 tr2, tr1 ≤ tr2 → IsCorrupt tr1 → IsCorrupt tr2
     := by grind
 
-@[grind→, grind_later→]
-public
-theorem Label.isCorruptLater_grind (l: Label) (tr1 tr2: ExecTrace):
-  tr1 ≤ tr2 →
-  l.isCorrupt tr1 →
-  l.isCorrupt tr2
-  := by
-    exact l.isCorruptLater tr1 tr2
+attribute [grind→, grind_mono→] Label.isCorrupt_mono
 
 @[ext]
 public
 theorem Label.ext
   (l1 l2: Label)
-  : (∀ tr: ExecTrace, l1.isCorrupt tr = l2.isCorrupt tr) →
+  : (∀ tr: ExecTrace, l1.IsCorrupt tr = l2.IsCorrupt tr) →
   l1 = l2
   := by
     cases l1
@@ -37,42 +30,42 @@ theorem Label.ext
 
 @[expose]
 public
-def Label.canFlow (l1: Label) (l2: Label) (tr: ExecTrace): Prop :=
+def Label.CanFlow (l1: Label) (l2: Label) (tr: ExecTrace): Prop :=
   ∀ trLater,
     tr ≤ trLater →
-    l2.isCorrupt trLater → l1.isCorrupt trLater
+    l2.IsCorrupt trLater → l1.IsCorrupt trLater
 
-@[grind→, grind_later→]
+@[grind→, grind_mono→]
 public
-theorem Label.canFlowLater (l1: Label) (l2: Label) (tr1 tr2: ExecTrace):
+theorem Label.CanFlow.mono (l1: Label) (l2: Label) (tr1 tr2: ExecTrace):
   tr1 ≤ tr2 →
-  l1.canFlow l2 tr1 →
-  l1.canFlow l2 tr2
+  l1.CanFlow l2 tr1 →
+  l1.CanFlow l2 tr2
   := by
-    unfold Label.canFlow
+    unfold Label.CanFlow
     grind [Trace.le_trans]
 
 @[grind .]
 public
-theorem canFlowRefl (l: Label) (tr: ExecTrace):
-  l.canFlow l tr
+theorem Label.canFlow_refl (l: Label) (tr: ExecTrace):
+  l.CanFlow l tr
   := by
-    unfold Label.canFlow
+    unfold Label.CanFlow
     grind
 
 -- @[grind]
 public
-theorem canFlowTrans (l1: Label) (l2: Label) (l3: Label) (tr: ExecTrace):
-  l1.canFlow l2 tr →
-  l2.canFlow l3 tr →
-  l1.canFlow l3 tr
+theorem Label.canFlow_trans (l1: Label) (l2: Label) (l3: Label) (tr: ExecTrace):
+  l1.CanFlow l2 tr →
+  l2.CanFlow l3 tr →
+  l1.CanFlow l3 tr
   := by
-    unfold Label.canFlow
+    unfold Label.CanFlow
     grind
 
 public
-abbrev Label.equivalent (l1: Label) (l2: Label) (tr: ExecTrace): Prop :=
-  l1.canFlow l2 tr ∧
-  l2.canFlow l1 tr
+abbrev Label.Equivalent (l1: Label) (l2: Label) (tr: ExecTrace): Prop :=
+  l1.CanFlow l2 tr ∧
+  l2.CanFlow l1 tr
 
 end DY

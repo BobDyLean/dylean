@@ -10,30 +10,30 @@ public import Examples.SignedDH.Instance
 namespace DY.Example.SignedDH
 
 public
-theorem client_auth
+theorem client_authentication
   (client server: Participant)
   (xPk yPk k: Bytes)
   (time: Nat)
   : ∀ tr: ExecTrace,
     tr.Reachable transitionSystem →
-    tr.EventLoggedAt (SignedDHEvent.ClientFinishEvent client server xPk yPk k) time →
+    tr.EventLoggedAt (SignedDhEvent.clientFinish client server xPk yPk k) time →
     (
       let tr_before := tr.prefix time
-      tr_before.EventLogged (SignedDHEvent.ServerFinishEvent server xPk yPk k) ∨
+      tr_before.EventLogged (SignedDhEvent.serverFinish server xPk yPk k) ∨
       (∃ spk, LongTermKeys.LongTermKeyCompromised "SignedDH PKI" server spk tr_before)
     )
 := by
-  apply Trace.apply_Reachable_implies_Invariant
+  apply Trace.forall_reachable_of_forall_invariant
   intro tr h_trinv h_ev
-  have := Trace.EventLoggedAt_imp_EventInv _ _ _ h_trinv h_ev
-  simp [ProtocolEvent.EventInv.invariant, LongTermKeys.label] at this
+  have := Trace.eventInv_of_eventLoggedAt _ _ _ h_trinv h_ev
+  simp [ProtocolEvent.EventInv.Invariant, LongTermKeys.label] at this
   grind
 
 /--
-info: 'DY.Example.SignedDH.client_auth' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'DY.Example.SignedDH.client_authentication' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs in
-#print axioms client_auth
+#print axioms client_authentication
 
 public
 theorem client_secrecy
@@ -42,7 +42,7 @@ theorem client_secrecy
   : ∀ tr: ExecTrace,
     tr.Reachable transitionSystem →
     k.AttackerKnows tr →
-    tr.EventLoggedAt (SignedDHEvent.ClientFinishEvent client server xPk yPk k) time →
+    tr.EventLoggedAt (SignedDhEvent.clientFinish client server xPk yPk k) time →
     (
       let tr_before := tr.prefix time
       (∃ spk, LongTermKeys.LongTermKeyCompromised "SignedDH PKI" server spk tr_before) ∨
@@ -50,10 +50,10 @@ theorem client_secrecy
       ServerEphemeralStateCompromised server yPk tr
     )
 := by
-  apply Trace.apply_Reachable_implies_Invariant
+  apply Trace.forall_reachable_of_forall_invariant
   intro tr h_trinv h_pub h_ev
-  have := Trace.EventLoggedAt_imp_EventInv _ _ _ h_trinv h_ev
-  simp [ProtocolEvent.EventInv.invariant] at this
+  have := Trace.eventInv_of_eventLoggedAt _ _ _ h_trinv h_ev
+  simp [ProtocolEvent.EventInv.Invariant] at this
   simp_all [clientLabel, serverLabel, LongTermKeys.label]
   grind
 

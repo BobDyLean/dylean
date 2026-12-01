@@ -10,33 +10,33 @@ public import Examples.SignedDHKEM.Instance
 namespace DY.Example.SignedDHKEM
 
 public
-theorem client_auth
+theorem client_authentication
   (client server: Participant)
   (xPk yPk zPk k: Bytes)
   (time: Nat)
   : ∀ tr: ExecTrace,
     tr.Reachable transitionSystem →
-    tr.EventLoggedAt (SignedDHKEMEvent.ClientFinishEvent client server xPk yPk zPk k) time →
+    tr.EventLoggedAt (SignedDhKemEvent.clientFinish client server xPk yPk zPk k) time →
     (
       let tr_before := tr.prefix time
-      tr_before.EventLogged (SignedDHKEMEvent.ServerFinishEvent server xPk yPk zPk k) ∨
+      tr_before.EventLogged (SignedDhKemEvent.serverFinish server xPk yPk zPk k) ∨
       (∃ spk,
         LongTermKeys.LongTermKeyCompromised "SignedDHKEM PKI" server spk tr_before ∨
         Signature'.Broken.ThisVkHasBeenBroken spk tr_before
       )
     )
 := by
-  apply Trace.apply_Reachable_implies_Invariant
+  apply Trace.forall_reachable_of_forall_invariant
   intro tr h_trinv h_ev
-  have := Trace.EventLoggedAt_imp_EventInv _ _ _ h_trinv h_ev
-  simp [ProtocolEvent.EventInv.invariant, LongTermKeys.label, mkLongTermLabel, Signature'.Broken.label] at this
+  have := Trace.eventInv_of_eventLoggedAt _ _ _ h_trinv h_ev
+  simp [ProtocolEvent.EventInv.Invariant, LongTermKeys.label, mkLongTermKeyLabel, Signature'.Broken.label] at this
   grind
 
 /--
-info: 'DY.Example.SignedDHKEM.client_auth' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'DY.Example.SignedDHKEM.client_authentication' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs in
-#print axioms client_auth
+#print axioms client_authentication
 
 public
 theorem client_secrecy
@@ -45,7 +45,7 @@ theorem client_secrecy
   : ∀ tr: ExecTrace,
     tr.Reachable transitionSystem →
     k.AttackerKnows tr →
-    tr.EventLoggedAt (SignedDHKEMEvent.ClientFinishEvent client server xPk yPk zPk k) time →
+    tr.EventLoggedAt (SignedDhKemEvent.clientFinish client server xPk yPk zPk k) time →
     (
       let tr_before := tr.prefix time
       (
@@ -56,22 +56,22 @@ theorem client_secrecy
       ) ∨
       (
         (
-          ClientEphemeralDHStateCompromised client xPk tr ∨
+          ClientEphemeralDhStateCompromised client xPk tr ∨
           DiffieHellman'.Broken.ThisDhPkHasBeenBroken xPk tr ∨
           DiffieHellman'.Broken.ThisDhPkHasBeenBroken yPk tr
         ) ∧ (
-          ClientEphemeralKEMStateCompromised client zPk tr ∨
+          ClientEphemeralKemStateCompromised client zPk tr ∨
           KEM.Broken.ThisKemPkHasBeenBroken zPk tr
         )
       ) ∨
       ServerEphemeralStateCompromised server xPk yPk zPk tr
     )
 := by
-  apply Trace.apply_Reachable_implies_Invariant
+  apply Trace.forall_reachable_of_forall_invariant
   intro tr h_trinv h_pub h_ev
-  have := Trace.EventLoggedAt_imp_EventInv _ _ _ h_trinv h_ev
-  simp [ProtocolEvent.EventInv.invariant] at this
-  simp_all [clientDhLabel, clientKemLabel, serverLabel, mkLongTermLabel, LongTermKeys.label, KEM.Broken.label, DiffieHellman'.Broken.label, Signature'.Broken.label]
+  have := Trace.eventInv_of_eventLoggedAt _ _ _ h_trinv h_ev
+  simp [ProtocolEvent.EventInv.Invariant] at this
+  simp_all [clientDhLabel, clientKemLabel, serverLabel, mkLongTermKeyLabel, LongTermKeys.label, KEM.Broken.label, DiffieHellman'.Broken.label, Signature'.Broken.label]
   grind
 
 /--

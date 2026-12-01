@@ -19,15 +19,15 @@ instance: HasSubset (Set α) where
 
 @[expose]
 public
-def IsMonotonic {α: Type u} (f: Set α → Set α): Prop :=
+def Monotone {α: Type u} (f: Set α → Set α): Prop :=
   ∀ set1 set2: Set α,
     (∀ x, set1 x → set2 x) →
     (∀ x, f set1 x → f set2 x)
 
-theorem IsMonotonic_eq
+theorem monotone_iff
   {α: Type u}
   (f: Set α → Set α)
-  : IsMonotonic f = (∀ set1 set2, set1 ⊆ set2 → f set1 ⊆ f set2)
+  : Monotone f = (∀ set1 set2, set1 ⊆ set2 → f set1 ⊆ f set2)
 := rfl
 
 @[expose]
@@ -36,42 +36,42 @@ def combine {α: Type u} {Id: Type} (fs: Id → (Set α → Set α)) (set: Set �
   fun x => ∃ id, fs id set x
 
 public
-theorem combine_isMonotonic
+theorem combine_monotone
   {α: Type u}
   {Id: Type}
   (fs: Id → (Set α → Set α))
-  (h_fs: ∀ id, IsMonotonic (fs id))
-  : IsMonotonic (combine fs)
+  (h_fs: ∀ id, Monotone (fs id))
+  : Monotone (combine fs)
   := by
     intro s1 s2 h_subset x ⟨ id, _ ⟩
-    simp_all only [IsMonotonic, combine]
+    simp_all only [Monotone, combine]
     exists id
     grind
 
 public
-def mkLeastFixpoint {α: Type u} (f: Set α → Set α): Set α :=
+def lfp {α: Type u} (f: Set α → Set α): Set α :=
   fun x =>
     ∀ s: Set α, f s ⊆ s → s x
 
 public
-theorem mkLeastFixpoint_is_fixpoint
+theorem map_lfp
   {α: Type u}
   (f: Set α → Set α)
-  (h_mono: IsMonotonic f)
-  : f (mkLeastFixpoint f) = mkLeastFixpoint f
+  (h_mono: Monotone f)
+  : f (lfp f) = lfp f
 := by
   let D: Set α → Prop := fun s => f s ⊆ s
   let l: Set α := fun x => ∀ s, D s → s x
-  have: ∀ s, D s → D (f s) := by grind [IsMonotonic_eq]
+  have: ∀ s, D s → D (f s) := by grind [monotone_iff]
   have: ∀ s, D s → l ⊆ s := by
-    dsimp only [mkLeastFixpoint, Subset, D]
+    dsimp only [lfp, Subset, D]
     intro s h1 h2 h3
     exact h3 s h1
   have: ∀ s, D s → f l ⊆ s := by
     intro s h
     have: f s ⊆ s := by grind
     have: l ⊆ s := by grind
-    have: f l ⊆ f s := by grind [IsMonotonic_eq]
+    have: f l ⊆ f s := by grind [monotone_iff]
     simp_all [Subset]
   have: f l ⊆ l := by
     subst D l
@@ -79,19 +79,19 @@ theorem mkLeastFixpoint_is_fixpoint
   have: D l := by grind
   have: D (f l) := by grind
   simp_all [Subset]
-  unfold mkLeastFixpoint
+  unfold lfp
   grind
 
 public
-theorem mkLeastFixpoint_is_least
+theorem lfp_le
   {α: Type u}
   (f: Set α → Set α)
-  (_: IsMonotonic f)
+  (_: Monotone f)
   (set: Set α)
   :
   (∀ x, f set x → set x) →
-  (∀ x, mkLeastFixpoint f x → set x)
+  (∀ x, lfp f x → set x)
 := by
-  simp_all [IsMonotonic_eq, Subset, mkLeastFixpoint]
+  simp_all [monotone_iff, Subset, lfp]
 
 end DY.Fixpoint
