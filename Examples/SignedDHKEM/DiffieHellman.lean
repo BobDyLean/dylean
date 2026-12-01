@@ -11,12 +11,12 @@ public import DY.Meta
 namespace DY.DiffieHellman'
 
 public
-class CanDH (Bytes: Type u) where
+class CanDh (Bytes: Type u) where
   dhPk: (sk: Bytes) → Bytes
   dh: (pk: Bytes) → (sk: Bytes) → Bytes
 
-export CanDH (dhPk)
-export CanDH (dh)
+export CanDh (dhPk)
+export CanDh (dh)
 
 section Constructors
 
@@ -44,8 +44,8 @@ instance: ALaCarte.Representable BytesPart.Functor where
   | {id, data, as} =>
     let sk := as[0]
     { sk }
-  from_to | {sk} => by rfl
-  to_from
+  fromRepr_toRepr | {sk} => by rfl
+  toRepr_fromRepr
   | {id, data, as} => by
     simp_all <;> grind
   sizeOf_eq | {sk} => by simp +arith [ALaCarte.FunctorSizeOf.sizeOf]
@@ -98,8 +98,8 @@ instance: ALaCarte.Representable BytesPart.Functor where
     let pk := as[0]
     let sk := as[1]
     { pk, sk }
-  from_to | {pk, sk} => by rfl
-  to_from
+  fromRepr_toRepr | {pk, sk} => by rfl
+  toRepr_fromRepr
   | {id, data, as} => by
     simp_all <;> grind
   sizeOf_eq | {pk, sk} => by simp +arith [ALaCarte.FunctorSizeOf.sizeOf]
@@ -128,7 +128,7 @@ public
 abbrev Dh.BytesPart.Functor.pack (x: Dh.BytesPart.Functor Bytes) := BytesView.pack x
 
 public
-instance: CanDH Bytes where
+instance: CanDh Bytes where
   dhPk sk :=
     ({sk}: DhPk.BytesPart.Functor Bytes).pack
 
@@ -143,14 +143,14 @@ instance: CanDH Bytes where
       ({sk, pk}: Dh.BytesPart.Functor Bytes).pack
 
 public
-theorem dh_commutes
+theorem dh_comm
   (sk1 sk2: Bytes)
   : dh (dhPk sk1) sk2 = dh (dhPk sk2) sk1
 := by
-  simp only [dhPk, dh, BytesView.view_pack]
+  simp only [dhPk, dh, BytesView.view?_pack]
   grind
 
-grind_pattern dh_commutes => dh (dhPk sk1) sk2, dh (dhPk sk2) sk1
+grind_pattern dh_comm => dh (dhPk sk1) sk2, dh (dhPk sk2) sk1
 
 end Constructors
 
@@ -158,14 +158,14 @@ section AttackerKnowledge
 
 public
 def dhPk.attackerKnows [Bytes.Def] [Bytes.Has BytesPart.Functor]: Bytes.AttackerKnows.Part BytesPart.Functor where
-  pred p out :=
+  Pred p out :=
     ∃ sk,
       out = dhPk sk ∧
       p sk
 
 public
 def dh.attackerKnows [Bytes.Def] [Bytes.Has BytesPart.Functor]: Bytes.AttackerKnows.Part BytesPart.Functor where
-  pred p out :=
+  Pred p out :=
     ∃ pk sk,
       out = dh pk sk ∧
       p pk ∧
@@ -180,25 +180,25 @@ variable [ExecTrace.Def] [Trace.BaseAttackerKnows.Def]
 variable [Bytes.AttackerKnows.Def] [Bytes.AttackerKnows.Has attackerKnows]
 
 public
-theorem attacker_knows_dhPk
+theorem attackerKnows_dhPk
   (sk: Bytes) (tr: ExecTrace)
   : sk.AttackerKnows tr →
     (dhPk sk).AttackerKnows tr
 := by
   intro h_inp
-  apply Bytes.AttackerKnows.prove dhPk.attackerKnows
+  apply Bytes.AttackerKnows.of_operation dhPk.attackerKnows
   simp only [dhPk.attackerKnows]
   grind
 
 public
-theorem attacker_knows_dh
+theorem attackerKnows_dh
   (pk sk: Bytes) (tr: ExecTrace)
   : pk.AttackerKnows tr →
     sk.AttackerKnows tr →
     (dh pk sk).AttackerKnows tr
 := by
   intro h_pk h_sk
-  apply Bytes.AttackerKnows.prove dh.attackerKnows
+  apply Bytes.AttackerKnows.of_operation dh.attackerKnows
   simp only [dh.attackerKnows]
   grind
 
@@ -248,7 +248,7 @@ public
 def ThisDhPkHasBeenBroken (brokenPk: Bytes) (tr: ExecTrace): Prop :=
   tr.EventLogged ({brokenPk}: BrokenDhEvent)
 
-theorem ThisDhPkHasBeenBroken_later
+theorem ThisDhPkHasBeenBroken.mono
   (brokenPk: Bytes) (tr1 tr2: ExecTrace)
   : tr1 ≤ tr2 →
     ThisDhPkHasBeenBroken brokenPk tr1 →
@@ -257,13 +257,13 @@ theorem ThisDhPkHasBeenBroken_later
   simp only [ThisDhPkHasBeenBroken]
   grind
 
-grind_pattern ThisDhPkHasBeenBroken_later => tr1 ≤ tr2, ThisDhPkHasBeenBroken brokenPk tr1
+grind_pattern ThisDhPkHasBeenBroken.mono => tr1 ≤ tr2, ThisDhPkHasBeenBroken brokenPk tr1
 
 public
 def OneDhPkHasBeenBroken (tr: ExecTrace): Prop :=
   ∃ brokenPk, ThisDhPkHasBeenBroken brokenPk tr
 
-theorem OneDhPkHasBeenBroken_later
+theorem OneDhPkHasBeenBroken.mono
   (tr1 tr2: ExecTrace)
   : tr1 ≤ tr2 →
     OneDhPkHasBeenBroken tr1 →
@@ -272,12 +272,12 @@ theorem OneDhPkHasBeenBroken_later
   simp only [OneDhPkHasBeenBroken]
   grind
 
-grind_pattern OneDhPkHasBeenBroken_later => tr1 ≤ tr2, OneDhPkHasBeenBroken tr1
+grind_pattern OneDhPkHasBeenBroken.mono => tr1 ≤ tr2, OneDhPkHasBeenBroken tr1
 
 @[expose]
 public
 def label (brokenPk: Bytes): Label where
-  isCorrupt tr := ThisDhPkHasBeenBroken brokenPk tr
+  IsCorrupt tr := ThisDhPkHasBeenBroken brokenPk tr
 
 variable [Bytes.Has DiffieHellman'.BytesPart.Functor]
 variable [ExecTrace.Has Network.TracePart.Exec]
@@ -306,7 +306,7 @@ variable [ExecTrace.Has Broken.TracePart.Exec]
 
 public
 def DhPk.BytesPart.invariants: Bytes.Invariants.Part DhPk.BytesPart.Functor where
-  well_formed := fun {sk := sk} rec tr =>
+  WellFormed := fun {sk := sk} rec tr =>
     (rec sk) tr
 
   usage := fun {sk := sk} rec tr =>
@@ -315,8 +315,8 @@ def DhPk.BytesPart.invariants: Bytes.Invariants.Part DhPk.BytesPart.Functor wher
   label := fun {sk := sk} rec tr =>
     Label.pub
 
-  invariant := fun {sk := sk} rec tr =>
-    (sk.label tr).canFlow (Broken.label (dhPk sk)) tr.erase ∧
+  Invariant := fun {sk := sk} rec tr =>
+    (sk.label tr).CanFlow (Broken.label (dhPk sk)) tr.erase ∧
     (rec sk) tr
 
 public
@@ -334,12 +334,12 @@ variable [Bytes.Invariants.Def] [Bytes.Invariants.Has DhPk.BytesPart.invariants]
 
 @[simp]
 public
-theorem dhPk.WellFormed
+theorem dhPk.wellFormed
   (sk: Bytes) (tr: ProofTrace)
   :
     (dhPk sk).WellFormed tr = sk.WellFormed tr
 := by
-  simp [dhPk, Bytes.WellFormed.eq, DhPk.BytesPart.invariants]
+  simp [dhPk, Bytes.wellFormed_pack, DhPk.BytesPart.invariants]
 
 @[simp]
 public
@@ -347,18 +347,18 @@ theorem dhPk.label
   (sk: Bytes) (tr: ProofTrace)
   : (dhPk sk).label tr = Label.pub
 := by
-  simp [dhPk, Bytes.label.eq, DhPk.BytesPart.invariants]
+  simp [dhPk, Bytes.label_pack, DhPk.BytesPart.invariants]
 
 @[simp]
 public
-theorem dhPk.Invariant
+theorem dhPk.invariant
   (sk: Bytes) (tr: ProofTrace)
   :
     sk.Invariant tr →
-    (sk.label tr).canFlow (Broken.label (dhPk sk)) tr.erase →
+    (sk.label tr).CanFlow (Broken.label (dhPk sk)) tr.erase →
     (dhPk sk).Invariant tr
 := by
-  simp [dhPk, Bytes.Invariant.eq, DhPk.BytesPart.invariants]
+  simp [dhPk, Bytes.invariant_pack, DhPk.BytesPart.invariants]
   grind
 
 end DhPkLemmas
@@ -371,7 +371,7 @@ variable [ExecTrace.Has Broken.TracePart.Exec]
 
 public
 def Dh.BytesPart.invariants: Bytes.Invariants.Part Dh.BytesPart.Functor where
-  well_formed := fun {pk, sk} rec tr =>
+  WellFormed := fun {pk, sk} rec tr =>
       (rec pk) tr ∧
       (rec sk) tr
 
@@ -384,13 +384,13 @@ def Dh.BytesPart.invariants: Bytes.Invariants.Part Dh.BytesPart.Functor where
     | some {sk := sk2} =>
       Label.join ((rec sk) tr) ((rec sk2) tr)
 
-  invariant := fun {pk, sk} rec tr =>
+  Invariant := fun {pk, sk} rec tr =>
       (rec pk) tr ∧
       (rec sk) tr
 
 public
 theorem Dh.BytesPart.invariantsLawful [Bytes.Invariants.Def] [Bytes.Invariants.Has DhPk.BytesPart.invariants]: Bytes.Invariants.Part.Lawful Dh.BytesPart.invariants where
-  label_later := by
+  label_mono := by
     intro _ x rec tr1 tr2
     cases x
     simp_all [DhPk.BytesPart.invariants, BytesPart.invariants, DY.ALaCarte.FunctorSizeOf.sizeOf] <;> grind
@@ -432,12 +432,12 @@ theorem DiffieHellman'.dhPk_extractDhSk (b: Bytes):
 variable [ExecTrace.Def] [ProofTrace.Def]
 variable [ExecTrace.Has DiffieHellman'.Broken.TracePart.Exec]
 
-theorem DiffieHellman'.extractDhSk.preserves_WellFormed
+theorem DiffieHellman'.extractDhSk.preservesWellFormed
   [Bytes.Invariants.Def] [Bytes.Invariants.Has DiffieHellman'.BytesPart.invariants]
 : ExtractPreservesWellFormed extractDhSk
 := by
   simp [ExtractPreservesWellFormed]
-  grind [DiffieHellman'.dhPk_extractDhSk, DiffieHellman'.dhPk.WellFormed]
+  grind [DiffieHellman'.dhPk_extractDhSk, DiffieHellman'.dhPk.wellFormed]
 
 public
 noncomputable
@@ -460,10 +460,10 @@ theorem Bytes.dhSkLabel'_dhPk
 grind_pattern Bytes.dhSkLabel'_dhPk => (DiffieHellman'.dhPk sk).dhSkLabel' tr
 
 public
-theorem Bytes.dhSkLabel'_later
+theorem Bytes.dhSkLabel'.mono
   [Bytes.Invariants.Def]
   [Bytes.Invariants.Has DiffieHellman'.BytesPart.invariants]
-  [Bytes.label_later.Proof]
+  [Bytes.label.mono.Proof]
   (b: Bytes) (tr1 tr2: ProofTrace)
   :
     b.WellFormed tr1 →
@@ -471,12 +471,12 @@ theorem Bytes.dhSkLabel'_later
     b.dhSkLabel' tr1 = b.dhSkLabel' tr2
 := by
   simp [Bytes.dhSkLabel']
-  apply Bytes.xxxLabel_later DiffieHellman'.extractDhSk DiffieHellman'.extractDhSk.preserves_WellFormed
+  apply Bytes.xxxLabel.mono DiffieHellman'.extractDhSk DiffieHellman'.extractDhSk.preservesWellFormed
 
-grind_pattern Bytes.dhSkLabel'_later => tr1 ≤ tr2, b.dhSkLabel' tr1
+grind_pattern Bytes.dhSkLabel'.mono => tr1 ≤ tr2, b.dhSkLabel' tr1
 
 public
-theorem Bytes.dhSkLabel'_later_fast
+theorem Bytes.dhSkLabel'.mono_fast
   [Bytes.Invariants.Def] [Bytes.Invariants.Lawful]
   [Bytes.Invariants.Has DiffieHellman'.BytesPart.invariants]
   (b: Bytes) (tr1 tr2: ProofTrace)
@@ -486,7 +486,7 @@ theorem Bytes.dhSkLabel'_later_fast
     b.dhSkLabel' tr1 = b.dhSkLabel' tr2
 := by grind
 
-grind_pattern [grind_later] Bytes.dhSkLabel'_later_fast => tr1 ≤ tr2, b.dhSkLabel' tr1
+grind_pattern [grind_mono] Bytes.dhSkLabel'.mono_fast => tr1 ≤ tr2, b.dhSkLabel' tr1
 
 end ExtractDhSk
 
@@ -500,7 +500,7 @@ variable [Bytes.Invariants.Def] [Bytes.Invariants.Has BytesPart.invariants]
 
 @[simp]
 public
-theorem dh.WellFormed
+theorem dh.wellFormed
   (pk sk: Bytes) (tr: ProofTrace)
   : (dh pk sk).WellFormed tr = (pk.WellFormed tr ∧ sk.WellFormed tr)
 := by
@@ -511,7 +511,7 @@ theorem dh.WellFormed
     split
     all_goals
       simp [Dh.BytesPart.invariants, DhPk.BytesPart.invariants]
-      grind [dhPk.WellFormed]
+      grind [dhPk.wellFormed]
   · simp [Dh.BytesPart.invariants]
 
 @[simp]
@@ -524,19 +524,19 @@ theorem dh.label
   split
   · split
     all_goals
-      simp only [Bytes.label.eq, Dh.BytesPart.invariants, Bytes.dhSkLabel', Bytes.xxxLabel, extractDhSk]
+      simp only [Bytes.label_pack, Dh.BytesPart.invariants, Bytes.dhSkLabel', Bytes.xxxLabel, extractDhSk]
       grind
-  · simp only [Bytes.label.eq, Dh.BytesPart.invariants, Bytes.dhSkLabel', Bytes.xxxLabel, extractDhSk]
+  · simp only [Bytes.label_pack, Dh.BytesPart.invariants, Bytes.dhSkLabel', Bytes.xxxLabel, extractDhSk]
     grind
 
 @[simp]
 public
-theorem dh.Invariant
+theorem dh.invariant
   (pk sk: Bytes) (tr: ProofTrace)
   : (
       pk.Invariant tr ∧
       sk.Invariant tr ∧
-      (sk.label tr).canFlow (Broken.label (dhPk sk)) tr.erase
+      (sk.label tr).CanFlow (Broken.label (dhPk sk)) tr.erase
     ) → (
       (dh pk sk).Invariant tr
     )
@@ -570,7 +570,7 @@ instance
     (dhPk sk)
     (fun tr =>
       sk.Invariant tr ∧
-      (sk.label tr).canFlow (Broken.label (dhPk sk)) tr.erase
+      (sk.label tr).CanFlow (Broken.label (dhPk sk)) tr.erase
     )
     (fun res tr =>
       res.Invariant tr ∧
@@ -579,7 +579,7 @@ instance
     )
   where
     pf := by
-      grind [dhPk.Invariant, dhPk.label]
+      grind [dhPk.invariant, dhPk.label]
 
 public
 instance
@@ -588,7 +588,7 @@ instance
     (dh pk sk)
     (fun tr =>
       sk.Invariant tr ∧
-      (sk.label tr).canFlow (Broken.label (dhPk sk)) tr.erase ∧
+      (sk.label tr).CanFlow (Broken.label (dhPk sk)) tr.erase ∧
       pk.Publishable tr
       -- and usage
     )
@@ -599,7 +599,7 @@ instance
     )
   where
     pf := by
-      grind [dh.Invariant, dh.label]
+      grind [dh.invariant, dh.label]
 
 end HoareTriples
 
@@ -612,27 +612,27 @@ variable [ExecTrace.Has Broken.TracePart.Exec]
 variable [Bytes.Invariants.Has BytesPart.invariants]
 
 public
-instance: Bytes.AttackerKnows_implies_Publishable.Part dhPk.attackerKnows where
+instance: Bytes.publishable_of_attackerKnows.Part dhPk.attackerKnows where
   pf := by
     simp only [dhPk.attackerKnows]
     intro out tr h_tr ⟨sk, ⟨ h_out, h_sk ⟩⟩
     subst h_out
     simp_all [Bytes.Publishable]
-    grind [dhPk.Invariant, canFlowTrans]
+    grind [dhPk.invariant, Label.canFlow_trans]
 
 public
-instance: Bytes.AttackerKnows_implies_Publishable.Part dh.attackerKnows where
+instance: Bytes.publishable_of_attackerKnows.Part dh.attackerKnows where
   pf := by
     simp only [dh.attackerKnows]
     intro out tr h_tr ⟨pk, sk, ⟨ h_out, h_inputs ⟩⟩
     subst h_out
     simp_all [Bytes.Publishable]
-    grind [dh.Invariant, canFlowTrans]
+    grind [dh.invariant, Label.canFlow_trans]
 
 end AttackerKnowledgeTheorem
 section AttackerKnowledgeTheorem
 
-#combine [Bytes.Has BytesPart.Functor] [ExecTrace.Has Broken.TracePart.Exec] [Bytes.Invariants.Has BytesPart.invariants] into Bytes.AttackerKnows_implies_Publishable.merge from
+#combine [Bytes.Has BytesPart.Functor] [ExecTrace.Has Broken.TracePart.Exec] [Bytes.Invariants.Has BytesPart.invariants] into Bytes.publishable_of_attackerKnows.merge from
   dhPk,
   dh
 
@@ -653,7 +653,7 @@ theorem dhPkInvert.proof (pk: Bytes)
     (fun sk tr => sk.Publishable tr)
 := by
   apply HoareTriple.mk
-  dsimp only [hoareTriple, wp, OptionT.run]
+  dsimp only [Triple, wp, OptionT.run]
   intro tr h_pk h_tr
   split
   · grind
@@ -661,19 +661,19 @@ theorem dhPkInvert.proof (pk: Bytes)
   have: pk = dhPk sk := by grind [dhPk_dhPkInvert pk]
   have h: (dhPk sk).Publishable tr := by grind
   simp only [dhPk, Bytes.Publishable] at h
-  simp only [Bytes.Invariant.eq, DiffieHellman'.DhPk.BytesPart.invariants] at h
-  simp only [Label.canFlow, Broken.label, Broken.ThisDhPkHasBeenBroken] at h
+  simp only [Bytes.invariant_pack, DiffieHellman'.DhPk.BytesPart.invariants] at h
+  simp only [Label.CanFlow, Broken.label, Broken.ThisDhPkHasBeenBroken] at h
   simp only [Bytes.Publishable]
   grind
 
 public
 instance: ProtocolEvent.EventInv (BrokenDhEvent) where
-  invariant _ _ := True
+  Invariant _ _ := True
 
 #combine into
   ProofTrace,
   Trace.Invariant,
-  Trace.BaseAttackerKnows_implies_Publishable,
+  Trace.publishable_of_baseAttackerKnows,
 from ProtocolEvent Broken.BrokenDhEvent
 
 variable [Bytes.Invariants.Lawful]
@@ -691,12 +691,12 @@ theorem breakDhPk.proof (msgHandle: Nat)
 := by
   unfold breakDhPk
   step
-  step by simp [ProtocolEvent.EventInv.invariant]
+  step by simp [ProtocolEvent.EventInv.Invariant]
   step
   step
   grind
 
-public instance: Trace.Reachable_implies_Invariant.Part breakDhPk.transitionSystem := .mk (fun (msgHandle) => breakDhPk.proof msgHandle)
+public instance: Trace.invariant_of_reachable.Part breakDhPk.transitionSystem := .mk (fun (msgHandle) => breakDhPk.proof msgHandle)
 
 end Broken
 

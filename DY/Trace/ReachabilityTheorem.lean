@@ -12,7 +12,7 @@ namespace DY
 variable [ExecTrace.Def] [ProofTrace.Def] [Trace.Invariant.Def]
 
 public
-class Trace.Reachable_implies_Invariant.Part (config: TransitionSystem) where
+class Trace.invariant_of_reachable.Part (config: TransitionSystem) where
   pf:
     ∀ input,
       HoareTriple
@@ -24,16 +24,16 @@ public
 instance
   {α: Type}
   (configs: α → TransitionSystem)
-  [insts: ∀ id, Trace.Reachable_implies_Invariant.Part (configs id)]
-  : Trace.Reachable_implies_Invariant.Part (.combine configs)
+  [insts: ∀ id, Trace.invariant_of_reachable.Part (configs id)]
+  : Trace.invariant_of_reachable.Part (.combine configs)
 where
   pf := fun ⟨ id, x ⟩ =>
     (insts id).pf x
 
 public
-theorem Trace.Reachable_implies_Invariant
+theorem Trace.invariant_of_reachable
   (config: TransitionSystem)
-  [inst: Trace.Reachable_implies_Invariant.Part config]
+  [inst: Trace.invariant_of_reachable.Part config]
   (trExec: ExecTrace)
   : trExec.Reachable config →
     ∃ trProof: ProofTrace,
@@ -53,9 +53,9 @@ theorem Trace.Reachable_implies_Invariant
   grind
 
 public
-theorem Trace.apply_Reachable_implies_Invariant
+theorem Trace.forall_reachable_of_forall_invariant
   {config: TransitionSystem}
-  [inst: Trace.Reachable_implies_Invariant.Part config]
+  [inst: Trace.invariant_of_reachable.Part config]
   {p: ExecTrace → Prop}
   : (
       ∀ trProof: ProofTrace,
@@ -68,18 +68,18 @@ theorem Trace.apply_Reachable_implies_Invariant
     )
 := by
   intro h trExec h_reach
-  grind [Trace.Reachable_implies_Invariant config trExec h_reach]
+  grind [Trace.invariant_of_reachable config trExec h_reach]
 
 namespace Meta.CombineMacro
 
 macro_rules
-  | `(command| #combine_one $_options* Trace.Reachable_implies_Invariant $params* from $sources,*) => do
+  | `(command| #combine_one $_options* Trace.invariant_of_reachable $params* from $sources,*) => do
     let sources := sources.getElems
 
     let combined ← combineTypeclass params sources  <| .makeSimple {
       refereeName := `transitionSystem
       combineName := ``DY.TransitionSystem.combine
-      outTypeName := ``DY.Trace.Reachable_implies_Invariant.Part
+      outTypeName := ``DY.Trace.invariant_of_reachable.Part
     }
 
     return Lean.mkNullNode (combined)

@@ -43,8 +43,8 @@ instance: ALaCarte.Representable BytesPart.Functor where
   | {id, data, as} =>
     let sk := as[0]
     { sk }
-  from_to | {sk} => by rfl
-  to_from
+  fromRepr_toRepr | {sk} => by rfl
+  toRepr_fromRepr
   | {id, data, as} => by
     simp_all <;> grind
   sizeOf_eq | {sk} => by simp +arith [ALaCarte.FunctorSizeOf.sizeOf]
@@ -88,8 +88,8 @@ instance: ALaCarte.Representable BytesPart.Functor where
     let nonce := as[1]
     let msg := as[2]
     { sk, nonce, msg }
-  from_to | {sk, nonce, msg} => by rfl
-  to_from
+  fromRepr_toRepr | {sk, nonce, msg} => by rfl
+  toRepr_fromRepr
   | {id, data, as} => by
     simp_all <;> grind
   sizeOf_eq | {sk, nonce, msg} => by simp +arith [ALaCarte.FunctorSizeOf.sizeOf]
@@ -143,14 +143,14 @@ section AttackerKnowledge
 
 public
 def vk.attackerKnows [Bytes.Def] [Bytes.Has BytesPart.Functor]: Bytes.AttackerKnows.Part BytesPart.Functor where
-  pred p out :=
+  Pred p out :=
     ∃ sk,
       out = vk sk ∧
       p sk
 
 public
 def sign.attackerKnows [Bytes.Def] [Bytes.Has BytesPart.Functor]: Bytes.AttackerKnows.Part BytesPart.Functor where
-  pred p out :=
+  Pred p out :=
     ∃ sk nonce msg,
       out = sign sk nonce msg ∧
       p sk ∧
@@ -166,18 +166,18 @@ variable [ExecTrace.Def] [Trace.BaseAttackerKnows.Def]
 variable [Bytes.AttackerKnows.Def] [Bytes.AttackerKnows.Has attackerKnows]
 
 public
-theorem attacker_knows_vk
+theorem attackerKnows_vk
   (sk: Bytes) (tr: ExecTrace)
   : sk.AttackerKnows tr →
     (vk sk).AttackerKnows tr
 := by
   intro h_inp
-  apply Bytes.AttackerKnows.prove vk.attackerKnows
+  apply Bytes.AttackerKnows.of_operation vk.attackerKnows
   simp only [vk.attackerKnows]
   grind
 
 public
-theorem attacker_knows_sign
+theorem attackerKnows_sign
   (sk nonce msg: Bytes) (tr: ExecTrace)
   : sk.AttackerKnows tr →
     nonce.AttackerKnows tr →
@@ -185,7 +185,7 @@ theorem attacker_knows_sign
     (sign sk nonce msg).AttackerKnows tr
 := by
   intro h_inp h_nonce h_msg
-  apply Bytes.AttackerKnows.prove sign.attackerKnows
+  apply Bytes.AttackerKnows.of_operation sign.attackerKnows
   simp only [sign.attackerKnows]
   grind
 
@@ -200,7 +200,7 @@ variable [Bytes.Def]
 
 public
 def Vk.BytesPart.invariants: Bytes.Invariants.Part Vk.BytesPart.Functor where
-  well_formed := fun {sk := sk} rec tr =>
+  WellFormed := fun {sk := sk} rec tr =>
     (rec sk) tr
 
   usage := fun {sk := sk} rec tr =>
@@ -209,7 +209,7 @@ def Vk.BytesPart.invariants: Bytes.Invariants.Part Vk.BytesPart.Functor where
   label := fun {sk := sk} rec tr =>
     Label.pub
 
-  invariant := fun {sk := sk} rec tr =>
+  Invariant := fun {sk := sk} rec tr =>
     (rec sk) tr
 
 public
@@ -225,11 +225,11 @@ variable [Bytes.Invariants.Def] [Bytes.Invariants.Has Vk.BytesPart.invariants]
 
 @[simp]
 public
-theorem vk.WellFormed
+theorem vk.wellFormed
   (inp: Bytes) (tr: ProofTrace)
   : (vk inp).WellFormed tr = inp.WellFormed tr
 := by
-  simp [vk, Bytes.WellFormed.eq, Vk.BytesPart.invariants]
+  simp [vk, Bytes.wellFormed_pack, Vk.BytesPart.invariants]
 
 @[simp]
 public
@@ -237,16 +237,16 @@ theorem vk.label
   (inp: Bytes) (tr: ProofTrace)
   : (vk inp).label tr = Label.pub
 := by
-  simp [vk, Bytes.label.eq, Vk.BytesPart.invariants]
+  simp [vk, Bytes.label_pack, Vk.BytesPart.invariants]
 
 @[simp]
 public
-theorem vk.Invariant
+theorem vk.invariant
   (inp: Bytes) (tr: ProofTrace)
   : inp.Invariant tr →
     (vk inp).Invariant tr
 := by
-  simp [vk, Bytes.Invariant.eq, Vk.BytesPart.invariants]
+  simp [vk, Bytes.invariant_pack, Vk.BytesPart.invariants]
 
 end VkLemmas
 
@@ -257,37 +257,37 @@ variable [Bytes.Def]
 
 public
 class SignPred where
-  pred: [Bytes.WellFormed.Def] → [Bytes.usage.Def] → [Bytes.label.Def] → Usage → Bytes → Bytes → ProofTrace → Prop
+  Pred: [Bytes.WellFormed.Def] → [Bytes.usage.Def] → [Bytes.label.Def] → Usage → Bytes → Bytes → ProofTrace → Prop
 
 public
 class SignPred.Lawful [Bytes.Invariants.Def] [SignPred] where
-  pred_later:
-    [Bytes.WellFormed.later.Proof] → [Bytes.usage_later.Proof] → [Bytes.label_later.Proof] →
+  pred_mono:
+    [Bytes.WellFormed.mono.Proof] → [Bytes.usage.mono.Proof] → [Bytes.label.mono.Proof] →
     ∀ skUsg vk msg tr1 tr2,
       vk.WellFormed tr1 →
       msg.WellFormed tr1 →
       tr1 ≤ tr2 →
-      SignPred.pred skUsg vk msg tr1 →
-      SignPred.pred skUsg vk msg tr2
+      SignPred.Pred skUsg vk msg tr1 →
+      SignPred.Pred skUsg vk msg tr2
 
-grind_pattern SignPred.Lawful.pred_later => tr1 ≤ tr2, SignPred.pred skUsg vk msg tr1
+grind_pattern SignPred.Lawful.pred_mono => tr1 ≤ tr2, SignPred.Pred skUsg vk msg tr1
 
 public
-theorem SignPred.Lawful.pred_later_fast
+theorem SignPred.Lawful.pred_mono_fast
   [Bytes.Invariants.Def] [SignPred] [SignPred.Lawful] [Bytes.Invariants.Lawful]
   (skUsg: Usage) (vk msg: Bytes) (tr1 tr2: ProofTrace)
   : vk.Invariant tr1 →
     msg.Invariant tr1 →
     tr1 ≤ tr2 →
-    SignPred.pred skUsg vk msg tr1 →
-    SignPred.pred skUsg vk msg tr2
+    SignPred.Pred skUsg vk msg tr1 →
+    SignPred.Pred skUsg vk msg tr2
 := by grind
 
-grind_pattern [grind_later] SignPred.Lawful.pred_later_fast => tr1 ≤ tr2, SignPred.pred skUsg vk msg tr1
+grind_pattern [grind_mono] SignPred.Lawful.pred_mono_fast => tr1 ≤ tr2, SignPred.Pred skUsg vk msg tr1
 
 public
 def Sign.BytesPart.invariants [Bytes.Has Signature.BytesPart.Functor] [SignPred]: Bytes.Invariants.Part Sign.BytesPart.Functor where
-  well_formed := fun {sk, nonce, msg} rec tr =>
+  WellFormed := fun {sk, nonce, msg} rec tr =>
       (rec sk) tr ∧
       (rec nonce) tr ∧
       (rec msg) tr
@@ -298,7 +298,7 @@ def Sign.BytesPart.invariants [Bytes.Has Signature.BytesPart.Functor] [SignPred]
   label := fun {sk, nonce, msg} rec tr =>
     (rec msg) tr
 
-  invariant := fun {sk, nonce, msg} rec tr =>
+  Invariant := fun {sk, nonce, msg} rec tr =>
       (rec sk) tr ∧
       (rec nonce) tr ∧
       (rec msg) tr ∧
@@ -310,14 +310,14 @@ def Sign.BytesPart.invariants [Bytes.Has Signature.BytesPart.Functor] [SignPred]
           sk.HasUsage sk_usg tr ∧
           sk_usg.type = "SigKey" ∧
           -- - the custom (protocol-specific) invariant hold (authentication)
-          SignPred.pred sk_usg (vk sk) msg tr ∧
+          SignPred.Pred sk_usg (vk sk) msg tr ∧
           -- - the nonce is more secret than the signature key
           --   (this is because the standard EUF-CMA security assumption on signatures
           --   do not have any guarantees when the nonce is leaked to the attacker,
           --   in practice knowing the nonce used to sign a message
           --   can be used to obtain the private key,
           --   hence this restriction)
-          (sk.label tr).canFlow (nonce.label tr) tr.erase ∧
+          (sk.label tr).CanFlow (nonce.label tr) tr.erase ∧
           -- - the nonce has the correct usage (for the same reason as above)
           -- nonce `has_usage tr` SigNonce
           True
@@ -327,18 +327,18 @@ def Sign.BytesPart.invariants [Bytes.Has Signature.BytesPart.Functor] [SignPred]
           -- The message is not required to be known by the attacker:
           -- the EUF-CMA security assumption on signatures doesn't guarantee
           -- that in case of signature forgeries.
-          (sk.label tr).canFlow Label.pub tr.erase
+          (sk.label tr).CanFlow Label.pub tr.erase
         )
       )
 
 public
 theorem Sign.BytesPart.invariantsLawful [Bytes.Has Signature.BytesPart.Functor] [Bytes.Invariants.Def] [Bytes.Invariants.Has Vk.BytesPart.invariants] [SignPred] [SignPred.Lawful]: Bytes.Invariants.Part.Lawful Sign.BytesPart.invariants where
-  invariant_later := by
+  invariant_mono := by
     intro _ _ _ _ x rec tr1 tr2
     cases x
     simp_all [BytesPart.invariants, DY.ALaCarte.FunctorSizeOf.sizeOf]
     -- TODO: grind set
-    grind [vk.WellFormed]
+    grind [vk.wellFormed]
 
 end Definition
 
@@ -351,7 +351,7 @@ from
 
 end Invariants
 
--- Temporarly close the namespace to define Bytes.SignkeyHasUsage and Bytes.signkeyLabel
+-- Temporarly close the namespace to define Bytes.SignKeyHasUsage and Bytes.signKeyLabel
 end Signature
 
 section ExtractSignKey
@@ -359,120 +359,120 @@ section ExtractSignKey
 variable [Bytes.Def] [Bytes.Has Signature.BytesPart.Functor]
 
 noncomputable
-def Signature.extractSignkey (vk: Bytes): Option Bytes :=
+def Signature.extractSignKey (vk: Bytes): Option Bytes :=
   match vk.view? Signature.Vk.BytesPart.Functor with
   | some { sk } =>
     some sk
   | none => none
 
-theorem Signature.vk_extractSignkey (b: Bytes):
-  match extractSignkey b with
+theorem Signature.vk_extractSignKey (b: Bytes):
+  match extractSignKey b with
   | none => True
   | some sk => b = Signature.vk sk
 := by
-  simp [extractSignkey, Signature.vk]
+  simp [extractSignKey, Signature.vk]
   grind
 
 variable [ExecTrace.Def] [ProofTrace.Def]
 
-theorem Signature.extractSignkey.preserves_WellFormed
+theorem Signature.extractSignKey.preservesWellFormed
   [Bytes.Invariants.Def] [Signature.SignPred] [Bytes.Invariants.Has Signature.BytesPart.invariants]
-: ExtractPreservesWellFormed extractSignkey
+: ExtractPreservesWellFormed extractSignKey
 := by
   simp [ExtractPreservesWellFormed]
-  grind [Signature.vk_extractSignkey, Signature.vk.WellFormed]
+  grind [Signature.vk_extractSignKey, Signature.vk.wellFormed]
 
 public
-def Bytes.SignkeyHasUsage
+def Bytes.SignKeyHasUsage
   [Bytes.Invariants.Def]
   (vk: Bytes) (skUsg: Usage) (tr: ProofTrace): Prop
 :=
-  Bytes.XXXHasUsage Signature.extractSignkey vk skUsg tr
+  Bytes.XXXHasUsage Signature.extractSignKey vk skUsg tr
 
 public
-theorem Bytes.SignkeyHasUsage_vk
+theorem Bytes.signKeyHasUsage_vk
   [Bytes.Invariants.Def]
   (sk: Bytes) (skUsg: Usage) (tr: ProofTrace)
-  : (Signature.vk sk).SignkeyHasUsage skUsg tr = sk.HasUsage skUsg tr
+  : (Signature.vk sk).SignKeyHasUsage skUsg tr = sk.HasUsage skUsg tr
 := by
-  simp [Bytes.SignkeyHasUsage, Bytes.XXXHasUsage, Signature.extractSignkey, Signature.vk]
+  simp [Bytes.SignKeyHasUsage, Bytes.XXXHasUsage, Signature.extractSignKey, Signature.vk]
   grind
 
-grind_pattern Bytes.SignkeyHasUsage_vk => (Signature.vk sk).SignkeyHasUsage skUsg tr
+grind_pattern Bytes.signKeyHasUsage_vk => (Signature.vk sk).SignKeyHasUsage skUsg tr
 
 public
-theorem Bytes.SignkeyHasUsage_later
+theorem Bytes.SignKeyHasUsage.mono
   [Bytes.Invariants.Def] [Bytes.Invariants.Lawful]
   [Signature.SignPred] [Bytes.Invariants.Has Signature.BytesPart.invariants]
   (b: Bytes) (usg: Usage) (tr1 tr2: ProofTrace)
   : b.WellFormed tr1 →
     tr1 ≤ tr2 →
-    b.SignkeyHasUsage usg tr1 →
-    b.SignkeyHasUsage usg tr2
+    b.SignKeyHasUsage usg tr1 →
+    b.SignKeyHasUsage usg tr2
 := by
-  simp [Bytes.SignkeyHasUsage]
-  apply Bytes.XXXHasUsage_later Signature.extractSignkey Signature.extractSignkey.preserves_WellFormed
+  simp [Bytes.SignKeyHasUsage]
+  apply Bytes.XXXHasUsage.mono Signature.extractSignKey Signature.extractSignKey.preservesWellFormed
 
-grind_pattern Bytes.SignkeyHasUsage_later => tr1 ≤ tr2, b.SignkeyHasUsage usg tr1
+grind_pattern Bytes.SignKeyHasUsage.mono => tr1 ≤ tr2, b.SignKeyHasUsage usg tr1
 
 public
-theorem Bytes.SignkeyHasUsage_later_fast
+theorem Bytes.SignKeyHasUsage.mono_fast
   [Bytes.Invariants.Def] [Bytes.Invariants.Lawful]
   [Signature.SignPred] [Bytes.Invariants.Has Signature.BytesPart.invariants]
   (b: Bytes) (usg: Usage) (tr1 tr2: ProofTrace)
   : b.Invariant tr1 →
     tr1 ≤ tr2 →
-    b.SignkeyHasUsage usg tr1 →
-    b.SignkeyHasUsage usg tr2
+    b.SignKeyHasUsage usg tr1 →
+    b.SignKeyHasUsage usg tr2
 := by grind
 
-grind_pattern [grind_later] Bytes.SignkeyHasUsage_later_fast => tr1 ≤ tr2, b.SignkeyHasUsage usg tr1
+grind_pattern [grind_mono] Bytes.SignKeyHasUsage.mono_fast => tr1 ≤ tr2, b.SignKeyHasUsage usg tr1
 
 public
 noncomputable
-def Bytes.signkeyLabel
+def Bytes.signKeyLabel
   [Bytes.Invariants.Def]
   (vk: Bytes) (tr: ProofTrace): Label
 :=
-  Bytes.xxxLabel Signature.extractSignkey vk tr
+  Bytes.xxxLabel Signature.extractSignKey vk tr
 
 public
-theorem Bytes.signkeyLabel_vk
+theorem Bytes.signKeyLabel_vk
   [Bytes.Invariants.Def]
   [Signature.SignPred] [Bytes.Invariants.Has Signature.BytesPart.invariants]
   (sk: Bytes) (tr: ProofTrace)
-  : (Signature.vk sk).signkeyLabel tr = sk.label tr
+  : (Signature.vk sk).signKeyLabel tr = sk.label tr
 := by
-  simp [Bytes.signkeyLabel, Bytes.xxxLabel, Signature.extractSignkey, Signature.vk]
+  simp [Bytes.signKeyLabel, Bytes.xxxLabel, Signature.extractSignKey, Signature.vk]
   grind
 
-grind_pattern Bytes.signkeyLabel_vk => (Signature.vk sk).signkeyLabel tr
+grind_pattern Bytes.signKeyLabel_vk => (Signature.vk sk).signKeyLabel tr
 
 public
-theorem Bytes.signkeyLabel_later
+theorem Bytes.signKeyLabel.mono
   [Bytes.Invariants.Def] [Bytes.Invariants.Lawful]
   [Signature.SignPred] [Bytes.Invariants.Has Signature.BytesPart.invariants]
   (b: Bytes) (tr1 tr2: ProofTrace)
   : b.WellFormed tr1 →
     tr1 ≤ tr2 →
-    b.signkeyLabel tr1 = b.signkeyLabel tr2
+    b.signKeyLabel tr1 = b.signKeyLabel tr2
 := by
-  simp [Bytes.signkeyLabel]
-  apply Bytes.xxxLabel_later Signature.extractSignkey Signature.extractSignkey.preserves_WellFormed
+  simp [Bytes.signKeyLabel]
+  apply Bytes.xxxLabel.mono Signature.extractSignKey Signature.extractSignKey.preservesWellFormed
 
-grind_pattern Bytes.signkeyLabel_later => tr1 ≤ tr2, b.signkeyLabel tr1
+grind_pattern Bytes.signKeyLabel.mono => tr1 ≤ tr2, b.signKeyLabel tr1
 
 public
-theorem Bytes.signkeyLabel_later_fast
+theorem Bytes.signKeyLabel.mono_fast
   [Bytes.Invariants.Def] [Bytes.Invariants.Lawful]
   [Signature.SignPred] [Bytes.Invariants.Has Signature.BytesPart.invariants]
   (b: Bytes) (tr1 tr2: ProofTrace)
   : b.Invariant tr1 →
     tr1 ≤ tr2 →
-    b.signkeyLabel tr1 = b.signkeyLabel tr2
+    b.signKeyLabel tr1 = b.signKeyLabel tr2
 := by grind
 
-grind_pattern [grind_later] Bytes.signkeyLabel_later_fast => tr1 ≤ tr2, b.signkeyLabel tr1
+grind_pattern [grind_mono] Bytes.signKeyLabel.mono_fast => tr1 ≤ tr2, b.signKeyLabel tr1
 
 end ExtractSignKey
 
@@ -489,7 +489,7 @@ variable [Bytes.Invariants.Has BytesPart.invariants]
 
 @[simp]
 public
-theorem sign.WellFormed
+theorem sign.wellFormed
   (sk nonce msg: Bytes) (tr: ProofTrace)
   : (sign sk nonce msg).WellFormed tr = (
       sk.WellFormed tr ∧
@@ -497,7 +497,7 @@ theorem sign.WellFormed
       msg.WellFormed tr
     )
 := by
-  simp [sign, Bytes.WellFormed.eq, Sign.BytesPart.invariants]
+  simp [sign, Bytes.wellFormed_pack, Sign.BytesPart.invariants]
 
 @[simp]
 public
@@ -505,11 +505,11 @@ theorem sign.label
   (sk nonce msg: Bytes) (tr: ProofTrace)
   : (sign sk nonce msg).label tr = msg.label tr
 := by
-  simp [sign, Bytes.label.eq, Sign.BytesPart.invariants]
+  simp [sign, Bytes.label_pack, Sign.BytesPart.invariants]
 
 @[simp]
 public
-theorem sign.Invariant
+theorem sign.invariant
   (sk nonce msg: Bytes) (sk_usg: Usage) (tr: ProofTrace)
   : (
       sk.Invariant tr ∧
@@ -517,36 +517,36 @@ theorem sign.Invariant
       msg.Invariant tr ∧
       sk.HasUsage sk_usg tr ∧
       --nonce `has_usage tr` SigNonce /\
-      (sk.label tr).canFlow (nonce.label tr) tr.erase ∧
+      (sk.label tr).CanFlow (nonce.label tr) tr.erase ∧
       (
         (
           sk_usg.type = "SigKey" ∧
-          SignPred.pred sk_usg (vk sk) msg tr
+          SignPred.Pred sk_usg (vk sk) msg tr
         ) ∨ (
-          (sk.label tr).canFlow Label.pub tr.erase
+          (sk.label tr).CanFlow Label.pub tr.erase
         )
       )
     ) →
     (sign sk nonce msg).Invariant tr
 := by
-  have := vk.WellFormed sk tr
-  simp [sign, Bytes.Invariant.eq, Sign.BytesPart.invariants]
+  have := vk.wellFormed sk tr
+  simp [sign, Bytes.invariant_pack, Sign.BytesPart.invariants]
   grind
 
 @[simp]
 public
-theorem verify.Invariant
+theorem verify.invariant
   (vk msg sig: Bytes) (skUsg: Usage) (tr: ProofTrace)
   : vk.Invariant tr →
     msg.Invariant tr →
     sig.Invariant tr →
-    vk.SignkeyHasUsage skUsg tr →
+    vk.SignKeyHasUsage skUsg tr →
     verify vk msg sig → (
       (
         skUsg.type = "SigKey" →
-        SignPred.pred skUsg vk msg tr
+        SignPred.Pred skUsg vk msg tr
       ) ∨ (
-        (vk.signkeyLabel tr).canFlow Label.pub tr.erase
+        (vk.signKeyLabel tr).CanFlow Label.pub tr.erase
       )
     )
 := by
@@ -557,8 +557,8 @@ theorem verify.Invariant
     simp only [heq] at this
     subst this
     have: ({sk}: Vk.BytesPart.Functor Bytes).pack = CanSign.vk sk := rfl
-    have := Bytes.HasUsage_inj sk skUsg
-    simp_all [Bytes.Invariant.eq, Sign.BytesPart.invariants]
+    have := Bytes.hasUsage_inj sk skUsg
+    simp_all [Bytes.invariant_pack, Sign.BytesPart.invariants]
     grind
   · simp
 
@@ -586,7 +586,7 @@ instance
     )
 where
   pf := by
-    grind [vk.Invariant, vk.label]
+    grind [vk.invariant, vk.label]
 
 public
 instance
@@ -596,16 +596,16 @@ where
   dummy := ()
 
 public
-def signMetaprog: GhostParameterFinder where
+def signGhostFinder: GhostParameterFinder where
   findGhost mvar e :=
-  Lean.withTraceNode `Step (fun _ => pure m!"signMetaprog") do
+  Lean.withTraceNode `Step (fun _ => pure m!"signGhostFinder") do
     let sk_mvar ← Lean.Meta.mkFreshExprMVar (some (← Lean.Meta.mkAppOptM ``Bytes #[none]))
     let nonce_mvar ← Lean.Meta.mkFreshExprMVar (some (← Lean.Meta.mkAppOptM ``Bytes #[none]))
     let msg_mvar ← Lean.Meta.mkFreshExprMVar (some (← Lean.Meta.mkAppOptM ``Bytes #[none]))
     let signToUnify ← Lean.Meta.mkAppM ``sign #[sk_mvar, nonce_mvar, msg_mvar]
     trace[Step] "gonna unify {e} and {signToUnify}"
     unless ← Lean.Meta.isDefEq e signToUnify do
-      throwError "signMetaprog: cannot unify {e} and {signToUnify}"
+      throwError "signGhostFinder: cannot unify {e} and {signToUnify}"
     trace[Step] "got {signToUnify}"
 
     let usg_mvar: Lean.Expr := .mvar mvar
@@ -621,7 +621,7 @@ def signMetaprog: GhostParameterFinder where
 public
 instance
   (sk nonce msg: Bytes)
-  : HasGhostMetaprogram (sign sk nonce msg) signMetaprog
+  : HasGhostMetaprogram (sign sk nonce msg) signGhostFinder
 where
   dummy := ()
 
@@ -640,13 +640,13 @@ instance
       msg.Invariant tr ∧
       sk.HasUsage skUsg tr ∧
       --nonce `has_usage tr` SigNonce /\
-      (sk.label tr).canFlow (nonce.label tr) tr.erase ∧
+      (sk.label tr).CanFlow (nonce.label tr) tr.erase ∧
       (
         (
           skUsg.type = "SigKey" ∧
-          SignPred.pred skUsg (vk sk) msg tr
+          SignPred.Pred skUsg (vk sk) msg tr
         ) ∨ (
-          (sk.label tr).canFlow Label.pub tr.erase
+          (sk.label tr).CanFlow Label.pub tr.erase
         )
       )
     )
@@ -657,7 +657,7 @@ instance
 where
   pf := by
     simp only [sign.label]
-    grind [sign.Invariant sk nonce msg skUsg]
+    grind [sign.invariant sk nonce msg skUsg]
 
 public
 instance
@@ -666,30 +666,30 @@ where
   dummy := ()
 
 public
-def verifyMetaprog: GhostParameterFinder where
+def verifyGhostFinder: GhostParameterFinder where
   findGhost mvar e :=
-  Lean.withTraceNode `Step (fun _ => pure m!"verifyMetaprog") do
+  Lean.withTraceNode `Step (fun _ => pure m!"verifyGhostFinder") do
     let vkey_mvar ← Lean.Meta.mkFreshExprMVar (some (← Lean.Meta.mkAppOptM ``Bytes #[none]))
     let msg_mvar ← Lean.Meta.mkFreshExprMVar (some (← Lean.Meta.mkAppOptM ``Bytes #[none]))
     let sig_mvar ← Lean.Meta.mkFreshExprMVar (some (← Lean.Meta.mkAppOptM ``Bytes #[none]))
     let verifyToUnify ← Lean.Meta.mkAppM ``verify #[vkey_mvar, msg_mvar, sig_mvar]
     trace[Step] "gonna unify {e} and {verifyToUnify}"
     unless ← Lean.Meta.isDefEq e verifyToUnify do
-      throwError "verifyMetaprog: cannot unify {e} and {verifyToUnify}"
+      throwError "verifyGhostFinder: cannot unify {e} and {verifyToUnify}"
     trace[Step] "got {verifyToUnify}"
 
     let usg_mvar: Lean.Expr := .mvar mvar
     let tr_mvar ← Lean.Meta.mkFreshExprMVar (some (← Lean.Meta.mkAppOptM ``ProofTrace #[none]))
-    let hasUsageToUnify ← Lean.Meta.mkAppOptM ``Bytes.SignkeyHasUsage #[none, none, none, none, vkey_mvar, usg_mvar, tr_mvar]
+    let hasUsageToUnify ← Lean.Meta.mkAppOptM ``Bytes.SignKeyHasUsage #[none, none, none, none, vkey_mvar, usg_mvar, tr_mvar]
     trace[Step] "gonna find {hasUsageToUnify} in assumptions"
     let .mvar hasUsageMvar ← Lean.Meta.mkFreshExprMVar hasUsageToUnify
       | throwError ""
     unless ← hasUsageMvar.assumptionCore do
-      throwError "Cannot find `vk.SignkeyHasUsage _ _` in the context, please supply usage manually using `with ⟨ ... ⟩`"
+      throwError "Cannot find `vk.SignKeyHasUsage _ _` in the context, please supply usage manually using `with ⟨ ... ⟩`"
 
 public
 instance
-  (vkey msg sig: Bytes): HasGhostMetaprogram (verify vkey msg sig) verifyMetaprog
+  (vkey msg sig: Bytes): HasGhostMetaprogram (verify vkey msg sig) verifyGhostFinder
 where
   dummy := ()
 
@@ -706,21 +706,21 @@ instance
       vkey.Invariant tr ∧
       msg.Invariant tr ∧
       sig.Invariant tr ∧
-      vkey.SignkeyHasUsage skUsg tr
+      vkey.SignKeyHasUsage skUsg tr
     )
     (fun res tr =>
       res → (
         (
           skUsg.type = "SigKey" →
-          SignPred.pred skUsg vkey msg tr
+          SignPred.Pred skUsg vkey msg tr
         ) ∨ (
-          (vkey.signkeyLabel tr).canFlow Label.pub tr.erase
+          (vkey.signKeyLabel tr).CanFlow Label.pub tr.erase
         )
       )
     )
 where
   pf := by
-    grind [verify.Invariant vkey msg sig skUsg]
+    grind [verify.invariant vkey msg sig skUsg]
 
 end HoareTriples
 
@@ -735,7 +735,7 @@ variable [Bytes.Invariants.Has BytesPart.invariants]
 -- Preserve publishability
 
 public
-instance: Bytes.AttackerKnows_implies_Publishable.Part vk.attackerKnows where
+instance: Bytes.publishable_of_attackerKnows.Part vk.attackerKnows where
   pf := by
     simp only [vk.attackerKnows]
     intro out tr h_tr ⟨sk, ⟨ h_out, h_sk ⟩⟩
@@ -744,19 +744,19 @@ instance: Bytes.AttackerKnows_implies_Publishable.Part vk.attackerKnows where
     grind
 
 public
-instance: Bytes.AttackerKnows_implies_Publishable.Part sign.attackerKnows where
+instance: Bytes.publishable_of_attackerKnows.Part sign.attackerKnows where
   pf := by
     simp only [sign.attackerKnows]
     intro out tr h_tr ⟨sk, nonce, msg, ⟨ h_out, h_inputs ⟩⟩
     subst h_out
     simp_all [Bytes.Publishable]
-    simp [sign, Bytes.Invariant.eq, Sign.BytesPart.invariants]
+    simp [sign, Bytes.invariant_pack, Sign.BytesPart.invariants]
     grind
 
 end AttackerKnowledgeTheorem
 section AttackerKnowledgeTheorem
 
-#combine [Bytes.Has BytesPart.Functor] [SignPred] [Bytes.Invariants.Has BytesPart.invariants] into Bytes.AttackerKnows_implies_Publishable.merge from
+#combine [Bytes.Has BytesPart.Functor] [SignPred] [Bytes.Invariants.Has BytesPart.invariants] into Bytes.publishable_of_attackerKnows.merge from
   vk,
   sign
 

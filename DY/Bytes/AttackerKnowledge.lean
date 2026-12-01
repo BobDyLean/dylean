@@ -37,9 +37,9 @@ variable [Bytes.Def]
 
 public
 structure Bytes.AttackerKnows.Part (SubF: Type → Type) where
-  pred: (Bytes → Prop) → Bytes → Prop
-  pred_isMonotonic: DY.Fixpoint.IsMonotonic pred := by
-    try simp [Fixpoint.IsMonotonic]
+  Pred: (Bytes → Prop) → Bytes → Prop
+  pred_monotone: DY.Fixpoint.Monotone Pred := by
+    try simp [Fixpoint.Monotone]
     try grind
 
 public
@@ -53,7 +53,7 @@ class Bytes.AttackerKnows.HasStep
   (att1: Bytes.AttackerKnows.Part SubF1)
   (att2: semiOutParam (Bytes.AttackerKnows.Part SubF2))
 where
-  pf: ∀ p b, att1.pred p b → att2.pred p b
+  pf: ∀ p b, att1.Pred p b → att2.Pred p b
 
 public
 class Bytes.AttackerKnows.Has
@@ -61,7 +61,7 @@ class Bytes.AttackerKnows.Has
   {SubF: Type → Type}
   (att: Bytes.AttackerKnows.Part SubF)
 where
-  pf: ∀ p b, att.pred p b → Bytes.AttackerKnows.Def.whole.pred p b
+  pf: ∀ p b, att.Pred p b → Bytes.AttackerKnows.Def.whole.Pred p b
 
 namespace Bytes.AttackerKnows.Def
 
@@ -93,8 +93,8 @@ def Bytes.AttackerKnows.combine
   (atts: ∀ id, Bytes.AttackerKnows.Part (SubFs id))
   : Bytes.AttackerKnows.Part (Bytes.combine SubFs)
 where
-  pred := DY.Fixpoint.combine (fun id => (atts id).pred)
-  pred_isMonotonic := DY.Fixpoint.combine_isMonotonic (fun id => (atts id).pred) (fun id => (atts id).pred_isMonotonic)
+  Pred := DY.Fixpoint.combine (fun id => (atts id).Pred)
+  pred_monotone := DY.Fixpoint.combine_monotone (fun id => (atts id).Pred) (fun id => (atts id).pred_monotone)
 
 public
 def Bytes.AttackerKnows.merge
@@ -103,13 +103,13 @@ def Bytes.AttackerKnows.merge
   (atts: Fin n → Bytes.AttackerKnows.Part SubF)
   : Bytes.AttackerKnows.Part SubF
 where
-  pred := DY.Fixpoint.combine (fun id => (atts id).pred)
-  pred_isMonotonic := DY.Fixpoint.combine_isMonotonic (fun id => (atts id).pred) (fun id => (atts id).pred_isMonotonic)
+  Pred := DY.Fixpoint.combine (fun id => (atts id).Pred)
+  pred_monotone := DY.Fixpoint.combine_monotone (fun id => (atts id).Pred) (fun id => (atts id).pred_monotone)
 
 @[expose]
 public
-def Bytes.AttackerKnows.Part.fromPred {SubF: Type → Type} (pred: Bytes → Prop): Bytes.AttackerKnows.Part SubF where
-  pred p buf := pred buf
+def Bytes.AttackerKnows.Part.ofPred {SubF: Type → Type} (pred: Bytes → Prop): Bytes.AttackerKnows.Part SubF where
+  Pred p buf := pred buf
 
 namespace Bytes.AttackerKnows.Def
 
@@ -142,7 +142,7 @@ where
 end Bytes.AttackerKnows.Def
 
 def Bytes.AttackerKnows.baseKnowledge [ExecTrace.Def] [Trace.BaseAttackerKnows.Def] (tr: ExecTrace): Bytes.AttackerKnows.Part Bytes.Functor :=
-  Bytes.AttackerKnows.Part.fromPred tr.BaseAttackerKnows
+  Bytes.AttackerKnows.Part.ofPred tr.BaseAttackerKnows
 
 def Bytes.AttackerKnows.attackerKnowledge [ExecTrace.Def] [Trace.BaseAttackerKnows.Def] [Bytes.AttackerKnows.Def] (tr: ExecTrace): Bytes.AttackerKnows.Part Bytes.Functor :=
   Bytes.AttackerKnows.merge (fun (id: Fin 2) =>
@@ -153,9 +153,9 @@ def Bytes.AttackerKnows.attackerKnowledge [ExecTrace.Def] [Trace.BaseAttackerKno
 
 public
 def Bytes.AttackerKnows [ExecTrace.Def] [Trace.BaseAttackerKnows.Def] [Bytes.AttackerKnows.Def] (b: Bytes) (tr: ExecTrace): Prop :=
-  Fixpoint.mkLeastFixpoint ((Bytes.AttackerKnows.attackerKnowledge tr).pred) b
+  Fixpoint.lfp ((Bytes.AttackerKnows.attackerKnowledge tr).Pred) b
 
-theorem Bytes.AttackerKnows.attackerKnow.prove
+theorem Bytes.AttackerKnows.attackerKnowledge.pred_of_operation
   [ExecTrace.Def]
   [Trace.BaseAttackerKnows.Def] [Bytes.AttackerKnows.Def]
   {SubF: Type → Type}
@@ -163,29 +163,29 @@ theorem Bytes.AttackerKnows.attackerKnow.prove
   [inst: Bytes.AttackerKnows.Has att]
   (p: Bytes → Prop)
   (b: Bytes) (tr: ExecTrace)
-  : att.pred p b → (Bytes.AttackerKnows.attackerKnowledge tr).pred p b
+  : att.Pred p b → (Bytes.AttackerKnows.attackerKnowledge tr).Pred p b
 := by
   unfold Bytes.AttackerKnows.attackerKnowledge Bytes.AttackerKnows.merge Fixpoint.combine
   have := inst.pf p b
   simp
   grind
 
-theorem Bytes.AttackerKnows.attackerKnow.prove_from_base
+theorem Bytes.AttackerKnows.attackerKnowledge.pred_of_base
   [ExecTrace.Def] [Trace.BaseAttackerKnows.Def] [Bytes.AttackerKnows.Def]
   (p: Bytes → Prop)
   (b: Bytes) (tr: ExecTrace)
   : tr.BaseAttackerKnows b →
-    (Bytes.AttackerKnows.attackerKnowledge tr).pred p b
+    (Bytes.AttackerKnows.attackerKnowledge tr).Pred p b
 := by
   unfold Bytes.AttackerKnows.attackerKnowledge Bytes.AttackerKnows.merge Fixpoint.combine
   intro h
   dsimp only
   refine ⟨ 1, ?_ ⟩
-  dsimp only [baseKnowledge, Bytes.AttackerKnows.Part.fromPred]
+  dsimp only [baseKnowledge, Bytes.AttackerKnows.Part.ofPred]
   exact h
 
 public
-theorem Bytes.AttackerKnows_le
+theorem Bytes.AttackerKnows.mono
   [ExecTrace.Def] [Trace.BaseAttackerKnows.Def] [Bytes.AttackerKnows.Def]
   (b: Bytes) (tr1 tr2: ExecTrace)
   : tr1 ≤ tr2 →
@@ -193,53 +193,53 @@ theorem Bytes.AttackerKnows_le
     b.AttackerKnows tr2
 := by
   intro h_le
-  apply Fixpoint.mkLeastFixpoint_is_least ((Bytes.AttackerKnows.attackerKnowledge tr1).pred) ((Bytes.AttackerKnows.attackerKnowledge tr1).pred_isMonotonic)
+  apply Fixpoint.lfp_le ((Bytes.AttackerKnows.attackerKnowledge tr1).Pred) ((Bytes.AttackerKnows.attackerKnowledge tr1).pred_monotone)
   simp only [AttackerKnows.attackerKnowledge, Bytes.AttackerKnows.merge, Fixpoint.combine, Fin.exists_fin_two]
   intro b
   intro h; cases h
-  · have h2 := Fixpoint.mkLeastFixpoint_is_fixpoint (Bytes.AttackerKnows.attackerKnowledge tr2).pred (Bytes.AttackerKnows.attackerKnowledge tr2).pred_isMonotonic
+  · have h2 := Fixpoint.lfp_fix (Bytes.AttackerKnows.attackerKnowledge tr2).Pred (Bytes.AttackerKnows.attackerKnowledge tr2).pred_monotone
     unfold Bytes.AttackerKnows at *
     rewrite [← h2]
     simp_all [AttackerKnows.attackerKnowledge, Bytes.AttackerKnows.merge, Fixpoint.combine]
   · have h0: Trace.BaseAttackerKnows tr2 b := by
-      grind [AttackerKnows.baseKnowledge, Bytes.AttackerKnows.Part.fromPred, AttackerKnows.baseKnowledge]
-    have h1 := Bytes.AttackerKnows.attackerKnow.prove_from_base (Bytes.AttackerKnows · tr2) b tr2 h0
-    have h2 := Fixpoint.mkLeastFixpoint_is_fixpoint (Bytes.AttackerKnows.attackerKnowledge tr2).pred (Bytes.AttackerKnows.attackerKnowledge tr2).pred_isMonotonic
+      grind [AttackerKnows.baseKnowledge, Bytes.AttackerKnows.Part.ofPred, AttackerKnows.baseKnowledge]
+    have h1 := Bytes.AttackerKnows.attackerKnowledge.pred_of_base (Bytes.AttackerKnows · tr2) b tr2 h0
+    have h2 := Fixpoint.lfp_fix (Bytes.AttackerKnows.attackerKnowledge tr2).Pred (Bytes.AttackerKnows.attackerKnowledge tr2).pred_monotone
     unfold Bytes.AttackerKnows at *
     simp_all
 
-grind_pattern Bytes.AttackerKnows_le => tr1 ≤ tr2, b.AttackerKnows tr1
+grind_pattern Bytes.AttackerKnows.mono => tr1 ≤ tr2, b.AttackerKnows tr1
 
 /--
   Main theorem to prove that the attacker knows some particular value
 -/
 public
-theorem Bytes.AttackerKnows.prove
+theorem Bytes.AttackerKnows.of_operation
   [ExecTrace.Def]
   [Trace.BaseAttackerKnows.Def] [Bytes.AttackerKnows.Def]
   {SubF: Type → Type}
   (att: Bytes.AttackerKnows.Part SubF)
   [Bytes.AttackerKnows.Has att]
   (b: Bytes) (tr: ExecTrace)
-  : att.pred (Bytes.AttackerKnows · tr) b →
+  : att.Pred (Bytes.AttackerKnows · tr) b →
     Bytes.AttackerKnows b tr
 := by
   intro h
-  have h1 := Bytes.AttackerKnows.attackerKnow.prove att (Bytes.AttackerKnows · tr) b tr h
-  have h2 := Fixpoint.mkLeastFixpoint_is_fixpoint (Bytes.AttackerKnows.attackerKnowledge tr).pred (Bytes.AttackerKnows.attackerKnowledge tr).pred_isMonotonic
+  have h1 := Bytes.AttackerKnows.attackerKnowledge.pred_of_operation att (Bytes.AttackerKnows · tr) b tr h
+  have h2 := Fixpoint.lfp_fix (Bytes.AttackerKnows.attackerKnowledge tr).Pred (Bytes.AttackerKnows.attackerKnowledge tr).pred_monotone
   unfold Bytes.AttackerKnows at *
   simp_all
 
 public
-theorem Bytes.AttackerKnows.prove_from_base
+theorem Bytes.AttackerKnows.of_base
   [ExecTrace.Def] [Trace.BaseAttackerKnows.Def] [Bytes.AttackerKnows.Def]
   (b: Bytes) (tr: ExecTrace)
   : tr.BaseAttackerKnows b →
     Bytes.AttackerKnows b tr
 := by
   intro h
-  have h1 := Bytes.AttackerKnows.attackerKnow.prove_from_base (Bytes.AttackerKnows · tr) b tr h
-  have h2 := Fixpoint.mkLeastFixpoint_is_fixpoint (Bytes.AttackerKnows.attackerKnowledge tr).pred (Bytes.AttackerKnows.attackerKnowledge tr).pred_isMonotonic
+  have h1 := Bytes.AttackerKnows.attackerKnowledge.pred_of_base (Bytes.AttackerKnows · tr) b tr h
+  have h2 := Fixpoint.lfp_fix (Bytes.AttackerKnows.attackerKnowledge tr).Pred (Bytes.AttackerKnows.attackerKnowledge tr).pred_monotone
   unfold Bytes.AttackerKnows at *
   simp_all
 
@@ -250,7 +250,7 @@ theorem Bytes.AttackerKnows.prove_from_base
     P b
 
   The attacker knowledge satisfies this property: this is the theorem by `Bytes.AttackerKnows.prove`
-  The attacker knowledge is the weakest predicate: this is the theorem `Bytes.AttackerKnows.is_least_fixpoint`.
+  The attacker knowledge is the weakest predicate: this is the theorem `Bytes.AttackerKnows.induction`.
   In other words, if a predicate `P` has this property, then `Bytes.AttackerKnows b => P b`
 
   We can use `Bytes.AttackerKnows.Part.Implies` to modularly prove that a predicate `P` satisfy this property.
@@ -258,10 +258,10 @@ theorem Bytes.AttackerKnows.prove_from_base
 @[expose]
 public
 def Bytes.AttackerKnows.Part.Implies {SubF: Type → Type} (att: Bytes.AttackerKnows.Part SubF) (p: Bytes → Prop): Prop :=
-  ∀ b, att.pred p b → p b
+  ∀ b, att.Pred p b → p b
 
 public
-theorem Bytes.AttackerKnows.merge.implies
+theorem Bytes.AttackerKnows.Part.Implies.merge
   {n: Nat}
   {SubF: Type → Type}
   (atts: Fin n → Bytes.AttackerKnows.Part SubF)
@@ -275,7 +275,7 @@ theorem Bytes.AttackerKnows.merge.implies
   exact pfs id b
 
 public
-theorem Bytes.AttackerKnows.combine.implies
+theorem Bytes.AttackerKnows.Part.Implies.combine
   {n: Nat}
   {SubFs: Fin n → Type → Type}
   (atts: ∀ id, Bytes.AttackerKnows.Part (SubFs id))
@@ -289,7 +289,7 @@ theorem Bytes.AttackerKnows.combine.implies
   exact pfs id b
 
 public
-theorem Bytes.AttackerKnows.is_least_fixpoint
+theorem Bytes.AttackerKnows.induction
   [ExecTrace.Def]
   [Trace.BaseAttackerKnows.Def] [Bytes.AttackerKnows.Def]
   (pred: Bytes → Prop)
@@ -299,8 +299,8 @@ theorem Bytes.AttackerKnows.is_least_fixpoint
   : Bytes.AttackerKnows b tr →
     pred b
 :=
-  Fixpoint.mkLeastFixpoint_is_least ((Bytes.AttackerKnows.attackerKnowledge tr).pred) ((Bytes.AttackerKnows.attackerKnowledge tr).pred_isMonotonic) pred (by
-    simp only [attackerKnowledge, baseKnowledge, Bytes.AttackerKnows.Part.fromPred, Bytes.AttackerKnows.merge, Fixpoint.combine]
+  Fixpoint.lfp_le ((Bytes.AttackerKnows.attackerKnowledge tr).Pred) ((Bytes.AttackerKnows.attackerKnowledge tr).pred_monotone) pred (by
+    simp only [attackerKnowledge, baseKnowledge, Bytes.AttackerKnows.Part.ofPred, Bytes.AttackerKnows.merge, Fixpoint.combine]
     intro b
     have := pf1 b
     have := pf2 b

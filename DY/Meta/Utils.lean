@@ -40,7 +40,7 @@ def Lean.Expr.sanitize (val : Expr) : MetaM Expr := do
   pure ((← instantiateMVars val).consumeMData)
 
 public
-def prepend (s: String) (n: Name): Name :=
+def DY.Meta.prepend (s: String) (n: Name): Name :=
   let view := extractMacroScopes n
   ({ view with name := barePrepend s view.name }).review
 where
@@ -56,7 +56,7 @@ where
 -- 1-element tuple: this element
 -- n-element tuple: actually make a tuple (i.e. nested pairs)
 public
-def makeTuple (arr: Array Expr): MetaM Expr := do
+def DY.Meta.mkTuple (arr: Array Expr): MetaM Expr := do
   match arr.size with
   | 0 => mkAppM ``Unit.unit #[]
   | 1 => pure arr[0]!

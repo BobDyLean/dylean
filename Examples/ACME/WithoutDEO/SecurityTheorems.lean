@@ -16,16 +16,16 @@ theorem owner_authentication
   (time: Nat)
   : ∀ tr: ExecTrace,
     tr.Reachable transitionSystem →
-    tr.EventLoggedAt (ACMEEvent.LetsEncryptAcceptAddress address oPk) time →
+    tr.EventLoggedAt (AcmeEvent.letsEncryptAcceptAddress address oPk) time →
     (
       let tr_before := tr.prefix time
-      tr_before.EventLogged (ACMEEvent.OwnerRegisterAddress address oPk)
+      tr_before.EventLogged (AcmeEvent.ownerRegisterAddress address oPk)
     )
 := by
-  apply Trace.apply_Reachable_implies_Invariant
+  apply Trace.forall_reachable_of_forall_invariant
   intro tr h_trinv h_ev
-  have := Trace.EventLoggedAt_imp_EventInv _ _ _ h_trinv h_ev
-  simp [ProtocolEvent.EventInv.invariant] at this
+  have := Trace.eventInv_of_eventLoggedAt _ _ _ h_trinv h_ev
+  simp [ProtocolEvent.EventInv.Invariant] at this
   grind
 
 /--

@@ -18,7 +18,7 @@ def hashLength := 32
 
 @[simp]
 public
-theorem hashLength_neq_0
+theorem hashLength_ne_zero
   : hashLength ≠ 0
 := by
   simp [hashLength]
@@ -49,8 +49,8 @@ instance: ALaCarte.Representable BytesPart.Functor where
   | {id, data, as} =>
     let input := as[0]
     { input }
-  from_to | {input} => by rfl
-  to_from
+  fromRepr_toRepr | {input} => by rfl
+  toRepr_fromRepr
   | {id, data, as} => by
     simp_all <;> grind
   sizeOf_eq | {input} => by simp +arith [ALaCarte.FunctorSizeOf.sizeOf]
@@ -104,7 +104,7 @@ section AttackerKnowledge
 
 public
 def hash.attackerKnows [Bytes.Def] [Bytes.Has BytesPart.Functor]: Bytes.AttackerKnows.Part BytesPart.Functor where
-  pred p out :=
+  Pred p out :=
     ∃ inp,
       out = hash inp ∧
       p inp
@@ -117,13 +117,13 @@ variable [ExecTrace.Def] [Trace.BaseAttackerKnows.Def]
 variable [Bytes.AttackerKnows.Def] [Bytes.AttackerKnows.Has attackerKnows]
 
 public
-theorem attacker_knows_hash
+theorem attackerKnows_hash
   (inp: Bytes) (tr: ExecTrace)
   : inp.AttackerKnows tr →
     (hash inp).AttackerKnows tr
 := by
   intro h_inp
-  apply Bytes.AttackerKnows.prove hash.attackerKnows
+  apply Bytes.AttackerKnows.of_operation hash.attackerKnows
   simp only [hash.attackerKnows]
   grind
 
@@ -138,7 +138,7 @@ variable [Bytes.Def]
 
 public
 def Hash.BytesPart.invariants: Bytes.Invariants.Part Hash.BytesPart.Functor where
-  well_formed := fun {input := input} rec tr =>
+  WellFormed := fun {input := input} rec tr =>
     (rec input) tr
 
   usage := fun {input := input} rec tr => Usage.nothing
@@ -146,7 +146,7 @@ def Hash.BytesPart.invariants: Bytes.Invariants.Part Hash.BytesPart.Functor wher
   label := fun {input := input} rec tr =>
     (rec input) tr
 
-  invariant := fun {input := input} rec tr =>
+  Invariant := fun {input := input} rec tr =>
     (rec input) tr
 
 public
@@ -166,12 +166,12 @@ variable [Bytes.Invariants.Def] [Bytes.Invariants.Has BytesPart.invariants]
 
 @[simp]
 public
-theorem hash.WellFormed
+theorem hash.wellFormed
   (inp: Bytes) (tr: ProofTrace)
   :
     (hash inp).WellFormed tr = inp.WellFormed tr
 := by
-  simp [hash, Bytes.WellFormed.eq, Hash.BytesPart.invariants]
+  simp [hash, Bytes.wellFormed_pack, Hash.BytesPart.invariants]
 
 @[simp]
 public
@@ -179,17 +179,17 @@ theorem hash.label
   (inp: Bytes) (tr: ProofTrace)
   : (hash inp).label tr = inp.label tr
 := by
-  simp [hash, Bytes.label.eq, Hash.BytesPart.invariants]
+  simp [hash, Bytes.label_pack, Hash.BytesPart.invariants]
 
 @[simp]
 public
-theorem hash.Invariant
+theorem hash.invariant
   (inp: Bytes) (tr: ProofTrace)
   :
     (hash inp).Invariant tr =
     inp.Invariant tr
 := by
-  simp [hash, Bytes.Invariant.eq, Hash.BytesPart.invariants]
+  simp [hash, Bytes.invariant_pack, Hash.BytesPart.invariants]
 
 end Invariants
 
@@ -222,7 +222,7 @@ variable [Bytes.Has BytesPart.Functor]
 variable [Bytes.Invariants.Has BytesPart.invariants]
 
 public
-instance: Bytes.AttackerKnows_implies_Publishable.Part hash.attackerKnows where
+instance: Bytes.publishable_of_attackerKnows.Part hash.attackerKnows where
   pf := by
     simp only [hash.attackerKnows]
     intro out tr h_tr ⟨inp, ⟨ h_out, h_inp ⟩⟩
@@ -232,7 +232,7 @@ instance: Bytes.AttackerKnows_implies_Publishable.Part hash.attackerKnows where
 end AttackerKnowledgeTheorem
 section AttackerKnowledgeTheorem
 
-#combine [Bytes.Has BytesPart.Functor] [Bytes.Invariants.Has BytesPart.invariants] into Bytes.AttackerKnows_implies_Publishable.merge from
+#combine [Bytes.Has BytesPart.Functor] [Bytes.Invariants.Has BytesPart.invariants] into Bytes.publishable_of_attackerKnows.merge from
   hash,
 
 end AttackerKnowledgeTheorem

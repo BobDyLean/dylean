@@ -2,6 +2,7 @@ module
 
 import DY.Meta
 import DY.Meta.Utils
+import DY.Misc.Nat
 public import Examples.MerkleTree.Specification
 public import Examples.MerkleTree.Proof
 import all Examples.MerkleTree.Proof
@@ -11,8 +12,8 @@ public meta import Examples.MerkleTree.Instance
 namespace DY.Example.MerkleTree
 
 -- TODO: move, but where?
-theorem liftM_parse_preserves_reachability
-  {a: Type} [Comparse.ParseableSerializeable a]
+theorem liftM_parse.preservesReachability
+  {a: Type} [Comparse.ParseableSerializable a]
   (config: TransitionSystem)
   (buf: Bytes)
   : (liftM (Comparse.parse buf): Traceful a).PreservesReachability config (fun _ => True) (fun res _ => Comparse.FormatRel buf res)
@@ -34,96 +35,96 @@ def honestAttacker: Traceful Unit := do
   return ()
 
 -- Future work: we could design a step-like tactic to automate this proof
-theorem honestAttacker_PreservesReachability
+theorem honestAttacker.preservesReachability
   : honestAttacker.PreservesReachability transitionSystem (fun _ => True) (fun _ _ => True)
 := by
   unfold Traceful.PreservesReachability
   intro tr h_tr h_pre
   unfold honestAttacker
 
-  apply Traceful.PreservesReachabilityFrom_bind
-  · apply Traceful.PreservesReachability_base (LongTermKeys.generateKeyPair.transitionSystem "MerkleTree PKI")
+  apply Traceful.PreservesReachabilityFrom.bind
+  · apply TransitionSystem.preservesReachability_step (LongTermKeys.generateKeyPair.transitionSystem "MerkleTree PKI")
   · assumption
   · simp [LongTermKeys.generateKeyPair.transitionSystem]
   intro ⟨ _, pkHandle, skHandle ⟩ tr h_post h_tr h_le
 
-  apply Traceful.PreservesReachabilityFrom_bind
-  · apply Traceful.PreservesReachability_base (Network.transitionSystem)
+  apply Traceful.PreservesReachabilityFrom.bind
+  · apply TransitionSystem.preservesReachability_step (Network.transitionSystem)
   · assumption
-  · simp [Literal.attacker_knows_literalToBytes]
+  · simp [Literal.attackerKnows_literalToBytes]
   intro msgHandle1 tr h_post h_tr tr_le
 
-  apply Traceful.PreservesReachabilityFrom_bind
-  · apply Traceful.PreservesReachability_base (Network.transitionSystem)
+  apply Traceful.PreservesReachabilityFrom.bind
+  · apply TransitionSystem.preservesReachability_step (Network.transitionSystem)
   · assumption
-  · simp [Literal.attacker_knows_literalToBytes]
+  · simp [Literal.attackerKnows_literalToBytes]
   intro msgHandle2 tr h_post h_tr tr_le
 
-  apply Traceful.PreservesReachabilityFrom_bind
-  · apply Traceful.PreservesReachability_base (Network.transitionSystem)
+  apply Traceful.PreservesReachabilityFrom.bind
+  · apply TransitionSystem.preservesReachability_step (Network.transitionSystem)
   · assumption
-  · simp [Literal.attacker_knows_literalToBytes]
+  · simp [Literal.attackerKnows_literalToBytes]
   intro msgHandle3 tr h_post h_tr tr_le
 
-  apply Traceful.PreservesReachabilityFrom_bind
-  · apply Traceful.PreservesReachability_base (Network.transitionSystem)
+  apply Traceful.PreservesReachabilityFrom.bind
+  · apply TransitionSystem.preservesReachability_step (Network.transitionSystem)
   · assumption
-  · simp [Literal.attacker_knows_literalToBytes]
+  · simp [Literal.attackerKnows_literalToBytes]
   intro msgHandle4 tr h_post h_tr tr_le
 
-  apply Traceful.PreservesReachabilityFrom_bind
-  · apply Traceful.PreservesReachability_base (Network.transitionSystem)
+  apply Traceful.PreservesReachabilityFrom.bind
+  · apply TransitionSystem.preservesReachability_step (Network.transitionSystem)
   · assumption
-  · simp [Literal.attacker_knows_literalToBytes]
+  · simp [Literal.attackerKnows_literalToBytes]
   intro msgHandle5 tr h_post h_tr tr_le
 
-  apply Traceful.PreservesReachabilityFrom_bind
-  · apply Traceful.PreservesReachability_base (Server.authenticate.transitionSystem) _ ("Bob", [msgHandle1, msgHandle2, msgHandle3, msgHandle4, msgHandle5], skHandle)
+  apply Traceful.PreservesReachabilityFrom.bind
+  · apply TransitionSystem.preservesReachability_step (Server.authenticate.transitionSystem) _ ("Bob", [msgHandle1, msgHandle2, msgHandle3, msgHandle4, msgHandle5], skHandle)
   · assumption
   · simp [Server.authenticate.transitionSystem]
   intro ⟨ msgSigHandle, stHandle ⟩ tr h_post h_tr h_le
 
-  apply Traceful.PreservesReachabilityFrom_bind
-  · apply Traceful.PreservesReachability_base (Server.proveInclusion.transitionSystem) _ ("Bob", 3, stHandle)
+  apply Traceful.PreservesReachabilityFrom.bind
+  · apply TransitionSystem.preservesReachability_step (Server.proveInclusion.transitionSystem) _ ("Bob", 3, stHandle)
   · assumption
   · simp [Server.proveInclusion.transitionSystem]
   intro msgInclHandle tr h_post h_tr h_le
 
-  apply Traceful.PreservesReachabilityFrom_bind
-  · apply Traceful.PreservesReachability_base (Client.checkInclusion.transitionSystem) _ ("Bob", msgSigHandle, msgInclHandle, pkHandle)
+  apply Traceful.PreservesReachabilityFrom.bind
+  · apply TransitionSystem.preservesReachability_step (Client.checkInclusion.transitionSystem) _ ("Bob", msgSigHandle, msgInclHandle, pkHandle)
   · assumption
   · simp [Client.checkInclusion.transitionSystem]
   intro _ tr h_post h_tr h_le
 
-  apply Traceful.PreservesReachabilityFrom_pure
+  apply Traceful.PreservesReachabilityFrom.pure
   · assumption
   grind
 
 public
-theorem honestAttacker_properties:
+theorem honestAttacker.properties:
   let tr := (honestAttacker.run (Trace.empty)).snd.val
   tr.Reachable transitionSystem ∧
   ∃ (t1 t2: Nat) (msg: Bytes),
     t1 < t2 ∧
-    tr.EventLoggedAt (TheEvent.ServerAuthenticated "Bob" msg) t1 ∧
-    tr.EventLoggedAt (TheEvent.ClientAccept "Bob" msg) t2
+    tr.EventLoggedAt (MerkleTreeEvent.serverAuthenticated "Bob" msg) t1 ∧
+    tr.EventLoggedAt (MerkleTreeEvent.clientAccept "Bob" msg) t2
 := by
   intro tr
   refine ⟨ ?_, ?_ ⟩
-  · apply Traceful.PreservesReachability_to_Reachable honestAttacker_PreservesReachability
+  · apply Traceful.reachable_of_preservesReachability honestAttacker.preservesReachability
     grind
   refine ⟨ 12, 18, (Literal.literalToBytes "qux 3".toByteArray), ?_ ⟩
-  simp only [DY.Trace.EventLoggedAt_eq_getEventAt]
+  simp only [DY.Trace.eventLoggedAt_iff_eventAt?_eq_some]
   native_decide
 
 /--
-info: 'DY.Example.MerkleTree.honestAttacker_properties' depends on axioms: [propext,
+info: 'DY.Example.MerkleTree.honestAttacker.properties' depends on axioms: [propext,
  Classical.choice,
  Quot.sound,
- honestAttacker_properties._native.native_decide.ax_1_2]
+ honestAttacker.properties._native.native_decide.ax_1_2]
 -/
 #guard_msgs in
-#print axioms honestAttacker_properties
+#print axioms honestAttacker.properties
 
 public
 def compromiseSigKeyAttacker: Traceful Unit := do
@@ -164,122 +165,113 @@ def compromiseSigKeyAttacker: Traceful Unit := do
 #guard (compromiseSigKeyAttacker.run Trace.empty).fst = some ()
 
 -- Future work: we could design a step-like tactic to automate this proof
-theorem compromiseSigKeyAttacker_PreservesReachability
+theorem compromiseSigKeyAttacker.preservesReachability
   : compromiseSigKeyAttacker.PreservesReachability transitionSystem (fun _ => True) (fun _ _ => True)
 := by
   unfold Traceful.PreservesReachability
   intro tr h_tr h_pre
   unfold compromiseSigKeyAttacker
 
-  apply Traceful.PreservesReachabilityFrom_bind
-  · apply Traceful.PreservesReachability_base (LongTermKeys.generateKeyPair.transitionSystem "MerkleTree PKI")
+  apply Traceful.PreservesReachabilityFrom.bind
+  · apply TransitionSystem.preservesReachability_step (LongTermKeys.generateKeyPair.transitionSystem "MerkleTree PKI")
   · assumption
   · simp [LongTermKeys.generateKeyPair.transitionSystem]
   intro ⟨ _, pkHandle, skHandle ⟩ tr h_post h_tr h_le
 
-  apply Traceful.PreservesReachabilityFrom_bind
-  · apply Traceful.PreservesReachability_base (LongTermKeys.compromisePrivateKey.transitionSystem "MerkleTree PKI")
+  apply Traceful.PreservesReachabilityFrom.bind
+  · apply TransitionSystem.preservesReachability_step (LongTermKeys.compromisePrivateKey.transitionSystem "MerkleTree PKI")
   · assumption
   · simp [LongTermKeys.compromisePrivateKey.transitionSystem]
   intro compromiseHandle tr h_post h_tr h_le
 
-  apply Traceful.PreservesReachabilityFrom_bind
+  apply Traceful.PreservesReachabilityFrom.bind
   · apply Network.receiveMessage.preservesReachability
   · assumption
   · grind
   intro globalStSigkeyBytes tr h_post h_tr h_le
 
-  apply Traceful.PreservesReachabilityFrom_bind
-  · apply liftM_parse_preserves_reachability
+  apply Traceful.PreservesReachabilityFrom.bind
+  · apply liftM_parse.preservesReachability
   · assumption
   · grind
   intro globalStSigkey tr h_post h_tr h_le
 
-  apply Traceful.PreservesReachabilityFrom_bind
+  apply Traceful.PreservesReachabilityFrom.bind
   · apply Random.attackerGenRand.preservesReachability
   · grind
   · grind
   intro sigNonce tr h_post h_tr h_le
 
-  apply Traceful.PreservesReachabilityFrom_bind
-  · apply Traceful.PreservesReachability_base (Network.transitionSystem)
+  apply Traceful.PreservesReachabilityFrom.bind
+  · apply TransitionSystem.preservesReachability_step (Network.transitionSystem)
   · assumption
-  · simp only [Comparse.AttackerKnows_serialize, SignedRootHash.IsWellFormed_eq]
+  · simp only [Comparse.attackerKnows_serialize, SignedRootHash.isWellFormed_eq]
     apply And.intro
-    · simp only [SignedRootHashTBS.IsWellFormed_eq]
+    · simp only [SignedRootHashTBS.isWellFormed_eq]
       apply pred_merkleTreeHash _ _ (Bytes.AttackerKnows · tr)
       · intro b h_b
-        apply Hash.attacker_knows_hash
+        apply Hash.attackerKnows_hash
         grind
-      simp [Literal.attacker_knows_literalToBytes]
-    apply Signature.attacker_knows_sign
+      simp [Literal.attackerKnows_literalToBytes]
+    apply Signature.attackerKnows_sign
     · grind
     · grind
-    · simp only [Comparse.AttackerKnows_serialize, SignedRootHashTBS.IsWellFormed_eq]
+    · simp only [Comparse.attackerKnows_serialize, SignedRootHashTBS.isWellFormed_eq]
       apply pred_merkleTreeHash _ _ (Bytes.AttackerKnows · tr)
       · intro b h_b
-        apply Hash.attacker_knows_hash
+        apply Hash.attackerKnows_hash
         grind
-      simp [Literal.attacker_knows_literalToBytes]
+      simp [Literal.attackerKnows_literalToBytes]
   intro msgSigHandle tr h_post h_tr h_le
 
-  apply Traceful.PreservesReachabilityFrom_bind
-  · apply Traceful.PreservesReachability_base (Network.transitionSystem)
+  apply Traceful.PreservesReachabilityFrom.bind
+  · apply TransitionSystem.preservesReachability_step (Network.transitionSystem)
   · assumption
-  · simp only [Comparse.AttackerKnows_serialize, ElementAndInclusionProof.IsWellFormed_eq]
+  · simp only [Comparse.attackerKnows_serialize, ElementAndInclusionProof.isWellFormed_eq]
     apply And.intro
-    · simp [Literal.attacker_knows_literalToBytes]
+    · simp [Literal.attackerKnows_literalToBytes]
     apply pred_mkInclusionProof _ _ _ _ (Bytes.AttackerKnows · tr)
     · intro b h_b
-      apply Hash.attacker_knows_hash
+      apply Hash.attackerKnows_hash
       grind
-    simp [Literal.attacker_knows_literalToBytes]
+    simp [Literal.attackerKnows_literalToBytes]
   intro msgInclHandle tr h_post h_tr h_le
 
-  apply Traceful.PreservesReachabilityFrom_bind
-  · apply Traceful.PreservesReachability_base (Client.checkInclusion.transitionSystem) _ ("Bob", msgSigHandle, msgInclHandle, pkHandle)
+  apply Traceful.PreservesReachabilityFrom.bind
+  · apply TransitionSystem.preservesReachability_step (Client.checkInclusion.transitionSystem) _ ("Bob", msgSigHandle, msgInclHandle, pkHandle)
   · assumption
   · simp [Client.checkInclusion.transitionSystem]
   intro _ tr h_post h_tr h_le
 
-  apply Traceful.PreservesReachabilityFrom_pure
+  apply Traceful.PreservesReachabilityFrom.pure
   · assumption
   grind
 
-theorem rewrite_forall_nat_into_forall_fin {P: Nat → Prop} (n: Nat) (h: ∀ i, n ≤ i → P i): (∀ i: Nat, P i) = (∀ i: Fin n, P i.val) := by
-  simp only [eq_iff_iff]
-  constructor
-  · grind
-  · intro h i
-    by_cases n ≤ i
-    · grind
-    · exact h ⟨ i, by grind ⟩
-
 public
-theorem compromiseSigKeyAttacker_properties:
+theorem compromiseSigKeyAttacker.properties:
   let tr := (compromiseSigKeyAttacker.run (Trace.empty)).snd.val
   tr.Reachable transitionSystem ∧
   ∃ t1 element,
-    tr.EventLoggedAt (TheEvent.ClientAccept "Bob" element) t1 ∧
-    (∀ t2, ¬ (tr.EventLoggedAt (TheEvent.ServerAuthenticated "Bob" element) t2))
+    tr.EventLoggedAt (MerkleTreeEvent.clientAccept "Bob" element) t1 ∧
+    (∀ t2, ¬ (tr.EventLoggedAt (MerkleTreeEvent.serverAuthenticated "Bob" element) t2))
 := by
   intro tr
   refine ⟨ ?_, ?_ ⟩
-  · apply Traceful.PreservesReachability_to_Reachable compromiseSigKeyAttacker_PreservesReachability
+  · apply Traceful.reachable_of_preservesReachability compromiseSigKeyAttacker.preservesReachability
     grind
   conv in (∀ t': Nat, _) =>
-    rewrite [rewrite_forall_nat_into_forall_fin tr.length (by grind)]
-  simp only [DY.Trace.EventLoggedAt_eq_getEventAt]
+    rewrite [forall_nat_eq_forall_fin_of_ge tr.length (by grind)]
+  simp only [DY.Trace.eventLoggedAt_iff_eventAt?_eq_some]
   refine ⟨ 10, (Literal.literalToBytes "quux 4".toByteArray), ?_ ⟩
   native_decide
 
 /--
-info: 'DY.Example.MerkleTree.compromiseSigKeyAttacker_properties' depends on axioms: [propext,
+info: 'DY.Example.MerkleTree.compromiseSigKeyAttacker.properties' depends on axioms: [propext,
  Classical.choice,
  Quot.sound,
- compromiseSigKeyAttacker_properties._native.native_decide.ax_1_3]
+ compromiseSigKeyAttacker.properties._native.native_decide.ax_1_3]
 -/
 #guard_msgs in
-#print axioms compromiseSigKeyAttacker_properties
+#print axioms compromiseSigKeyAttacker.properties
 
 end DY.Example.MerkleTree

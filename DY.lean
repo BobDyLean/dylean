@@ -6,3 +6,4 @@ module
 public import DY.Bytes
 public import DY.Trace
 public import DY.Comparse
+public import DY.Misc.Nat

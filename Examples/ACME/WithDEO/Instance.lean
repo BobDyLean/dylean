@@ -21,11 +21,11 @@ instance: HasExecBytes where
 from
   Network,
   Random,
-  ProtocolEvent ACMEEvent,
+  ProtocolEvent AcmeEvent,
   PersistentLocalState.CompromisableState OwnerKeyState,
   PersistentLocalState.CompromisableState OwnerAddressState,
   PersistentLocalState.CompromisableState LetsEncryptPendingChallengeState,
-  PersistentGlobalState.CompromisableState DNSEntry,
+  PersistentGlobalState.CompromisableState DnsEntry,
   LongTermKeys "ACME PKI",
 
 instance: HasExecTrace where

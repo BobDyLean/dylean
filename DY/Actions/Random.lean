@@ -16,7 +16,7 @@ structure TracePart.Exec where
 
 public
 def TracePart.baseAttackerKnows [Bytes.Def] [ExecTrace.Def]: Trace.BaseAttackerKnows.Part TracePart.Exec where
-  attackerKnows _ _ _ := False
+  AttackerKnows _ _ _ := False
 
 public
 structure TracePart.Proof [Bytes.Def] [ExecTrace.Def] where
@@ -33,7 +33,7 @@ instance[Bytes.Def] [ExecTrace.Def]: ExecEntryAssociatedWithProofEntry TracePart
 
 public
 instance TracePart.invariant [Bytes.Def] [ExecTrace.Def] [ProofTrace.Def]: Trace.Invariant.Part TracePart.Proof where
-  invariant _ _ := True
+  Invariant _ _ := True
 
 public
 instance
@@ -41,7 +41,7 @@ instance
   [ExecTrace.Has TracePart.Exec]
   [ProofTrace.Has TracePart.Proof]
   [Trace.Invariant.Has TracePart.Proof]
-  : Trace.BaseAttackerKnows_implies_Publishable.Part TracePart.Proof TracePart.baseAttackerKnows
+  : Trace.publishable_of_baseAttackerKnows.Part TracePart.Proof TracePart.baseAttackerKnows
 where
   pf trBefore entry b := by
     simp [TracePart.baseAttackerKnows]
@@ -74,8 +74,8 @@ instance: ALaCarte.Representable BytesPart.Functor where
   fromRepr
   | {id, data := (timestamp, size), as} =>
     { timestamp, size }
-  from_to | {timestamp, size} => by rfl
-  to_from
+  fromRepr_toRepr | {timestamp, size} => by rfl
+  toRepr_fromRepr
   | {id, data, as} => by
     simp_all <;> grind
   sizeOf_eq | {timestamp := _, size := _} => by simp +arith [ALaCarte.FunctorSizeOf.sizeOf]
@@ -105,7 +105,7 @@ variable [Bytes.Def] [Bytes.Has BytesPart.Functor]
 
 public
 def attackerKnows: Bytes.AttackerKnows.Part BytesPart.Functor where
-  pred p out := False
+  Pred p out := False
 
 end AttackerKnowledge
 
@@ -118,7 +118,7 @@ variable [ProofTrace.Has TracePart.Proof]
 
 public
 def BytesPart.invariants: Bytes.Invariants.Part BytesPart.Functor where
-  well_formed := fun {timestamp, size} _rec tr =>
+  WellFormed := fun {timestamp, size} _rec tr =>
     ∃ (label: Label) (usage: Usage),
     tr.at? timestamp = some ({length := size, label, usage}: TracePart.Proof)
 
@@ -132,18 +132,18 @@ def BytesPart.invariants: Bytes.Invariants.Part BytesPart.Functor where
     | some entry => entry.label
     | none => Label.pub
 
-  invariant := fun {timestamp, size} _rec tr =>
+  Invariant := fun {timestamp, size} _rec tr =>
     ∃ (label: Label) (usage: Usage),
     tr.at? timestamp = some ({length := size, label, usage}: TracePart.Proof)
 
 public
 theorem BytesPart.invariantsLawful [Bytes.Invariants.Def]: Bytes.Invariants.Part.Lawful BytesPart.invariants where
-  usage_later := by
+  usage_mono := by
     intro x rec tr1 tr2
     simp only [BytesPart.invariants]
     grind
 
-  label_later := by
+  label_mono := by
     intro _ x rec tr1 tr2
     simp only [BytesPart.invariants]
     grind
@@ -151,7 +151,7 @@ theorem BytesPart.invariantsLawful [Bytes.Invariants.Def]: Bytes.Invariants.Part
 variable [Bytes.Has BytesPart.Functor]
 variable [Bytes.Invariants.Def] [Bytes.Invariants.Has BytesPart.invariants]
 
-theorem makeRand.Invariant
+theorem makeRand.invariant
   (timestamp size: Nat) (tr: ProofTrace)
   (label: Label) (usage: Usage)
   : Trace.at? tr timestamp = some ({ length := size, label := label, usage := usage }: TracePart.Proof) → (
@@ -160,8 +160,8 @@ theorem makeRand.Invariant
       (makeRand timestamp size: Bytes).HasUsage usage tr
     )
 := by
-  simp [makeRand, Bytes.label.eq, Bytes.usage.eq, Bytes.HasUsage, Bytes.Invariant.eq, BytesPart.invariants]
-  grind [Trace.at?_eq_some]
+  simp [makeRand, Bytes.label_pack, Bytes.usage_pack, Bytes.HasUsage, Bytes.invariant_pack, BytesPart.invariants]
+  grind [Trace.at?_eq_some_iff]
 
 end Invariants
 
@@ -175,7 +175,7 @@ variable [ProofTrace.Has TracePart.Proof]
 variable [Bytes.Invariants.Has BytesPart.invariants]
 
 public
-instance: Bytes.AttackerKnows_implies_Publishable.Part attackerKnows where
+instance: Bytes.publishable_of_attackerKnows.Part attackerKnows where
   pf := by simp [attackerKnows]
 
 end AttackerKnowledgeTheorem
@@ -224,9 +224,9 @@ theorem genRand.proof
   unfold genRand
   dsimp only
   step with ⟨ fun time => TracePart.Proof.mk size (label (makeRand time size)) usage ⟩ by
-    simp_all [ProofTrace.Part.erase, Trace.Invariant.Part.invariant]
+    simp_all [ProofTrace.Part.erase, Trace.Invariant.Part.Invariant]
   step
-  grind [makeRand.Invariant]
+  grind [makeRand.invariant]
 
 public
 def attackerGenRandAux [Bytes.Def] [Bytes.Has BytesPart.Functor] [ExecTrace.Def] [ExecTrace.Has TracePart.Exec] [ExecTrace.Has Network.TracePart.Exec] (size: Nat): Traceful Nat :=
@@ -284,8 +284,8 @@ theorem attackerGenRand.preservesReachability
 := by
   dsimp only [attackerGenRand, Traceful.PreservesReachability]
   intro tr h_reach h_pre
-  apply Traceful.PreservesReachabilityFrom_bind
-  · apply Traceful.PreservesReachability_base (transitionSystem)
+  apply Traceful.PreservesReachabilityFrom.bind
+  · apply TransitionSystem.preservesReachability_step (transitionSystem)
   · grind
   · grind
   intro entry tr h_post h_reach h_le
@@ -300,16 +300,16 @@ variable [Bytes.Invariants.Def] [Bytes.Invariants.Lawful]
 variable [ProofTrace.Has TracePart.Proof] [Trace.Invariant.Has TracePart.Proof]
 variable [ProofTrace.Has Network.TracePart.Proof] [Trace.Invariant.Has Network.TracePart.Proof]
 variable [Bytes.Invariants.Has BytesPart.invariants]
-variable [Trace.BaseAttackerKnows_implies_Publishable.Proof] [Bytes.AttackerKnows_implies_Publishable.Proof]
+variable [Trace.publishable_of_baseAttackerKnows.Proof] [Bytes.publishable_of_attackerKnows.Proof]
 
 public
-instance: Trace.Reachable_implies_Invariant.Part transitionSystem
+instance: Trace.invariant_of_reachable.Part transitionSystem
 where
   pf size := by
     apply HoareTriple.mk
     have := (attackerGenRandAux.proof size).pf
-    unfold hoareTriple at *
-    grind [Bytes.AttackerKnows_implies_Publishable]
+    unfold Triple at *
+    grind [Bytes.publishable_of_attackerKnows]
 
 end Reachability
 

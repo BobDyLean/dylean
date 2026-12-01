@@ -147,17 +147,17 @@ theorem Bytes.pack_view?
 grind_pattern Bytes.pack_view? => b.view? SubF
 
 public
-theorem BytesView.view_pack
+theorem BytesView.view?_pack
   {SubF: Type → Type} [Bytes.Part SubF] [Bytes.Has SubF]
   (b: BytesView SubF)
   : (b.pack).view? SubF = some b
 := by
   exact ALaCarte.Container.view_pack SubF b
 
-grind_pattern BytesView.view_pack => b.pack
+grind_pattern BytesView.view?_pack => b.pack
 
 public
-theorem Bytes.sizeOf_view
+theorem Bytes.sizeOf_view?_le_sizeOf
   (SubF: Type → Type) [Bytes.Part SubF] [Bytes.Has SubF]
   (b: Bytes)
   :
@@ -167,12 +167,12 @@ theorem Bytes.sizeOf_view
 := by
   simp only [Bytes.view?]
   split
-  · have := ALaCarte.Container.sizeOf_view SubF b
+  · have := ALaCarte.Container.sizeOf_view_le_sizeOf SubF b
     simp only [*] at this
     exact this
   · grind
 
-grind_pattern Bytes.sizeOf_view => b.view? SubF
+grind_pattern Bytes.sizeOf_view?_le_sizeOf => b.view? SubF
 
 -- Unfolding of `ALaCarte.Container.PartialFun SubF Bytes.Functor a` that use the type `Bytes` instead of `ContainerFor Bytes.Functor`,
 -- and with an autoParam to prove well-founded recursion automatically.
@@ -257,7 +257,7 @@ where
   toALaCarte := DY.ALaCarte.instSubPartialFun_combine _ _
 
 public
-theorem Bytes.rec_eq
+theorem Bytes.rec_pack
   {SubF: Type → Type} [Bytes.Part SubF] [Bytes.Has SubF]
   {a: Type}
   (partialFun: Bytes.Function.Part SubF a)
@@ -266,7 +266,7 @@ theorem Bytes.rec_eq
   (x: BytesView SubF)
   : x.pack.rec totalFun = partialFun x (fun y _ => y.rec totalFun)
 :=
-  ALaCarte.Container.rec_eq partialFun totalFun x
+  ALaCarte.Container.rec_pack partialFun totalFun x
 
 -- Unfolding of `ALaCarte.Container.PartialProof1 fn rec p` that use the type `Bytes` instead of `ContainerFor Bytes.Functor`
 @[expose]
@@ -279,7 +279,7 @@ public
 def Bytes.Proof1 {a: Type} (fn: Bytes.Function a) (p: a → Prop) := Bytes.Proof1.Part fn (Bytes.rec fn) p
 
 public
-theorem Bytes.Proof1.prove
+theorem Bytes.Proof1.apply
   {a: Type}
   {fn: Bytes.Function a}
   {p: a → Prop}
@@ -287,7 +287,7 @@ theorem Bytes.Proof1.prove
   (x: Bytes)
   : p (x.rec fn)
 :=
-  ALaCarte.Container.rec (ALaCarte.Container.PartialProof1.into pf) x
+  ALaCarte.Container.rec (ALaCarte.Container.PartialProof1.toPartialFunDep pf) x
 
 public
 theorem Bytes.Proof1.combine
@@ -312,7 +312,7 @@ public
 def Bytes.Proof2 {a b: Type} (fn1: Bytes.Function a) (fn2: Bytes.Function b) (p: a × b → Prop) := Bytes.Proof2.Part fn1 fn2 (Bytes.rec fn1) (Bytes.rec fn2) p
 
 public
-theorem Bytes.Proof2.prove
+theorem Bytes.Proof2.apply
   {a b: Type}
   {fn1: Bytes.Function a}
   {fn2: Bytes.Function b}
@@ -321,7 +321,7 @@ theorem Bytes.Proof2.prove
   (x: Bytes)
   : p (x.rec fn1, x.rec fn2)
 :=
-  ALaCarte.Container.rec (ALaCarte.Container.PartialProof2.into pf) x
+  ALaCarte.Container.rec (ALaCarte.Container.PartialProof2.toPartialFunDep pf) x
 
 public
 theorem Bytes.Proof2.combine
@@ -406,7 +406,7 @@ end Bytes.length.Def
 
 @[simp]
 public
-theorem Bytes.length.eq
+theorem Bytes.length_pack
   {SubF: Type → Type} [Bytes.Part SubF] [Bytes.Has SubF]
   [Bytes.length.Def]
   {subLength: Bytes.length.Part SubF}
@@ -414,9 +414,9 @@ theorem Bytes.length.eq
   (b: BytesView SubF)
   : b.pack.length = subLength b (fun y _ => y.length)
 := by
-  apply Bytes.rec_eq
+  apply Bytes.rec_pack
 
-grind_pattern Bytes.length.eq => b.pack.length
+grind_pattern Bytes.length_pack => b.pack.length
 
 namespace Meta.CombineMacro
 

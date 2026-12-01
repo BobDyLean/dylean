@@ -7,12 +7,12 @@ public import DY.Misc.Instances
 namespace DY.Literal
 
 public
-class CanMkLiteral (Bytes: Type u) where
+class CanLiteral (Bytes: Type u) where
   literalToBytes: ByteArray → Bytes
   bytesToLiteral: Bytes → Option ByteArray
 
-export CanMkLiteral (literalToBytes)
-export CanMkLiteral (bytesToLiteral)
+export CanLiteral (literalToBytes)
+export CanLiteral (bytesToLiteral)
 
 -- Constructors
 
@@ -41,8 +41,8 @@ instance: ALaCarte.Representable BytesPart.Functor where
   fromRepr
   | {id, data := lit, as} =>
     { lit }
-  from_to | {lit} => by rfl
-  to_from
+  fromRepr_toRepr | {lit} => by rfl
+  toRepr_fromRepr
   | {id, data, as} => by
     simp_all <;> grind
   sizeOf_eq | {lit := _} => by simp +arith [ALaCarte.FunctorSizeOf.sizeOf]
@@ -67,7 +67,7 @@ public
 abbrev Literal.BytesPart.Functor.pack [Bytes.Def] [Bytes.Has BytesPart.Functor] (x: Literal.BytesPart.Functor Bytes) := BytesView.pack x
 
 public
-instance [Bytes.Def] [Bytes.Has BytesPart.Functor]: CanMkLiteral Bytes where
+instance [Bytes.Def] [Bytes.Has BytesPart.Functor]: CanLiteral Bytes where
   literalToBytes lit :=
     ({ lit }: Literal.BytesPart.Functor Bytes).pack
 
@@ -115,7 +115,7 @@ section AttackerKnowledge
 
 public
 def literalToBytes.attackerKnows [Bytes.Def] [Bytes.Has BytesPart.Functor]: Bytes.AttackerKnows.Part BytesPart.Functor where
-  pred p out :=
+  Pred p out :=
     ∃ lit,
       out = literalToBytes lit
 
@@ -127,11 +127,11 @@ variable [ExecTrace.Def] [Trace.BaseAttackerKnows.Def]
 variable [Bytes.AttackerKnows.Def] [Bytes.AttackerKnows.Has attackerKnows]
 
 public
-theorem attacker_knows_literalToBytes
+theorem attackerKnows_literalToBytes
   (lit: ByteArray) (tr: ExecTrace)
   : (literalToBytes lit: Bytes).AttackerKnows tr
 := by
-  apply Bytes.AttackerKnows.prove literalToBytes.attackerKnows
+  apply Bytes.AttackerKnows.of_operation literalToBytes.attackerKnows
   simp only [literalToBytes.attackerKnows]
   exists lit
 
@@ -146,7 +146,7 @@ variable [Bytes.Def]
 
 public
 def Literal.BytesPart.invariants: Bytes.Invariants.Part Literal.BytesPart.Functor where
-  well_formed := fun {lit := _} _rec _tr =>
+  WellFormed := fun {lit := _} _rec _tr =>
     True
 
   usage := fun {lit := _} _rec _tr => Usage.nothing
@@ -154,7 +154,7 @@ def Literal.BytesPart.invariants: Bytes.Invariants.Part Literal.BytesPart.Functo
   label := fun {lit := _} _rec _tr =>
     Label.pub
 
-  invariant := fun {lit := _} _rec _tr =>
+  Invariant := fun {lit := _} _rec _tr =>
     True
 
 public
@@ -173,12 +173,12 @@ variable [Bytes.Def] [Bytes.Has BytesPart.Functor]
 
 @[simp]
 public
-theorem literalToBytes.WellFormed
-  [Bytes.WellFormed.Def] [Bytes.WellFormed.Has Literal.BytesPart.invariants.well_formed]
+theorem literalToBytes.wellFormed
+  [Bytes.WellFormed.Def] [Bytes.WellFormed.Has Literal.BytesPart.invariants.WellFormed]
   (lit: ByteArray) (tr: ProofTrace)
   : (literalToBytes lit: Bytes).WellFormed tr
 := by
-  simp [literalToBytes, Bytes.WellFormed.eq, Literal.BytesPart.invariants]
+  simp [literalToBytes, Bytes.wellFormed_pack, Literal.BytesPart.invariants]
 
 @[simp]
 public
@@ -187,16 +187,16 @@ theorem literalToBytes.label
   (lit: ByteArray) (tr: ProofTrace)
   : (literalToBytes lit: Bytes).label tr = Label.pub
 := by
-  simp [literalToBytes, Bytes.label.eq, Literal.BytesPart.invariants]
+  simp [literalToBytes, Bytes.label_pack, Literal.BytesPart.invariants]
 
 @[simp]
 public
-theorem literalToBytes.Invariant
+theorem literalToBytes.invariant
   [Bytes.Invariants.Def] [Bytes.Invariants.Has BytesPart.invariants]
   (lit: ByteArray) (tr: ProofTrace)
   : (literalToBytes lit: Bytes).Invariant tr
 := by
-  simp [literalToBytes, Bytes.Invariant.eq, Literal.BytesPart.invariants]
+  simp [literalToBytes, Bytes.invariant_pack, Literal.BytesPart.invariants]
 
 end Invariants
 
@@ -208,7 +208,7 @@ variable [Bytes.Has BytesPart.Functor]
 variable [Bytes.Invariants.Has BytesPart.invariants]
 
 public
-instance: Bytes.AttackerKnows_implies_Publishable.Part literalToBytes.attackerKnows where
+instance: Bytes.publishable_of_attackerKnows.Part literalToBytes.attackerKnows where
   pf := by
     simp only [literalToBytes.attackerKnows]
     intro out tr h_tr ⟨lit, h_out⟩
@@ -219,7 +219,7 @@ instance: Bytes.AttackerKnows_implies_Publishable.Part literalToBytes.attackerKn
 end AttackerKnowledgeTheorem
 section AttackerKnowledgeTheorem
 
-#combine [Bytes.Has BytesPart.Functor] [Bytes.Invariants.Has BytesPart.invariants] into Bytes.AttackerKnows_implies_Publishable.merge from
+#combine [Bytes.Has BytesPart.Functor] [Bytes.Invariants.Has BytesPart.invariants] into Bytes.publishable_of_attackerKnows.merge from
   literalToBytes,
 
 end AttackerKnowledgeTheorem

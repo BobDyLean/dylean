@@ -37,7 +37,7 @@ def List.attachWithSize
     grind [List.sizeOf_lt_of_mem]
   )
 
-theorem Array.attachWithSize_eq_attachWithSize_toList
+theorem Array.toList_attachWithSize
   {α: Type} [SizeOf α]
   (arr: Array α) (n: Nat) (H : sizeOf arr ≤ n)
   : (Array.attachWithSize arr n H).toList = List.attachWithSize arr.toList n (by cases arr; simp_all; grind)
@@ -53,7 +53,7 @@ theorem Array.compareLex_wfParam
 := by
   cases arr1; rename_i l1
   cases arr2; rename_i l2
-  simp only [Array.compareLex_eq_compareLex_toList, Array.toList_unattach, Array.attachWithSize_eq_attachWithSize_toList, wfParam]
+  simp only [Array.compareLex_eq_compareLex_toList, Array.toList_unattach, Array.toList_attachWithSize, wfParam]
   fun_induction List.compareLex cmp l1 l2
   all_goals
   conv => rhs; unfold List.compareLex
@@ -117,7 +117,7 @@ decreasing_by
   simp_all
   grind
 
-theorem List.compareLex.into_attachWithSize.aux
+theorem List.compareLex_eq_compareLex_attachWithSize
   {α: Type} [SizeOf α]
   (l1 l2: List α)
   (n: Nat)
@@ -131,29 +131,29 @@ theorem List.compareLex.into_attachWithSize.aux
   simp at h_n --?
   grind
 
-theorem List.compareLex.into_attachWith
+theorem List.compareLex_eq_compareLex_attachWithSize_max
   {α: Type} [SizeOf α]
   (l1 l2: List α)
   (cmp: α → α → Ordering)
   : let n := (max (sizeOf l1) (sizeOf l2))
     List.compareLex cmp l1 l2 = List.compareLex (fun x y => cmp x.val y.val) (List.attachWithSize l1 n (by grind)) (List.attachWithSize l2 n (by grind))
 :=
-  List.compareLex.into_attachWithSize.aux l1 l2 (max (sizeOf l1) (sizeOf l2)) (by grind) cmp
+  List.compareLex_eq_compareLex_attachWithSize l1 l2 (max (sizeOf l1) (sizeOf l2)) (by grind) cmp
 
-theorem List.compareLex.into_attachWith_flip
+theorem List.compareLex_eq_compareLex_attachWithSize_max_swap
   {α: Type} [SizeOf α]
   (l1 l2: List α)
   (cmp: α → α → Ordering)
   : let n := (max (sizeOf l2) (sizeOf l1))
     List.compareLex cmp l1 l2 = List.compareLex (fun x y => cmp x.val y.val) (List.attachWithSize l1 n (by grind)) (List.attachWithSize l2 n (by grind))
 :=
-  List.compareLex.into_attachWithSize.aux l1 l2 (max (sizeOf l2) (sizeOf l1)) (by grind) cmp
+  List.compareLex_eq_compareLex_attachWithSize l1 l2 (max (sizeOf l2) (sizeOf l1)) (by grind) cmp
 
 /-
   Theorems about List.compareLex, but without going through the typeclass instances.
 -/
 
-theorem List.compareLex.compare_self
+theorem List.compareLex_self
   {α: Type}
   (cmp: α → α → Ordering)
   (h_cmp: ∀ x, cmp x x = .eq)
@@ -164,7 +164,7 @@ theorem List.compareLex.compare_self
   constructor
   grind
 
-theorem List.compareLex.eq_of_compare
+theorem List.eq_of_compareLex
   {α: Type}
   (cmp: α → α → Ordering)
   (h_cmp1: ∀ x, cmp x x = .eq)
@@ -178,7 +178,7 @@ theorem List.compareLex.eq_of_compare
     grind
   grind
 
-theorem List.compareLex.eq_swap
+theorem List.compareLex_eq_swap
   {α: Type}
   (cmp: α → α → Ordering)
   (h_cmp: ∀ x1 x2, cmp x1 x2 = (cmp x2 x1).swap)
@@ -189,7 +189,7 @@ theorem List.compareLex.eq_swap
   constructor
   grind
 
-theorem List.compareLex.isLE_trans
+theorem List.isLE_compareLex_trans
   {α: Type}
   (cmp: α → α → Ordering)
   (h_cmp1: ∀ x1 x2, cmp x1 x2 = (cmp x2 x1).swap)
@@ -207,7 +207,7 @@ theorem List.compareLex.isLE_trans
   Theorems on BareContainer.compare
 -/
 
-theorem BareContainer.compare.compare_self
+theorem BareContainer.compare_self
   {CtorId} {ctors: Ctors CtorId}
   [Ord CtorId] [Std.LawfulEqOrd CtorId]
   [∀ id, Ord (ctors id).Data]
@@ -222,10 +222,10 @@ theorem BareContainer.compare.compare_self
   rewrite [id_refl]
   dsimp only
   simp only [Std.compare_self, Ordering.eq_then]
-  rewrite [Array.compareLex_eq_compareLex_toList, List.compareLex.into_attachWith]
-  apply List.compareLex.compare_self
+  rewrite [Array.compareLex_eq_compareLex_toList, List.compareLex_eq_compareLex_attachWithSize_max]
+  apply List.compareLex_self
   intro
-  apply BareContainer.compare.compare_self
+  apply BareContainer.compare_self
 decreasing_by
   rename_i x
   cases as
@@ -233,7 +233,7 @@ decreasing_by
   simp
   grind
 
-theorem BareContainer.compare.lawful_eq.attachWith_eq
+theorem List.attachWith_eq_attachWith_iff
   {α: Type} [SizeOf α]
   (l1 l2: List α)
   (h1: ∀ x, x ∈ l1 → sizeOf x < max (sizeOf l1) (sizeOf l2))
@@ -242,7 +242,7 @@ theorem BareContainer.compare.lawful_eq.attachWith_eq
 := by
   grind [List.unattach_attachWith]
 
-theorem BareContainer.compare.eq_of_compare
+theorem BareContainer.eq_of_compare
   {CtorId} {ctors: Ctors CtorId}
   [Ord CtorId] [Std.LawfulEqOrd CtorId]
   [∀ id, Ord (ctors id).Data]
@@ -264,15 +264,15 @@ theorem BareContainer.compare.eq_of_compare
   · rename_i heq
     have := Std.LawfulEqOrd.eq_of_compare heq
     simp_all only [Std.compare_self, heq_eq_eq, true_and]
-    rewrite [Array.compareLex_eq_compareLex_toList, List.compareLex.into_attachWith]
+    rewrite [Array.compareLex_eq_compareLex_toList, List.compareLex_eq_compareLex_attachWithSize_max]
     simp only [Array.mk.injEq]
-    rewrite [←BareContainer.compare.lawful_eq.attachWith_eq l1 l2]
-    apply List.compareLex.eq_of_compare
+    rewrite [←List.attachWith_eq_attachWith_iff l1 l2]
+    apply List.eq_of_compareLex
     · intro
-      apply BareContainer.compare.compare_self
+      apply BareContainer.compare_self
     · intro ⟨a, h_a⟩ ⟨b, h_b⟩
       simp only [Subtype.mk.injEq]
-      apply BareContainer.compare.eq_of_compare
+      apply BareContainer.eq_of_compare
     all_goals
     intro x h_x
     have := List.sizeOf_lt_of_mem h_x
@@ -283,7 +283,7 @@ decreasing_by
   simp
   grind
 
-theorem BareContainer.compare.eq_swap
+theorem BareContainer.compare_eq_swap
   {CtorId} {ctors: Ctors CtorId}
   [Ord CtorId] [Std.LawfulEqOrd CtorId]
   [Std.OrientedOrd CtorId]
@@ -306,12 +306,12 @@ theorem BareContainer.compare.eq_swap
   have data_swap: Ord.compare data1 data2 = (Ord.compare data2 data1).swap := Std.OrientedOrd.eq_swap
   split
   · simp only [Array.compareLex_eq_compareLex_toList]
-    rewrite (occs := [2]) [List.compareLex.into_attachWith_flip]
-    rewrite (occs := [1]) [List.compareLex.into_attachWith]
-    have := List.compareLex.eq_swap (fun x y => x.val.compare y.val) (by
+    rewrite (occs := [2]) [List.compareLex_eq_compareLex_attachWithSize_max_swap]
+    rewrite (occs := [1]) [List.compareLex_eq_compareLex_attachWithSize_max]
+    have := List.compareLex_eq_swap (fun x y => x.val.compare y.val) (by
       intro ⟨a, h_a⟩ ⟨b, h_b⟩
       dsimp only
-      apply BareContainer.compare.eq_swap
+      apply BareContainer.compare_eq_swap
     ) (List.attachWithSize l1 (max (sizeOf l1) (sizeOf l2))) (List.attachWithSize l2 (max (sizeOf l1) (sizeOf l2)))
     split
     · grind
@@ -326,7 +326,7 @@ decreasing_by
   simp
   grind
 
-theorem transLtToLe
+theorem Ordering.isLE_trans_of_lt_trans
   {a: Type u}
   (r: a → a → Ordering)
   (h_lawful: ∀ x y, (r x y) = .eq → x = y)
@@ -337,7 +337,7 @@ theorem transLtToLe
   simp only [Ordering.isLE]
   grind [cases Ordering]
 
-theorem transLeToLt
+theorem Ordering.lt_trans_of_isLE_trans
   {a: Type u}
   (r: a → a → Ordering)
   (h_lawful: ∀ x y, (r x y) = .eq → x = y)
@@ -350,7 +350,7 @@ theorem transLeToLt
   unfold Ordering.isLE at h_transle
   grind [cases Ordering]
 
-theorem BareContainer.compare.isLE_trans
+theorem BareContainer.isLE_compare_trans
   {CtorId} {ctors: Ctors CtorId}
   [Ord CtorId] [Std.LawfulEqOrd CtorId]
   [Std.TransOrd CtorId]
@@ -360,8 +360,8 @@ theorem BareContainer.compare.isLE_trans
   (x1 x2 x3: BareContainer ctors)
   : (compare x1 x2).isLE → (compare x2 x3).isLE → (compare x1 x3).isLE
 := by
-  apply transLtToLe
-  · apply BareContainer.compare.eq_of_compare
+  apply Ordering.isLE_trans_of_lt_trans
+  · apply BareContainer.eq_of_compare
   let {id := id1, data := data1, as := { toList := l1} } := x1
   let {id := id2, data := data2, as := { toList := l2} } := x2
   let {id := id3, data := data3, as := { toList := l3} } := x3
@@ -393,22 +393,22 @@ theorem BareContainer.compare.isLE_trans
       simp only [h_data12]
       revert h12 h23
       simp only [Array.compareLex_eq_compareLex_toList]
-      apply transLeToLt
-      · apply List.compareLex.eq_of_compare
-        · apply BareContainer.compare.compare_self
-        · apply BareContainer.compare.eq_of_compare
-      · apply List.compareLex.eq_swap
-        apply BareContainer.compare.eq_swap
-      simp only [List.compareLex.into_attachWithSize.aux l1 l2 (max (max (sizeOf l1) (sizeOf l2)) (sizeOf l3)) (by grind) BareContainer.compare]
-      simp only [List.compareLex.into_attachWithSize.aux l2 l3 (max (max (sizeOf l1) (sizeOf l2)) (sizeOf l3)) (by grind) BareContainer.compare]
-      simp only [List.compareLex.into_attachWithSize.aux l1 l3 (max (max (sizeOf l1) (sizeOf l2)) (sizeOf l3)) (by grind) BareContainer.compare]
-      apply List.compareLex.isLE_trans
+      apply Ordering.lt_trans_of_isLE_trans
+      · apply List.eq_of_compareLex
+        · apply BareContainer.compare_self
+        · apply BareContainer.eq_of_compare
+      · apply List.compareLex_eq_swap
+        apply BareContainer.compare_eq_swap
+      simp only [List.compareLex_eq_compareLex_attachWithSize l1 l2 (max (max (sizeOf l1) (sizeOf l2)) (sizeOf l3)) (by grind) BareContainer.compare]
+      simp only [List.compareLex_eq_compareLex_attachWithSize l2 l3 (max (max (sizeOf l1) (sizeOf l2)) (sizeOf l3)) (by grind) BareContainer.compare]
+      simp only [List.compareLex_eq_compareLex_attachWithSize l1 l3 (max (max (sizeOf l1) (sizeOf l2)) (sizeOf l3)) (by grind) BareContainer.compare]
+      apply List.isLE_compareLex_trans
       · intro ⟨a, h_a⟩ ⟨b, h_b⟩
         dsimp only
-        apply BareContainer.compare.eq_swap
+        apply BareContainer.compare_eq_swap
       intro ⟨a, h_a⟩ ⟨b, h_b⟩ ⟨c, h_c⟩
       dsimp only
-      apply BareContainer.compare.isLE_trans
+      apply BareContainer.isLE_compare_trans
     · grind
   · split at h23 <;> rename_i h_data23
     · grind
@@ -438,7 +438,7 @@ def Container.compare
 -/
 
 public
-theorem Container.compare.compare_self
+theorem Container.compare_self
   {CtorId} {ctors: Ctors CtorId}
   [Ord CtorId] [Std.LawfulEqOrd CtorId]
   [∀ id, Ord (ctors id).Data]
@@ -448,10 +448,10 @@ theorem Container.compare.compare_self
 := by
   cases x
   simp [Container.compare]
-  apply BareContainer.compare.compare_self
+  apply BareContainer.compare_self
 
 public
-theorem Container.compare.eq_of_compare
+theorem Container.eq_of_compare
   {CtorId} {ctors: Ctors CtorId}
   [Ord CtorId] [Std.LawfulEqOrd CtorId]
   [∀ id, Ord (ctors id).Data]
@@ -462,10 +462,10 @@ theorem Container.compare.eq_of_compare
   cases x1; cases x2
   rewrite [Subtype.mk.injEq]
   simp [Container.compare]
-  apply BareContainer.compare.eq_of_compare
+  apply BareContainer.eq_of_compare
 
 public
-theorem Container.compare.eq_swap
+theorem Container.compare_eq_swap
   {CtorId} {ctors: Ctors CtorId}
   [Ord CtorId] [Std.LawfulEqOrd CtorId]
   [Std.OrientedOrd CtorId]
@@ -476,10 +476,10 @@ theorem Container.compare.eq_swap
 := by
   cases x1; cases x2
   simp [Container.compare]
-  apply BareContainer.compare.eq_swap
+  apply BareContainer.compare_eq_swap
 
 public
-theorem Container.compare.isLE_trans
+theorem Container.isLE_compare_trans
   {CtorId} {ctors: Ctors CtorId}
   [Ord CtorId] [Std.LawfulEqOrd CtorId]
   [Std.TransOrd CtorId]
@@ -491,18 +491,18 @@ theorem Container.compare.isLE_trans
 := by
   cases x1; cases x2; cases x3
   simp [Container.compare]
-  apply BareContainer.compare.isLE_trans
+  apply BareContainer.isLE_compare_trans
 
 public
 class RepresentableOrd (f: Type → Type) [FunctorSizeOf f] [Representable f] where
-  ctoridOrd: Ord (Representable.CtorId f) := by
+  ctorIdOrd: Ord (Representable.CtorId f) := by
     simp only [ALaCarte.Representable.CtorId]
     infer_instance
-  ctoridOrd_lawfulEq: Std.LawfulEqOrd (Representable.CtorId f) := by
+  ctorIdOrd_lawfulEq: Std.LawfulEqOrd (Representable.CtorId f) := by
     simp only [ALaCarte.Representable.CtorId]
     dsimp +instances
     infer_instance
-  ctoridOrd_trans: Std.TransOrd (Representable.CtorId f) := by
+  ctorIdOrd_trans: Std.TransOrd (Representable.CtorId f) := by
     simp only [ALaCarte.Representable.CtorId]
     dsimp +instances
     infer_instance
@@ -530,9 +530,9 @@ class RepresentableOrd (f: Type → Type) [FunctorSizeOf f] [Representable f] wh
 
 section FunctorUnionOrd
 
-public local instance (f: Type → Type) [FunctorSizeOf f] [Representable f] [inst: RepresentableOrd f]: Ord (Representable.CtorId f) := inst.ctoridOrd
-public local instance (f: Type → Type) [FunctorSizeOf f] [Representable f] [inst: RepresentableOrd f]: Std.LawfulEqOrd (Representable.CtorId f) := inst.ctoridOrd_lawfulEq
-local instance (f: Type → Type) [FunctorSizeOf f] [Representable f] [inst: RepresentableOrd f]: Std.TransOrd (Representable.CtorId f) := inst.ctoridOrd_trans
+public local instance (f: Type → Type) [FunctorSizeOf f] [Representable f] [inst: RepresentableOrd f]: Ord (Representable.CtorId f) := inst.ctorIdOrd
+public local instance (f: Type → Type) [FunctorSizeOf f] [Representable f] [inst: RepresentableOrd f]: Std.LawfulEqOrd (Representable.CtorId f) := inst.ctorIdOrd_lawfulEq
+local instance (f: Type → Type) [FunctorSizeOf f] [Representable f] [inst: RepresentableOrd f]: Std.TransOrd (Representable.CtorId f) := inst.ctorIdOrd_trans
 
 public local instance (f: Type → Type) [FunctorSizeOf f] [Representable f] [inst: RepresentableOrd f] (id: Representable.CtorId f): Ord (Representable.ctors (f := f) id).Data := inst.ctorDataOrd id
 local instance (f: Type → Type) [FunctorSizeOf f] [Representable f] [inst: RepresentableOrd f] (id: Representable.CtorId f): Std.LawfulEqOrd (Representable.ctors (f := f) id).Data := inst.ctorDataOrd_lawfulEq id
@@ -544,19 +544,19 @@ instance (f: Type → Type) [FunctorSizeOf f] [Representable f] [RepresentableOr
 
 public
 instance (f: Type → Type) [FunctorSizeOf f] [Representable f] [RepresentableOrd f]: Std.ReflOrd (ContainerFor f) where
-  compare_self {x} := Container.compare.compare_self x
+  compare_self {x} := Container.compare_self x
 
 public
 instance (f: Type → Type) [FunctorSizeOf f] [Representable f] [RepresentableOrd f]: Std.LawfulEqOrd (ContainerFor f) where
-  eq_of_compare {x1} {x2} := Container.compare.eq_of_compare x1 x2
+  eq_of_compare {x1} {x2} := Container.eq_of_compare x1 x2
 
 public
 instance (f: Type → Type) [FunctorSizeOf f] [Representable f] [RepresentableOrd f]: Std.OrientedOrd (ContainerFor f) where
-  eq_swap {x1} {x2} := Container.compare.eq_swap x1 x2
+  eq_swap {x1} {x2} := Container.compare_eq_swap x1 x2
 
 public
 instance (f: Type → Type) [FunctorSizeOf f] [Representable f] [RepresentableOrd f]: Std.TransOrd (ContainerFor f) where
-  isLE_trans {x1} {x2} {x3} := Container.compare.isLE_trans x1 x2 x3
+  isLE_trans {x1} {x2} {x3} := Container.isLE_compare_trans x1 x2 x3
 
 public
 def FunctorUnion.CtorId.compare
@@ -578,7 +578,7 @@ def FunctorUnion.CtorId.compare
     exact (Ord.compare idTail1 idTail2)
 
 public
-theorem FunctorUnion.CtorId.compare.compare_self
+theorem FunctorUnion.CtorId.compare_self
   {a: Type}
   [Ord a] [Std.LawfulEqOrd a]
   {fs: a → Type → Type}
@@ -593,7 +593,7 @@ theorem FunctorUnion.CtorId.compare.compare_self
   simp
 
 public
-theorem FunctorUnion.CtorId.compare.eq_of_compare
+theorem FunctorUnion.CtorId.eq_of_compare
   {a: Type}
   [Ord a] [Std.LawfulEqOrd a]
   {fs: a → Type → Type}
@@ -612,7 +612,7 @@ theorem FunctorUnion.CtorId.compare.eq_of_compare
     grind
 
 public
-theorem FunctorUnion.CtorId.compare.eq_swap
+theorem FunctorUnion.CtorId.compare_eq_swap
   {a: Type}
   [Ord a] [Std.LawfulEqOrd a] [Std.OrientedOrd a]
   {fs: a → Type → Type}
@@ -634,7 +634,7 @@ theorem FunctorUnion.CtorId.compare.eq_swap
   split <;> grind
 
 public
-theorem FunctorUnion.CtorId.compare.isLE_trans
+theorem FunctorUnion.CtorId.isLE_compare_trans
   {a: Type}
   [Ord a] [Std.LawfulEqOrd a] [Std.TransOrd a]
   {fs: a → Type → Type}
@@ -645,8 +645,8 @@ theorem FunctorUnion.CtorId.compare.isLE_trans
   let { idHead := idHead1, idTail := idTail1 } := x1
   let { idHead := idHead2, idTail := idTail2 } := x2
   let { idHead := idHead3, idTail := idTail3 } := x3
-  apply transLtToLe
-  · apply FunctorUnion.CtorId.compare.eq_of_compare
+  apply Ordering.isLE_trans_of_lt_trans
+  · apply FunctorUnion.CtorId.eq_of_compare
   simp only [compare]
   intro h12 h23
   split at h12 <;> rename_i h_idHead12
@@ -670,16 +670,16 @@ theorem FunctorUnion.CtorId.compare.isLE_trans
 
 public
 instance {a: Type} [Ord a] [Std.LawfulEqOrd a] [Std.TransOrd a] (fs: a → Type → Type) [∀ id, FunctorSizeOf (fs id)] [∀ id, Representable (fs id)] [∀ id, RepresentableOrd (fs id)]: RepresentableOrd (FunctorUnion fs) where
-  ctoridOrd := {
+  ctorIdOrd := {
     compare := FunctorUnion.CtorId.compare
   }
-  ctoridOrd_lawfulEq := {
-    compare_self {x} := FunctorUnion.CtorId.compare.compare_self x
-    eq_of_compare {x1 x2} := FunctorUnion.CtorId.compare.eq_of_compare x1 x2
+  ctorIdOrd_lawfulEq := {
+    compare_self {x} := FunctorUnion.CtorId.compare_self x
+    eq_of_compare {x1 x2} := FunctorUnion.CtorId.eq_of_compare x1 x2
   }
-  ctoridOrd_trans := {
-    eq_swap {x1 x2} := FunctorUnion.CtorId.compare.eq_swap x1 x2
-    isLE_trans {x1 x2 x3} := FunctorUnion.CtorId.compare.isLE_trans x1 x2 x3
+  ctorIdOrd_trans := {
+    eq_swap {x1 x2} := FunctorUnion.CtorId.compare_eq_swap x1 x2
+    isLE_trans {x1 x2 x3} := FunctorUnion.CtorId.isLE_compare_trans x1 x2 x3
   }
 
   ctorDataOrd id := (RepresentableOrd.ctorDataOrd (f := fs id.idHead)) id.idTail

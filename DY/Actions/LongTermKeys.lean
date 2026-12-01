@@ -25,15 +25,15 @@ instance
   [Bytes.Has Literal.BytesPart.Functor] [Bytes.length.Has Literal.BytesPart.length]
   [Bytes.Has Concat.BytesPart.Functor] [Bytes.length.Has Concat.BytesPart.length]
   (name: String)
-  : Comparse.ParseableSerializeable (SecretKeyState name)
-:= .make <|
+  : Comparse.ParseableSerializable (SecretKeyState name)
+:= .mk <|
   .triviallyIsomorphic
     (.bytes)
     (fun sk => { sk })
     (fun { sk := sk } => sk)
 
 public -- it is useful to implement attacker programs
-theorem SecretKeyState.IsWellFormed_eq
+theorem SecretKeyState.isWellFormed_eq
   [Bytes.Def] [Bytes.length.Def]
   [Bytes.Has Literal.BytesPart.Functor] [Bytes.length.Has Literal.BytesPart.length]
   [Bytes.Has Concat.BytesPart.Functor] [Bytes.length.Has Concat.BytesPart.length]
@@ -41,9 +41,9 @@ theorem SecretKeyState.IsWellFormed_eq
   (x: SecretKeyState name) (tr: τ):
   Comparse.IsWellFormed pre x tr = pre x.sk tr
 := by
-  simp [Comparse.IsWellFormed, Comparse.ParseableSerializeable.mf]
+  simp [Comparse.IsWellFormed, Comparse.ParseableSerializable.mf]
 
-grind_pattern SecretKeyState.IsWellFormed_eq => Comparse.IsWellFormed pre x tr
+grind_pattern SecretKeyState.isWellFormed_eq => Comparse.IsWellFormed pre x tr
 
 public -- it is useful to implement attacker programs
 structure PublicKeyState [Bytes.Def] (name: String) where
@@ -56,15 +56,15 @@ instance
   [Bytes.Has Literal.BytesPart.Functor] [Bytes.length.Has Literal.BytesPart.length]
   [Bytes.Has Concat.BytesPart.Functor] [Bytes.length.Has Concat.BytesPart.length]
   (name: String)
-  : Comparse.ParseableSerializeable (PublicKeyState name)
-:= .make <|
+  : Comparse.ParseableSerializable (PublicKeyState name)
+:= .mk <|
   .triviallyIsomorphic
     (.prod .unboundedString .bytes)
     (fun ⟨ p, pk ⟩ => { p, pk })
     (fun { p, pk } => ⟨ p, pk ⟩)
 
 public -- it is useful to implement attacker programs
-theorem PublicKeyState.IsWellFormed_eq
+theorem PublicKeyState.isWellFormed_eq
   [Bytes.Def] [Bytes.length.Def]
   [Bytes.Has Literal.BytesPart.Functor] [Bytes.length.Has Literal.BytesPart.length]
   [Bytes.Has Concat.BytesPart.Functor] [Bytes.length.Has Concat.BytesPart.length]
@@ -72,9 +72,9 @@ theorem PublicKeyState.IsWellFormed_eq
   (x: PublicKeyState name) (tr: τ):
   Comparse.IsWellFormed pre x tr = pre x.pk tr
 := by
-  simp [Comparse.IsWellFormed, Comparse.ParseableSerializeable.mf]
+  simp [Comparse.IsWellFormed, Comparse.ParseableSerializable.mf]
 
-grind_pattern PublicKeyState.IsWellFormed_eq => Comparse.IsWellFormed pre x tr
+grind_pattern PublicKeyState.isWellFormed_eq => Comparse.IsWellFormed pre x tr
 
 #combine [Bytes.Def] (name: String) into
   ExecTrace,
@@ -154,7 +154,7 @@ def LongTermKeyCompromised
     PersistentLocalState.LocalStateCompromised participant ({ sk }: SecretKeyState name) tr
 
 public
-theorem LongTermKeyCompromised_le
+theorem LongTermKeyCompromised.mono
   [ExecTrace.Def] [ExecTrace.Has (TracePart.Exec name)]
   (participant: Participant) (pk: Bytes)
   (tr1 tr2: ExecTrace)
@@ -165,8 +165,8 @@ theorem LongTermKeyCompromised_le
   simp [LongTermKeyCompromised]
   grind
 
-grind_pattern LongTermKeyCompromised_le => tr1 ≤ tr2, LongTermKeyCompromised name participant pk tr1
-grind_pattern [grind_later] LongTermKeyCompromised_le => tr1 ≤ tr2, LongTermKeyCompromised name participant pk tr1
+grind_pattern LongTermKeyCompromised.mono => tr1 ≤ tr2, LongTermKeyCompromised name participant pk tr1
+grind_pattern [grind_mono] LongTermKeyCompromised.mono => tr1 ≤ tr2, LongTermKeyCompromised name participant pk tr1
 
 end Execution
 
@@ -181,7 +181,7 @@ def label
   (participant: Participant) (pk: Bytes)
   : Label
 where
-  isCorrupt := LongTermKeyCompromised name participant pk
+  IsCorrupt := LongTermKeyCompromised name participant pk
 
 public
 class ProofConfig
@@ -192,33 +192,33 @@ class ProofConfig
 where
   IsLongTermPublicKey: Participant → Bytes → ProofTrace → Prop
 
-  label_canFlow (name): ∀ p b tr, (lab p b).canFlow (label name p b) tr
+  label_canFlow (name): ∀ p b tr, (lab p b).CanFlow (label name p b) tr
   := by grind
 
-  IsLongTermPublicKey_le: ∀ p b tr1 tr2,
+  isLongTermPublicKey_mono: ∀ p b tr1 tr2,
     tr1 ≤ tr2 →
     IsLongTermPublicKey p b tr1 →
     IsLongTermPublicKey p b tr2
   := by grind
 
-  IsLongTermPublicKey_implied (name): ∀ p b tr,
+  isLongTermPublicKey_of_invariant (name): ∀ p b tr,
     b.Invariant tr →
     b.label tr = lab p (skToPk b) →
     b.HasUsage (usage p) tr →
     IsLongTermPublicKey p (skToPk b) tr
 
-  IsLongTermPublicKey_implies (name): ∀ p b tr,
+  publishable_of_isLongTermPublicKey (name): ∀ p b tr,
     IsLongTermPublicKey p b tr →
     b.Publishable tr
   := by grind
 
 export ProofConfig (IsLongTermPublicKey)
 
-grind_pattern ProofConfig.IsLongTermPublicKey_le => tr1 ≤ tr2, ProofConfig.IsLongTermPublicKey name p b tr1
-grind_pattern [grind_later] ProofConfig.IsLongTermPublicKey_le => tr1 ≤ tr2, ProofConfig.IsLongTermPublicKey name p b tr1
+grind_pattern ProofConfig.isLongTermPublicKey_mono => tr1 ≤ tr2, ProofConfig.IsLongTermPublicKey name p b tr1
+grind_pattern [grind_mono] ProofConfig.isLongTermPublicKey_mono => tr1 ≤ tr2, ProofConfig.IsLongTermPublicKey name p b tr1
 
 public
-theorem IsLongTermPublicKey_implies_Invariant
+theorem invariant_of_isLongTermPublicKey
   [Bytes.Def] [ExecTrace.Def] [ProofTrace.Def] [Bytes.Invariants.Def]
   (name: String) {skToPk: Bytes → Bytes} (usage: Participant → Usage) (lab: Participant → Bytes → Label)
   [ExecTrace.Has (TracePart.Exec name)]
@@ -227,10 +227,10 @@ theorem IsLongTermPublicKey_implies_Invariant
   : IsLongTermPublicKey name p b tr →
     b.Invariant tr
 := by
-  have := ProofConfig.IsLongTermPublicKey_implies name
+  have := ProofConfig.publishable_of_isLongTermPublicKey name
   grind
 
-grind_pattern [grind_later] IsLongTermPublicKey_implies_Invariant => IsLongTermPublicKey name p b tr
+grind_pattern [grind_mono] invariant_of_isLongTermPublicKey => IsLongTermPublicKey name p b tr
 
 @[expose]
 public
@@ -247,7 +247,7 @@ def IsLongTermSecretKey
   b.HasUsage (usage p) tr
 
 public
-theorem IsLongTermSecretKey_later
+theorem IsLongTermSecretKey.mono
   [Bytes.Def] [ExecTrace.Def] [ProofTrace.Def] [Bytes.Invariants.Def] [Bytes.Invariants.Lawful]
   (name: String) {skToPk: Bytes → Bytes} {usage: Participant → Usage} {lab: Participant → Bytes → Label}
   [ExecTrace.Has (TracePart.Exec name)]
@@ -259,7 +259,7 @@ theorem IsLongTermSecretKey_later
 := by
   grind [IsLongTermSecretKey]
 
-grind_pattern [grind_later] IsLongTermSecretKey_later => tr1 ≤ tr2, IsLongTermSecretKey name p b tr1
+grind_pattern [grind_mono] IsLongTermSecretKey.mono => tr1 ≤ tr2, IsLongTermSecretKey name p b tr1
 
 section
 
@@ -275,27 +275,27 @@ variable [ExecConfig name skToPk] [ProofConfig name usage lab]
 
 public
 instance: PersistentLocalState.CompromisableLocalStateInv (SecretKeyState name) where
-  invariant p st tr :=
+  Invariant p st tr :=
     IsLongTermSecretKey name p st.sk tr
-  invariant_later := by grind [IsLongTermSecretKey]
-  invariant_implies_KnowableBy := by
+  invariant_mono := by grind [IsLongTermSecretKey]
+  knowableBy_of_invariant := by
     intro participant state tr h
-    have: (lab participant (skToPk state.sk)).canFlow (PersistentLocalState.label participant state) tr.erase := by
+    have: (lab participant (skToPk state.sk)).CanFlow (PersistentLocalState.label participant state) tr.erase := by
       cases state
       have := ProofConfig.label_canFlow name participant
-      simp_all [Label.canFlow, label, LongTermKeyCompromised, PersistentLocalState.label_isCorrupt]
+      simp_all [Label.CanFlow, label, LongTermKeyCompromised, PersistentLocalState.isCorrupt_label]
       grind
-    grind [canFlowTrans, IsLongTermSecretKey]
+    grind [Label.canFlow_trans, IsLongTermSecretKey]
 
 public
 instance: PersistentGlobalState.CompromisableGlobalStateInv (PublicKeyState name) where
-  invariant st tr :=
+  Invariant st tr :=
     IsLongTermPublicKey name st.p st.pk tr
-  invariant_later := by grind [ProofConfig.IsLongTermPublicKey_le]
-  invariant_implies_KnowableBy := by
+  invariant_mono := by grind [ProofConfig.isLongTermPublicKey_mono]
+  knowableBy_of_invariant := by
     intro state tr h
-    have := ProofConfig.IsLongTermPublicKey_implies name state.p state.pk tr h
-    grind [canFlowTrans]
+    have := ProofConfig.publishable_of_isLongTermPublicKey name state.p state.pk tr h
+    grind [Label.canFlow_trans]
 end
 
 #combine [Bytes.Def] (name: String) into ProofTrace
@@ -314,7 +314,7 @@ from
   [ExecConfig name skToPk] [ProofConfig name usage lab]
 into
   Trace.Invariant,
-  Trace.BaseAttackerKnows_implies_Publishable__noExecHas,
+  Trace.publishable_of_baseAttackerKnows__noExecHas,
 from
   PersistentLocalState.CompromisableState (SecretKeyState name),
   PersistentGlobalState.CompromisableState (PublicKeyState name)
@@ -357,16 +357,16 @@ theorem generateKeyPair.proof
   dsimp only
   step with ⟨ fun sk => lab p (skToPk sk), usage p ⟩
   step by
-    have := ProofConfig.IsLongTermPublicKey_implied name
-    have := ProofConfig.IsLongTermPublicKey_implies name
+    have := ProofConfig.isLongTermPublicKey_of_invariant name
+    have := ProofConfig.publishable_of_isLongTermPublicKey name
     grind
   step by
-    have := ProofConfig.IsLongTermPublicKey_implied name
-    simp [PersistentGlobalState.GlobalStateInv.invariant]
+    have := ProofConfig.isLongTermPublicKey_of_invariant name
+    simp [PersistentGlobalState.GlobalStateInv.Invariant]
     grind
   step by
-    have := ProofConfig.IsLongTermPublicKey_implied name
-    simp [PersistentLocalState.LocalStateInv.invariant, IsLongTermSecretKey]
+    have := ProofConfig.isLongTermPublicKey_of_invariant name
+    simp [PersistentLocalState.LocalStateInv.Invariant, IsLongTermSecretKey]
     grind
   step
   grind
@@ -397,7 +397,7 @@ theorem getPublicKey.proof
   step
   step
   step
-  simp_all [PersistentGlobalState.GlobalStateInv.invariant]
+  simp_all [PersistentGlobalState.GlobalStateInv.Invariant]
 
 @[instance]
 public
@@ -424,7 +424,7 @@ theorem getPrivateKey.proof
   unfold getPrivateKey
   step
   step
-  simp_all [PersistentLocalState.LocalStateInv.invariant, IsLongTermSecretKey]
+  simp_all [PersistentLocalState.LocalStateInv.Invariant, IsLongTermSecretKey]
 
 @[instance]
 public
@@ -521,18 +521,18 @@ variable
   [Trace.Invariant.Has <| TracePart.Proof name]
 
 public
-instance: Trace.Reachable_implies_Invariant.Part (generateKeyPair.transitionSystem name) where
+instance: Trace.invariant_of_reachable.Part (generateKeyPair.transitionSystem name) where
   pf p := generateKeyPair.proof name p
 
 public
-instance: Trace.Reachable_implies_Invariant.Part (compromisePrivateKey.transitionSystem name) where
+instance: Trace.invariant_of_reachable.Part (compromisePrivateKey.transitionSystem name) where
   pf p := compromisePrivateKey.proof name p
 
-public instance: ∀ id, Trace.Reachable_implies_Invariant.Part (transitionSystem.internal name id)
-  | 0 => inferInstanceAs <| Trace.Reachable_implies_Invariant.Part (generateKeyPair.transitionSystem name)
-  | 1 => inferInstanceAs <| Trace.Reachable_implies_Invariant.Part (compromisePrivateKey.transitionSystem name)
+public instance: ∀ id, Trace.invariant_of_reachable.Part (transitionSystem.internal name id)
+  | 0 => inferInstanceAs <| Trace.invariant_of_reachable.Part (generateKeyPair.transitionSystem name)
+  | 1 => inferInstanceAs <| Trace.invariant_of_reachable.Part (compromisePrivateKey.transitionSystem name)
 
-public instance: Trace.Reachable_implies_Invariant.Part (transitionSystem name) := inferInstanceAs (Trace.Reachable_implies_Invariant.Part (.combine (transitionSystem.internal name)))
+public instance: Trace.invariant_of_reachable.Part (transitionSystem name) := inferInstanceAs (Trace.invariant_of_reachable.Part (.combine (transitionSystem.internal name)))
 
 end Reachability
 
