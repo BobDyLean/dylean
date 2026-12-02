@@ -8,14 +8,18 @@ namespace DY.Tests.HasElaborator
 example [Bytes.Def]: Bytes has% Random = Bytes.Has Random.BytesPart.Functor := by with_reducible rfl
 example [ExecTrace.Def]: ExecTrace has% Random = ExecTrace.Has Random.TracePart.Exec := by with_reducible rfl
 
--- same tests with explicit namespace `DY`
+-- same tests with explicit namespace `DY` on lhs
 example [Bytes.Def]: DY.Bytes has% Random = Bytes.Has Random.BytesPart.Functor := by with_reducible rfl
 example [ExecTrace.Def]: DY.ExecTrace has% Random = ExecTrace.Has Random.TracePart.Exec := by with_reducible rfl
+
+-- same tests with explicit namespace `DY` on rhs
+example [Bytes.Def]: Bytes has% DY.Random = Bytes.Has Random.BytesPart.Functor := by with_reducible rfl
+example [ExecTrace.Def]: ExecTrace has% DY.Random = ExecTrace.Has Random.TracePart.Exec := by with_reducible rfl
 
 -- test modules with parameters
 example [Bytes.Def] [ExecTrace.Def] (name: String): ExecTrace has% LongTermKeys name = ExecTrace.Has (LongTermKeys.TracePart.Exec name) := by with_reducible rfl
 
--- unspaced modulo on identifiers is unaffected
+-- unspaced modulo on identifiers is unaffected, when lhs is not `has`
 example (n m: Nat): n%m = n % m := rfl
 
 /-- error: `DY.Bytes.Function.Has` has no registered convention: it must be tagged with `@[has_suffix ...]` -/
