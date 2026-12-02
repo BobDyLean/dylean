@@ -1,8 +1,3 @@
-/-
-  This module allows to define modularly
-  the computations that may perform a Dolev-Yao attacker.
--/
-
 module
 
 public import DY.Misc.Fixpoint
@@ -10,6 +5,13 @@ public import DY.Bytes.Basic
 public import DY.Trace.Basic
 public import DY.Trace.BaseAttackerKnowledge
 public meta import DY.Meta.CombineMacro
+
+/-!
+# Attacker Knowledge
+
+This module allows to define modularly
+the computations that may perform a Dolev-Yao attacker.
+-/
 
 namespace DY
 
@@ -34,7 +36,6 @@ variable [Bytes.Def]
   It is only for hygiene, to make sure we don't miss equational theories
   by using `Bytes.AttackerKnows.combine`
 -/
-
 public
 structure Bytes.AttackerKnows.Part (SubF: Type → Type) where
   Pred: (Bytes → Prop) → Bytes → Prop

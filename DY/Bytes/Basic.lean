@@ -1,15 +1,3 @@
-/-
-  This module defines the type for symbolic bytes,
-  and allows doing so modularly (or "à la carte").
-  It is mostly a thin wrapper around `DY.ALaCarte.ContainerFor`, but more opinionated.
-  In particular, we require symbolic bytes to have `DecidableEq` and to have an order.
-  Furthermore, at any point in a Lean file,
-  it never makes sense to work with two different types for symbolic bytes.
-  We capture this with the argumentless typeclass `Bytes.Def`
-  that captures *the* set of constructors in the symbolic bytes term
-  we are currently working with in this context.
--/
-
 module
 
 public import DY.ALaCarte.Basic
@@ -20,6 +8,21 @@ public meta import DY.Meta.HasElaborator
 -- transitively import to check its proofs,
 -- not as a real dependency
 import DY.Bytes.NormalizationMetaTheory
+
+/-!
+# Symbolic Bytes
+
+This module defines the type for symbolic bytes,
+and allows doing so modularly (or "à la carte").
+It is mostly a thin wrapper around `DY.ALaCarte.ContainerFor`, but more opinionated.
+In particular, we require symbolic bytes to have `DecidableEq` and to have an order.
+Furthermore, at any point in a Lean file,
+it never makes sense to work with two different types for symbolic bytes.
+We capture this with the argumentless typeclass `Bytes.Def`
+that captures *the* set of constructors in the symbolic bytes term
+we are currently working with in this context.
+-/
+
 
 namespace DY
 
@@ -55,18 +58,20 @@ example [inst: Bytes.Def]: ALaCarte.RepresentableOrd Bytes.Functor := inferInsta
 
 variable [Bytes.Def]
 
--- We want to prevent DefEq abuse with Bytes,
--- but on the other hand we cannot box it into a `structure`
--- because we need defeq when dealing with `SubF Bytes`.
--- Furthermore, we need to expose definition because of compiler stuff,
--- hence this defeq abuse leaks to downstream modules.
--- As a middle ground, we mark it irreducible.
+/- We want to prevent DefEq abuse with Bytes,
+   but on the other hand we cannot box it into a `structure`
+   because we need defeq when dealing with `SubF Bytes`.
+   Furthermore, we need to expose definition because of compiler stuff,
+   hence this defeq abuse leaks to downstream modules.
+   As a middle ground, we mark it irreducible.
+-/
 @[irreducible, expose]
 public
 def Bytes := ALaCarte.ContainerFor Bytes.Functor
 
--- In this file, we need to "defeq abuse" the definition of Bytes.
--- However, outside this file, it should not be needed.
+/- In this file, we need to "defeq abuse" the definition of Bytes.
+   However, outside this file, it should not be needed.
+-/
 attribute [local semireducible] Bytes
 
 public

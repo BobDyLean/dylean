@@ -1,157 +1,160 @@
-/-
-  This module implements "Data types à la carte" (Wouter Swierstra, Journal of Functional Programming, 2008) in Lean.
-  This allows to define inductive types modularly, as well as functions and proofs over them.
-
-  # Context
-
-  This is useful in the context of symbolic bytes: in DY*, the symbolic bytes is a fixed inductive
-
-    inductive Bytes where
-      | Concat: Bytes → Bytes → Bytes
-      | Hash: Bytes → Bytes
-      | AeadEncrypt: Bytes → Bytes → Bytes → Bytes → Bytes
-      ...
-
-  Then, in DY* we define an invariant recursively on the structure of `Bytes`
-  and need to consider exhaustively each constructor:
-
-    def Bytes.Invariant (b: Bytes) (tr: Trace): Prop :=
-      match b with
-      | Concat lhs rhs => ...
-      | Hash input => ...
-      | AeadEncrypt key nonce msg ad => ...
-
-  Then, in DY*, we want to prove a property on this invariant,
-  for example that it is preserved by the trace growing:
-
-    theorem Bytes.Invariant_later
-      (b: Bytes) (tr1 tr2: Trace)
-      : tr1 ≤ tr2 → b.Invariant tr1 → b.Invariant tr2
-      := ...
-
-  In DyLean, we want three things that cannot be done with this monolithic approach,
-  and that this module allows to achieve.
-
-  1. We want users to be able to add new equational theories.
-     Indeed, users may want to analyze a protocol that rely on a cryptographic primitive
-     that we (DyLean developers) did not anticipate.
-     Therefore, we need our type `Bytes` to be modular:
-     users should be able to construct it with the cryptographic primitives they need,
-     without needing to fork DyLean and modify its core.
-  2. We want users to choose the security assumptions they require in their analysis.
-     For example, they may want to consider an attacker that can compute a discrete logarithm
-     (and therefore recover private keys from public keys)
-     after the attacker obtain access to a quantum computer,
-     to model Harvest-Now-Decrypt-Later attacks.
-     The choice of security assumption for a primitive
-     will in turn change how we write its invariant.
-     Because the invariant in DY* is fixed,
-     it means that DY* decides on a security assumption
-     and users cannot choose another one.
-  3. For better aesthetics (therefore this point is more minor),
-     we would like to transpose the definition of `Bytes`, `Bytes.Invariant` etc.
-     Instead of saying "here are all the constructors of `Bytes`",
-     then "here are all the invariants for each constructor of `Bytes`", etc,
-     we would like to have a file saying
-     "here is the constructor `Concat` and here is its invariant",
-     then another file saying
-     "here is the constructor `Hash` and here is its invariant",
-     etc.
-
-  # Implementing "Data types à la carte" in Lean
-
-  Let's first briefly explain the approach of "Data types à la carte".
-  Consider the following inductive, that we want to define modularly:
-
-    inductive MyInductive where
-      | foo: MyInductive → MyInductive → MyInductive
-      | bar: Nat → MyInductive
-      | baz: String → MyInductive → MyInductive
-
-  The insight in Section 2. "Fixing the expression problem" is that
-  we can also write this inductive like this:
-
-    inductive Functor (α: Type) where
-      | foo: α → α → Functor α
-      | bar: Nat → Functor α
-      | baz: String → α → Functor α
-
-    inductive MyInductive where
-      | mk: Functor MyInductive → MyInductive
-
-  The next insight is that we can make `Functor` an argument of `MyInductive`:
-
-    inductive MyInductive (Functor: Type → Type) where
-      | mk: Functor (MyInductive Functor) → MyInductive Functor
-
-  Here, `Functor` describes the shape of the inductive we want to define,
-  and `MyInductive Functor` is this inductive.
-  Unfortunately, we cannot do this in Lean (and in proof assistants in general)
-  because of the positivity checker
-  (see https://lean-lang.org/doc/reference/latest/find/?domain=Verso.Genre.Manual.section&name=mutual-inductive-types-positivity )
-
-  To circumvent this problem,
-  we design a typeclass for functors called `Representable`,
-  and for such functors provide a type isomorphic to `MyInductive Functor`.
-  That is, given `[Representable Functor]`, the type `ContainerFor Functor`
-  can be converted back and forth from `Functor (ContainerFor Functor)`,
-  and furthermore the type `ContainerFor` passes the positivity checker.
-
-  So far, we have seen how to create an inductive from a functor.
-  To define the inductive type modularly,
-  we will then define this functor modularly.
-
-  Similarly to Section 4. "Automating injections",
-  we define a typeclass for sub-functors,
-  such that when F is a sub-functor of G,
-  we have the functions
-
-    inj: ∀ a, F a → G a
-    proj: ∀ a, G a → Option (F a)
-
-  For example, `FunctorFoo` is a sub-functor of `Functor`
-
-    inductive FunctorFoo (α: Type) where
-      | foo: α → α → FunctorFoo α
-
-  This allows to convert `FunctorFoo (ContainerFor Functor)`
-  to `Functor (ContainerFor Functor)`
-  and then to `ContainerFor Functor`,
-  thereby effectively constructing an `MyInductive.foo`.
-
-  Suppose we also define
-
-    inductive FunctorBar (α: Type) where
-      | bar: Nat → FunctorBar α
-
-    inductive FunctorBaz (α: Type) where
-      | baz: String → α → FunctorBaz α
-
-  then `Functor` is isomorphic to
-
-    def Functor (α: Type) :=
-      Sigma (fun (id: Fin 3) =>
-        match id with
-        | 0 => FunctorFoo α
-        | 1 => FunctorBar α
-        | 2 => FunctorBaz α
-      )
-
-  This is how we define functors modularly,
-  and therefore how we define inductive types modularly.
-
-  # What else
-
-  In this module, we also allow to modularly write functions (or predicates) on modular inductives,
-  as well as modularly write proofs involving modular inductive.
-
-  We take a different approach from Section 3. "Evaluation",
-  and instead allow for well-founded recursion using Lean's built-in `sizeOf`.
--/
-
 module
 
 import DY.Misc.Array
+
+/-!
+# Data types à la carte, in Lean
+
+This module implements "Data types à la carte" (Wouter Swierstra, Journal of Functional Programming, 2008) in Lean.
+This allows to define inductive types modularly, as well as functions and proofs over them.
+
+## Context
+
+This is useful in the context of symbolic bytes: in DY*, the symbolic bytes is a fixed inductive
+
+  inductive Bytes where
+    | Concat: Bytes → Bytes → Bytes
+    | Hash: Bytes → Bytes
+    | AeadEncrypt: Bytes → Bytes → Bytes → Bytes → Bytes
+    ...
+
+Then, in DY* we define an invariant recursively on the structure of `Bytes`
+and need to consider exhaustively each constructor:
+
+  def Bytes.Invariant (b: Bytes) (tr: Trace): Prop :=
+    match b with
+    | Concat lhs rhs => ...
+    | Hash input => ...
+    | AeadEncrypt key nonce msg ad => ...
+
+Then, in DY*, we want to prove a property on this invariant,
+for example that it is preserved by the trace growing:
+
+  theorem Bytes.Invariant_later
+    (b: Bytes) (tr1 tr2: Trace)
+    : tr1 ≤ tr2 → b.Invariant tr1 → b.Invariant tr2
+    := ...
+
+In DyLean, we want three things that cannot be done with this monolithic approach,
+and that this module allows to achieve.
+
+1. We want users to be able to add new equational theories.
+   Indeed, users may want to analyze a protocol that rely on a cryptographic primitive
+   that we (DyLean developers) did not anticipate.
+   Therefore, we need our type `Bytes` to be modular:
+   users should be able to construct it with the cryptographic primitives they need,
+   without needing to fork DyLean and modify its core.
+2. We want users to choose the security assumptions they require in their analysis.
+   For example, they may want to consider an attacker that can compute a discrete logarithm
+   (and therefore recover private keys from public keys)
+   after the attacker obtain access to a quantum computer,
+   to model Harvest-Now-Decrypt-Later attacks.
+   The choice of security assumption for a primitive
+   will in turn change how we write its invariant.
+   Because the invariant in DY* is fixed,
+   it means that DY* decides on a security assumption
+   and users cannot choose another one.
+3. For better aesthetics (therefore this point is more minor),
+   we would like to transpose the definition of `Bytes`, `Bytes.Invariant` etc.
+   Instead of saying "here are all the constructors of `Bytes`",
+   then "here are all the invariants for each constructor of `Bytes`", etc,
+   we would like to have a file saying
+   "here is the constructor `Concat` and here is its invariant",
+   then another file saying
+   "here is the constructor `Hash` and here is its invariant",
+   etc.
+
+## Implementing "Data types à la carte" in Lean
+
+Let's first briefly explain the approach of "Data types à la carte".
+Consider the following inductive, that we want to define modularly:
+
+  inductive MyInductive where
+    | foo: MyInductive → MyInductive → MyInductive
+    | bar: Nat → MyInductive
+    | baz: String → MyInductive → MyInductive
+
+The insight in Section 2. "Fixing the expression problem" is that
+we can also write this inductive like this:
+
+  inductive Functor (α: Type) where
+    | foo: α → α → Functor α
+    | bar: Nat → Functor α
+    | baz: String → α → Functor α
+
+  inductive MyInductive where
+    | mk: Functor MyInductive → MyInductive
+
+The next insight is that we can make `Functor` an argument of `MyInductive`:
+
+  inductive MyInductive (Functor: Type → Type) where
+    | mk: Functor (MyInductive Functor) → MyInductive Functor
+
+Here, `Functor` describes the shape of the inductive we want to define,
+and `MyInductive Functor` is this inductive.
+Unfortunately, we cannot do this in Lean (and in proof assistants in general)
+because of the positivity checker
+(see https://lean-lang.org/doc/reference/latest/find/?domain=Verso.Genre.Manual.section&name=mutual-inductive-types-positivity )
+
+To circumvent this problem,
+we design a typeclass for functors called `Representable`,
+and for such functors provide a type isomorphic to `MyInductive Functor`.
+That is, given `[Representable Functor]`, the type `ContainerFor Functor`
+can be converted back and forth from `Functor (ContainerFor Functor)`,
+and furthermore the type `ContainerFor` passes the positivity checker.
+
+So far, we have seen how to create an inductive from a functor.
+To define the inductive type modularly,
+we will then define this functor modularly.
+
+Similarly to Section 4. "Automating injections",
+we define a typeclass for sub-functors,
+such that when F is a sub-functor of G,
+we have the functions
+
+  inj: ∀ a, F a → G a
+  proj: ∀ a, G a → Option (F a)
+
+For example, `FunctorFoo` is a sub-functor of `Functor`
+
+  inductive FunctorFoo (α: Type) where
+    | foo: α → α → FunctorFoo α
+
+This allows to convert `FunctorFoo (ContainerFor Functor)`
+to `Functor (ContainerFor Functor)`
+and then to `ContainerFor Functor`,
+thereby effectively constructing an `MyInductive.foo`.
+
+Suppose we also define
+
+  inductive FunctorBar (α: Type) where
+    | bar: Nat → FunctorBar α
+
+  inductive FunctorBaz (α: Type) where
+    | baz: String → α → FunctorBaz α
+
+then `Functor` is isomorphic to
+
+  def Functor (α: Type) :=
+    Sigma (fun (id: Fin 3) =>
+      match id with
+      | 0 => FunctorFoo α
+      | 1 => FunctorBar α
+      | 2 => FunctorBaz α
+    )
+
+This is how we define functors modularly,
+and therefore how we define inductive types modularly.
+
+## What else
+
+In this module, we also allow to modularly write functions (or predicates) on modular inductives,
+as well as modularly write proofs involving modular inductive.
+
+We take a different approach from Section 3. "Evaluation",
+and instead allow for well-founded recursion using Lean's built-in `sizeOf`.
+-/
+
 
 namespace DY.ALaCarte
 
@@ -178,8 +181,7 @@ class SubFunctor (f: Type → Type) (g: semiOutParam (Type → Type)) [FunctorSi
   sizeOf_commutes {a: Type} [SizeOf a] (x: f a):
     FunctorSizeOf.sizeOf (inj x) = FunctorSizeOf.sizeOf x
 
--- Transitive Closure for SubFunctor
--- Inspired by Coe / CoeTC
+/-- Transitive Closure for SubFunctor (inspired by Coe / CoeTC) -/
 public
 class SubFunctorTC (f g: Type → Type) [FunctorSizeOf f] [FunctorSizeOf g] where
   inj: {a: Type} → f a → g a

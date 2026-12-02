@@ -1,13 +1,15 @@
-/-
-  This module allows to derive `Ord` and associated properties
-  on inductives defined modularly through the "à la carte" system
--/
-
 module
 
 public import DY.ALaCarte.Basic
 
 namespace DY.ALaCarte
+
+/-!
+# `Ord` instance for the "à la carte system"
+
+This module allows to derive `Ord` and associated properties
+on inductives defined modularly through the "à la carte" system
+-/
 
 /-
   Below are functions and theorems on List and Array
@@ -419,10 +421,9 @@ decreasing_by
   simp_all
   grind
 
-/-
+/--
   Comparison function for BareContainer
 -/
-
 public
 def Container.compare
   {CtorId} {ctors: Ctors CtorId}
@@ -433,10 +434,9 @@ def Container.compare
 :=
   BareContainer.compare x1.val x2.val
 
-/-
+/--
   Theorems on Container.compare
 -/
-
 public
 theorem Container.compare_self
   {CtorId} {ctors: Ctors CtorId}

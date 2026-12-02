@@ -1,10 +1,12 @@
-/-
-  This module formalizes Knaster-Tarski fixpoint theorem
-  (more specifically, the existence of least fixpoint)
-  https://en.wikipedia.org/wiki/Knaster%E2%80%93Tarski_theorem
--/
-
 module
+
+/-!
+# Knaster-Tarski fixpoint theorem
+
+This module formalizes Knaster-Tarski fixpoint theorem
+(more specifically, the existence of least fixpoint)
+https://en.wikipedia.org/wiki/Knaster%E2%80%93Tarski_theorem
+-/
 
 namespace DY.Fixpoint
 

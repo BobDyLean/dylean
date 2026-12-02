@@ -52,9 +52,11 @@ where
     | .num pre i =>
       .num (barePrepend s pre) i
 
--- 0-element tuple: unit
--- 1-element tuple: this element
--- n-element tuple: actually make a tuple (i.e. nested pairs)
+/--
+  0-element tuple: unit
+  1-element tuple: this element
+  n-element tuple: actually make a tuple (i.e. nested pairs)
+-/
 public
 def DY.Meta.mkTuple (arr: Array Expr): MetaM Expr := do
   match arr.size with

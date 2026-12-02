@@ -1,12 +1,14 @@
-/-
-Adapted from Aeneas.
-Adapted from `Lean/Meta/Tactic/Grind/RegisterCommand.lean` to allow naming the extension.
-Otherwise, the default extension name `ext` is unaccessible (macro hygiene).
--/
 module
 prelude
 public import Lean.Meta.Tactic.Grind.Types
 meta import Lean.Meta.Tactic.Grind.Attr
+
+/-!
+Adapted from Aeneas.
+Adapted from `Lean/Meta/Tactic/Grind/RegisterCommand.lean` to allow naming the extension.
+Otherwise, the default extension name `ext` is unaccessible (macro hygiene).
+-/
+
 public section
 namespace Lean.Meta.Grind
 

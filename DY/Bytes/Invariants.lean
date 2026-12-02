@@ -1,8 +1,3 @@
-/-
-  This module allows to define invariants on `Bytes`.
-  TODO: explain what is happening once things are stabilized
--/
-
 module
 
 public import DY.Bytes.Basic
@@ -12,12 +7,19 @@ public import DY.Label
 public meta import DY.Trace.Grind
 public meta import DY.Meta.CombineMacro
 
+/-!
+# Bytes invariants
+
+This module allows to define invariants on `Bytes`.
+TODO: explain what is happening once things are stabilized
+-/
+
 namespace DY
 
 variable [Bytes.Def]
 variable [ExecTrace.Def] [ProofTrace.Def]
 
--- Well formed
+/-! ## Well formed -/
 
 public
 abbrev BytesWellFormedT := ProofTrace → Prop
@@ -52,7 +54,7 @@ theorem Bytes.wellFormed_pack
 
 grind_pattern Bytes.wellFormed_pack => b.pack.WellFormed tr
 
--- Well formed later
+/-! ## Well formed later -/
 
 public
 class Bytes.WellFormed.mono.Proof [Bytes.WellFormed.Def] where
@@ -72,7 +74,7 @@ theorem Bytes.WellFormed.mono
 
 grind_pattern Bytes.WellFormed.mono => Bytes.WellFormed b tr1, tr1 ≤ tr2
 
--- Usage
+/-! ## Usage -/
 
 public
 structure Usage where
@@ -120,7 +122,7 @@ theorem Bytes.usage_pack
 
 grind_pattern Bytes.usage_pack => (b.pack).usage tr
 
--- Usage later
+/-! ## Usage later -/
 
 public
 class Bytes.usage.mono.Proof [Bytes.WellFormed.Def] [Bytes.usage.Def] where
@@ -140,7 +142,7 @@ theorem Bytes.usage.mono
 
 grind_pattern Bytes.usage.mono => Bytes.usage b tr1, tr1 ≤ tr2
 
--- Label
+/-! ## Label -/
 
 public
 abbrev BytesLabelT := ProofTrace → Label
@@ -175,7 +177,7 @@ theorem Bytes.label_pack
 
 grind_pattern Bytes.label_pack => b.pack.label tr
 
--- Label later
+/-! ## Label later -/
 
 public
 class Bytes.label.mono.Proof [Bytes.WellFormed.Def] [Bytes.label.Def] where
@@ -195,7 +197,7 @@ theorem Bytes.label.mono
 
 grind_pattern Bytes.label.mono => Bytes.label b tr1, tr1 ≤ tr2
 
--- Invariant
+/-! ## Invariant -/
 
 public
 abbrev BytesInvariantT := ProofTrace → Prop
@@ -230,7 +232,7 @@ theorem Bytes.invariant_pack
 
 grind_pattern Bytes.invariant_pack => Bytes.Invariant (b.pack) tr
 
--- Invariant implies well formed
+/-! ## Invariant implies well formed -/
 
 public
 class Bytes.wellFormed_of_invariant.Proof [Bytes.WellFormed.Def] [Bytes.Invariant.Def] where
@@ -249,7 +251,7 @@ theorem Bytes.wellFormed_of_invariant
 
 grind_pattern Bytes.wellFormed_of_invariant => Bytes.WellFormed b tr
 
--- Invariant later
+/-! ## Invariant later -/
 
 public
 class Bytes.Invariant.mono.Proof [Bytes.Invariant.Def] where
@@ -595,11 +597,10 @@ theorem Bytes.XXXHasUsage.mono
   simp [Bytes.XXXHasUsage]
   grind [ExtractPreservesWellFormed]
 
-/-
+/--
   Fast grind pattern for later lemmas,
-  using Invariant instead of WellFormed
+  using Invariant instead of WellFormed.
 -/
-
 public
 theorem Bytes.usage.mono_fast
   [Bytes.Invariants.Def] [Bytes.Invariants.Lawful]
@@ -730,7 +731,6 @@ macro_rules
     let topLevel := if options.toplevel then #[topLevelInst] else #[]
 
     return Lean.mkNullNode (combined ++ topLevel)
-
 
 end Meta.CombineMacro
 

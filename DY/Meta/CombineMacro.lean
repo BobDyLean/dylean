@@ -1,28 +1,31 @@
-/-
-  DyLean comes with several mechanisms to allow for modular specifications and proofs.
-  These mechanisms share a similar structure,
-  where a list of Xs can be combined together using X.combine,
-  and the fact that a local X is part of a global X
-  is proved via a combo of typeclasses HasStep / Has.
-
-  When using these modular mechanisms,
-  DyLean users may have to write by hand substantial amount boilerplate code.
-
-  To relieve DyLean users from this burden,
-  we provide in this module a macro `#combine` that automates this work.
-  When we define a new modular mechanism that follows the paradigm combine / HasStep,
-  we can plug into the `#combine` macro by defining a new macro rule for `#combine_one`,
-  and can rely on the following helper functions:
-  - `combineExplicit` for explicit calls to X.combine
-  - `combineTypeclass` for implicit combination through a typeclass
-  - `mkHasStep` to derive X.HasStep instances
-  - `mkHasCombine` to derive a top-level X.Has instance
--/
 module
 
 import Lean
 
 open Lean Syntax
+
+/-!
+# `#combine` macro
+
+DyLean comes with several mechanisms to allow for modular specifications and proofs.
+These mechanisms share a similar structure,
+where a list of Xs can be combined together using X.combine,
+and the fact that a local X is part of a global X
+is proved via a combo of typeclasses HasStep / Has.
+
+When using these modular mechanisms,
+DyLean users may have to write by hand substantial amount boilerplate code.
+
+To relieve DyLean users from this burden,
+we provide in this module a macro `#combine` that automates this work.
+When we define a new modular mechanism that follows the paradigm combine / HasStep,
+we can plug into the `#combine` macro by defining a new macro rule for `#combine_one`,
+and can rely on the following helper functions:
+- `combineExplicit` for explicit calls to X.combine
+- `combineTypeclass` for implicit combination through a typeclass
+- `mkHasStep` to derive X.HasStep instances
+- `mkHasCombine` to derive a top-level X.Has instance
+-/
 
 namespace DY.Meta.CombineMacro
 
@@ -54,9 +57,9 @@ public meta
 structure CombineExplicitConfig where
   name: Name
   combineName: Name
-  -- e.g. Foo (Bar.internal $args* $id)
+  /-- e.g. Foo (Bar.internal $args* $id) -/
   internalOutTypeStx: (args: TSyntaxArray `term) → (id: TSyntax `term) → MacroM (TSyntax `term)
-  -- e.g. Foo (Bar $args*)
+  /-- e.g. Foo (Bar $args*) -/
   outTypeStx: (args: TSyntaxArray `term) → MacroM (TSyntax `term)
   isTheorem: Bool
 
@@ -135,25 +138,25 @@ def combineExplicit (params: TSyntaxArray `Lean.Parser.Term.bracketedBinder) (so
 
 public meta
 structure CombineTypeclassConfig where
-  -- e.g. Tc (Foo.internal $args* $id)
+  /-- e.g. Tc (Foo.internal $args* $id) -/
   internalIdStx: (args: TSyntaxArray `term) → (id: TSyntax `term) → MacroM (TSyntax `term)
-  -- e.g. Tc ($name.Foo $args*)
+  /-- e.g. Tc ($name.Foo $args*) -/
   internalStx: (name: TSyntax `ident) → (args: TSyntaxArray `term) → MacroM (TSyntax `term)
-  -- e.g. Tc (FooFoo.combine (Foo.internal $args*))
+  /-- e.g. Tc (FooFoo.combine (Foo.internal $args*)) -/
   combineStx: (args: TSyntaxArray `term) → MacroM (TSyntax `term)
-  -- e.g. Tc (Foo $args*)
+  /-- e.g. Tc (Foo $args*) -/
   finalStx: (args: TSyntaxArray `term) → MacroM (TSyntax `term)
   useInferInstanceAs: Bool := true
 
 public meta
 structure CombineTypeclassSimpleConfig where
-  -- e.g. Foo
+  /-- e.g. Foo -/
   refereeName: Name
-  -- e.g. Foo.internal
+  /-- e.g. Foo.internal -/
   refereeInternalName: Name := refereeName ++ `internal
-  -- e.g. FooFoo.combine
+  /-- e.g. FooFoo.combine -/
   combineName: Name
-  -- e.g. Tc
+  /-- e.g. Tc -/
   outTypeName: Name
   useInferInstanceAs: Bool := true
 
@@ -220,9 +223,9 @@ def combineTypeclass (params: TSyntaxArray `Lean.Parser.Term.bracketedBinder) (s
 
 public meta
 structure HasStepConfig where
-  -- e.g. HasStep (Foo.internal $args* $id) (FooFoo.combine (Foo.internal $args*))
+  /-- e.g. HasStep (Foo.internal $args* $id) (FooFoo.combine (Foo.internal $args*)) -/
   sourceInstanceStx: (args: TSyntaxArray `term) → (id: TSyntax `term) → MacroM (TSyntax `term)
-  -- e.g. HasStep ($name.Foo $argsSource*) (Foo $argsTarget)
+  /-- e.g. HasStep ($name.Foo $argsSource*) (Foo $argsTarget) -/
   targetInstanceStx: (name: TSyntax `ident) → (argsSource argsTarget: TSyntaxArray `term) → MacroM (TSyntax `term)
 
 public meta
@@ -266,12 +269,12 @@ def mkHasStep (params: TSyntaxArray `Lean.Parser.Term.bracketedBinder) (sources:
 
 public meta
 structure HasCombineConfig where
-  -- e.g. `Has (FooFoo.combine (Foo.internal $args*))`
+  /-- e.g. `Has (FooFoo.combine (Foo.internal $args*))` -/
   hasCombineStx: (args: TSyntaxArray `term) → MacroM (TSyntax `term)
-  -- e.g. `Has (Foo $args*)`
+  /-- e.g. `Has (Foo $args*)` -/
   hasStx: (args: TSyntaxArray `term) → MacroM (TSyntax `term)
 
-/-
+/--
   This macro allows to derive `Has (Foo.internal id)` from `Has Foo`.
   It is useful in the context of lean4#13571.
   Since this issue only appears when defining top-level instances,

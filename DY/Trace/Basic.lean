@@ -6,7 +6,7 @@ public meta import DY.Meta.HasElaborator
 
 namespace DY
 
--- Generic trace definition
+/-! ## Generic trace definition -/
 
 public
 structure Trace (α: Type) where
@@ -286,7 +286,7 @@ theorem Trace.lt_length_of_at?_eq_some
 
 grind_pattern Trace.lt_length_of_at?_eq_some => (tr.at? i: Option EntryT)
 
--- Execution trace
+/-! ## Execution trace -/
 
 public
 class ExecTrace.Def where

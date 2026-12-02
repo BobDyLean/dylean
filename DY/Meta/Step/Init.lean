@@ -209,8 +209,10 @@ macro_rules
       replace $t := DY.Step.NonMono.intro $t
     )
 
--- Revert every fvar starting from `fvFrom` except the one satisfying `p`
--- (adapted from Lean.MVarId.revertAll)
+/--
+  Revert every fvar starting from `fvFrom` except the one satisfying `p`
+  (adapted from Lean.MVarId.revertAll)
+-/
 meta
 def revertAllStartingFromExcept (mvarId : MVarId) (fvFrom: FVarId) (p: FVarId → MetaM Bool): MetaM (MVarId × Nat) := mvarId.withContext do
   mvarId.checkNotAssigned `revertAllStartingFromExcept
@@ -227,7 +229,9 @@ def revertAllStartingFromExcept (mvarId : MVarId) (fvFrom: FVarId) (p: FVarId �
     (clearAuxDeclsInsteadOfRevert := true)
   return (mvarId, toRevert.size)
 
--- adapted from Lean.MVarId.assert
+/--
+  adapted from Lean.MVarId.assert
+-/
 meta
 def assertHyp (goal: Goal) (name: Name) (type: Expr): SymM (Goal × Goal) := do
   let mvarId := goal.mvarId
@@ -442,7 +446,6 @@ structure EvalStepConfig where
   - update the context by appling monotonicity lemmas
   - clear old traces and old hypotheses (trace invariant etc)
 -/
-
 meta
 def massageNextGoal
   (conf: EvalStepConfig)

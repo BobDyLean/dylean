@@ -1,13 +1,15 @@
-/-
-  This module allows deriving `DecidableEq`
-  on inductive types defined modularly through the "à la carte" system.
--/
-
 module
 
 public import DY.ALaCarte.Basic
 public import Std.Data.HashMap
 public import Lean.Data.UnionFind
+
+/-!
+# `DecidableEq` instance for the "à la carte system"
+
+This module allows deriving `DecidableEq`
+on inductive types defined modularly through the "à la carte" system.
+-/
 
 namespace DY.ALaCarte
 

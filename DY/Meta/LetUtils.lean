@@ -27,7 +27,7 @@ def swapAppLetAux (e: Expr): TacticM (Expr × Option (Name × Expr × Expr × Bo
     pure (.mdata data expr, optLetBind)
   | _ => pure (e, none)
 
-/-
+/--
   Turn an expression
     `f (let x := y; ...) ...`
   into
@@ -42,7 +42,7 @@ def swapAppLet (e: Expr): TacticM Expr := do
     | throwError "swap_app_let: no let :("
   pure (.letE declName type value body nondep)
 
-/-
+/--
   Introduce a `let` from wp.
   From a goal
   ... |- wp (let x := y; z) ...
@@ -85,7 +85,8 @@ structure HoistInfo where
   info: BinderInfo
 deriving Inhabited
 
-/- when `e` is a function,
+/--
+  when `e` is a function,
   returns the name, type and binder info
   of its arguments
 -/
@@ -108,7 +109,8 @@ where
       process body acc
     | _ => acc
 
-/- Given an expression `f x1 ... xn`,
+/--
+  Given an expression `f x1 ... xn`,
   replace the `xi` that satisfy the predicate `p`
   by loose bvars,
   and return the expressions to introduce (e.g. via let or lambda)
@@ -145,7 +147,7 @@ def addLets
   :=
     args.foldr (addLet pre) e
 
-/-
+/--
   Given an expression
     (f x1 ... xn) >>= g
   or
@@ -201,7 +203,7 @@ def isExplicitComplexExpr
     -- could also check if `info.type` is `Bytes` here
     isComplex && isExplicit
 
-/-
+/--
   When the goal is
     ... |- wp x ...
   Apply `hoistArguments` inside `x`

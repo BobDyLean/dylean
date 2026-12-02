@@ -7,6 +7,8 @@ public meta import DY.Meta.CombineMacro
 
 namespace DY
 
+/-! ## Proof trace -/
+
 public
 class ProofTrace.Part (ExecEntryT: outParam Type) (ProofEntryT: Type) where
   erase: ProofEntryT → ExecEntryT
@@ -304,7 +306,7 @@ theorem Trace.erase_append
   dsimp only [Trace.append, Trace.erase]
   simp [ProofTrace.Has.erase_commutes]
 
--- Invariant
+/-! ## Trace invariant -/
 
 public
 class Trace.Invariant.Part [ExecTrace.Def] [ProofTrace.Def] {ExecEntryT: outParam Type} (ProofEntryT: Type) [ProofTrace.Part ExecEntryT ProofEntryT] where

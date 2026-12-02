@@ -1,11 +1,3 @@
-/-
-  This module allows to modularly prove the attacker knowledge theorem:
-  this is a key theorem in the DyLean methodology,
-  saying for traces that satisfy the trace invariant,
-  if the attacker knows a `Bytes`,
-  then this `Bytes` must be publishable.
--/
-
 module
 
 public import DY.Bytes.Basic
@@ -13,6 +5,16 @@ public import DY.Bytes.Invariants
 public import DY.Bytes.AttackerKnowledge
 public import DY.Trace
 public meta import DY.Meta.CombineMacro
+
+/-!
+# Attacker Knowledge Theorem
+
+This module allows to modularly prove the attacker knowledge theorem:
+this is a key theorem in the DyLean methodology,
+saying for traces that satisfy the trace invariant,
+if the attacker knows a `Bytes`,
+then this `Bytes` must be publishable.
+-/
 
 namespace DY
 
