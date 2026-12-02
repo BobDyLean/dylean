@@ -55,6 +55,7 @@ class Bytes.AttackerKnows.HasStep
 where
   pf: ∀ p b, att1.Pred p b → att2.Pred p b
 
+@[has_suffix attackerKnows]
 public
 class Bytes.AttackerKnows.Has
   [Bytes.AttackerKnows.Def]

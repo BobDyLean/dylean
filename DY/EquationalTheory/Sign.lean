@@ -109,10 +109,10 @@ end Sign
   Vk,
   Sign
 
-variable [Bytes.Def] [Bytes.Has BytesPart.Functor]
+public abbrev Vk.BytesPart.Functor.pack [Bytes.Def] [Bytes has% Vk] (x: Vk.BytesPart.Functor Bytes) := BytesView.pack x
+public abbrev Sign.BytesPart.Functor.pack [Bytes.Def] [Bytes has% Sign] (x: Sign.BytesPart.Functor Bytes) := BytesView.pack x
 
-public abbrev Vk.BytesPart.Functor.pack (x: Vk.BytesPart.Functor Bytes) := BytesView.pack x
-public abbrev Sign.BytesPart.Functor.pack (x: Sign.BytesPart.Functor Bytes) := BytesView.pack x
+variable [Bytes.Def] [Bytes has% Signature]
 
 public
 instance: CanSign Bytes where
@@ -142,14 +142,14 @@ end Constructors
 section AttackerKnowledge
 
 public
-def vk.attackerKnows [Bytes.Def] [Bytes.Has BytesPart.Functor]: Bytes.AttackerKnows.Part BytesPart.Functor where
+def vk.attackerKnows [Bytes.Def] [Bytes has% Signature]: Bytes.AttackerKnows.Part BytesPart.Functor where
   Pred p out :=
     ∃ sk,
       out = vk sk ∧
       p sk
 
 public
-def sign.attackerKnows [Bytes.Def] [Bytes.Has BytesPart.Functor]: Bytes.AttackerKnows.Part BytesPart.Functor where
+def sign.attackerKnows [Bytes.Def] [Bytes has% Signature]: Bytes.AttackerKnows.Part BytesPart.Functor where
   Pred p out :=
     ∃ sk nonce msg,
       out = sign sk nonce msg ∧
@@ -157,13 +157,13 @@ def sign.attackerKnows [Bytes.Def] [Bytes.Has BytesPart.Functor]: Bytes.Attacker
       p nonce ∧
       p msg
 
-#combine [Bytes.Has BytesPart.Functor] into Bytes.AttackerKnows.merge from
+#combine [Bytes has% Signature] into Bytes.AttackerKnows.merge from
   vk,
   sign
 
-variable [Bytes.Def] [Bytes.Has BytesPart.Functor]
+variable [Bytes.Def] [Bytes has% Signature]
 variable [ExecTrace.Def] [Trace.BaseAttackerKnows.Def]
-variable [Bytes.AttackerKnows.Def] [Bytes.AttackerKnows.Has attackerKnows]
+variable [Bytes.AttackerKnows.Def] [Bytes.AttackerKnows has% Signature]
 
 public
 theorem attackerKnows_vk
@@ -220,8 +220,8 @@ end Definition
 section VkLemmas
 
 variable [ExecTrace.Def] [ProofTrace.Def]
-variable [Bytes.Def] [Bytes.Has Signature.BytesPart.Functor]
-variable [Bytes.Invariants.Def] [Bytes.Invariants.Has Vk.BytesPart.invariants]
+variable [Bytes.Def] [Bytes has% Signature]
+variable [Bytes.Invariants.Def] [Bytes.Invariants has% Vk]
 
 @[simp]
 public
@@ -286,7 +286,7 @@ theorem SignPred.Lawful.pred_mono_fast
 grind_pattern [grind_mono] SignPred.Lawful.pred_mono_fast => tr1 ≤ tr2, SignPred.Pred skUsg vk msg tr1
 
 public
-def Sign.BytesPart.invariants [Bytes.Has Signature.BytesPart.Functor] [SignPred]: Bytes.Invariants.Part Sign.BytesPart.Functor where
+def Sign.BytesPart.invariants [Bytes has% Signature] [SignPred]: Bytes.Invariants.Part Sign.BytesPart.Functor where
   WellFormed := fun {sk, nonce, msg} rec tr =>
       (rec sk) tr ∧
       (rec nonce) tr ∧
@@ -332,7 +332,7 @@ def Sign.BytesPart.invariants [Bytes.Has Signature.BytesPart.Functor] [SignPred]
       )
 
 public
-theorem Sign.BytesPart.invariantsLawful [Bytes.Has Signature.BytesPart.Functor] [Bytes.Invariants.Def] [Bytes.Invariants.Has Vk.BytesPart.invariants] [SignPred] [SignPred.Lawful]: Bytes.Invariants.Part.Lawful Sign.BytesPart.invariants where
+theorem Sign.BytesPart.invariantsLawful [Bytes has% Signature] [Bytes.Invariants.Def] [Bytes.Invariants has% Vk] [SignPred] [SignPred.Lawful]: Bytes.Invariants.Part.Lawful Sign.BytesPart.invariants where
   invariant_mono := by
     intro _ _ _ _ x rec tr1 tr2
     cases x
@@ -342,9 +342,9 @@ theorem Sign.BytesPart.invariantsLawful [Bytes.Has Signature.BytesPart.Functor] 
 
 end Definition
 
-#combine [Bytes.Has BytesPart.Functor] [SignPred] into
+#combine [Bytes has% Signature] [SignPred] into
   Bytes.Invariants,
-  Bytes.Invariants.Lawful [Bytes.Invariants.Has Vk.BytesPart.invariants] [SignPred.Lawful]
+  Bytes.Invariants.Lawful [Bytes.Invariants has% Vk] [SignPred.Lawful]
 from
   Vk,
   Sign
@@ -356,7 +356,7 @@ end Signature
 
 section ExtractSignKey
 
-variable [Bytes.Def] [Bytes.Has Signature.BytesPart.Functor]
+variable [Bytes.Def] [Bytes has% Signature]
 
 noncomputable
 def Signature.extractSignKey (vk: Bytes): Option Bytes :=
@@ -376,7 +376,7 @@ theorem Signature.vk_extractSignKey (b: Bytes):
 variable [ExecTrace.Def] [ProofTrace.Def]
 
 theorem Signature.extractSignKey.preservesWellFormed
-  [Bytes.Invariants.Def] [Signature.SignPred] [Bytes.Invariants.Has Signature.BytesPart.invariants]
+  [Bytes.Invariants.Def] [Signature.SignPred] [Bytes.Invariants has% Signature]
 : ExtractPreservesWellFormed extractSignKey
 := by
   simp [ExtractPreservesWellFormed]
@@ -403,7 +403,7 @@ grind_pattern Bytes.signKeyHasUsage_vk => (Signature.vk sk).SignKeyHasUsage skUs
 public
 theorem Bytes.SignKeyHasUsage.mono
   [Bytes.Invariants.Def] [Bytes.Invariants.Lawful]
-  [Signature.SignPred] [Bytes.Invariants.Has Signature.BytesPart.invariants]
+  [Signature.SignPred] [Bytes.Invariants has% Signature]
   (b: Bytes) (usg: Usage) (tr1 tr2: ProofTrace)
   : b.WellFormed tr1 →
     tr1 ≤ tr2 →
@@ -418,7 +418,7 @@ grind_pattern Bytes.SignKeyHasUsage.mono => tr1 ≤ tr2, b.SignKeyHasUsage usg t
 public
 theorem Bytes.SignKeyHasUsage.mono_fast
   [Bytes.Invariants.Def] [Bytes.Invariants.Lawful]
-  [Signature.SignPred] [Bytes.Invariants.Has Signature.BytesPart.invariants]
+  [Signature.SignPred] [Bytes.Invariants has% Signature]
   (b: Bytes) (usg: Usage) (tr1 tr2: ProofTrace)
   : b.Invariant tr1 →
     tr1 ≤ tr2 →
@@ -439,7 +439,7 @@ def Bytes.signKeyLabel
 public
 theorem Bytes.signKeyLabel_vk
   [Bytes.Invariants.Def]
-  [Signature.SignPred] [Bytes.Invariants.Has Signature.BytesPart.invariants]
+  [Signature.SignPred] [Bytes.Invariants has% Signature]
   (sk: Bytes) (tr: ProofTrace)
   : (Signature.vk sk).signKeyLabel tr = sk.label tr
 := by
@@ -451,7 +451,7 @@ grind_pattern Bytes.signKeyLabel_vk => (Signature.vk sk).signKeyLabel tr
 public
 theorem Bytes.signKeyLabel.mono
   [Bytes.Invariants.Def] [Bytes.Invariants.Lawful]
-  [Signature.SignPred] [Bytes.Invariants.Has Signature.BytesPart.invariants]
+  [Signature.SignPred] [Bytes.Invariants has% Signature]
   (b: Bytes) (tr1 tr2: ProofTrace)
   : b.WellFormed tr1 →
     tr1 ≤ tr2 →
@@ -465,7 +465,7 @@ grind_pattern Bytes.signKeyLabel.mono => tr1 ≤ tr2, b.signKeyLabel tr1
 public
 theorem Bytes.signKeyLabel.mono_fast
   [Bytes.Invariants.Def] [Bytes.Invariants.Lawful]
-  [Signature.SignPred] [Bytes.Invariants.Has Signature.BytesPart.invariants]
+  [Signature.SignPred] [Bytes.Invariants has% Signature]
   (b: Bytes) (tr1 tr2: ProofTrace)
   : b.Invariant tr1 →
     tr1 ≤ tr2 →
@@ -481,11 +481,11 @@ namespace Signature
 section Invariants
 
 variable [ExecTrace.Def] [ProofTrace.Def]
-variable [Bytes.Def] [Bytes.Has BytesPart.Functor]
+variable [Bytes.Def] [Bytes has% Signature]
 
 variable [SignPred]
 variable [Bytes.Invariants.Def]
-variable [Bytes.Invariants.Has BytesPart.invariants]
+variable [Bytes.Invariants has% Signature]
 
 @[simp]
 public
@@ -566,13 +566,13 @@ end Invariants
 
 section HoareTriples
 
-variable [Bytes.Def] [Bytes.Has BytesPart.Functor]
+variable [Bytes.Def] [Bytes has% Signature]
 
 public
 instance
   [ExecTrace.Def] [ProofTrace.Def]
   [SignPred]
-  [Bytes.Invariants.Def] [Bytes.Invariants.Has BytesPart.invariants]
+  [Bytes.Invariants.Def] [Bytes.Invariants has% Signature]
   (sk: Bytes)
   : HoareTriplePure
     (vk sk)
@@ -629,7 +629,7 @@ public
 instance
   [ExecTrace.Def] [ProofTrace.Def]
   [SignPred]
-  [Bytes.Invariants.Def] [Bytes.Invariants.Has BytesPart.invariants]
+  [Bytes.Invariants.Def] [Bytes.Invariants has% Signature]
   (sk nonce msg: Bytes) (skUsg: Usage)
   : HoareTriplePureGhost
     (sign sk nonce msg)
@@ -697,7 +697,7 @@ public
 instance
   [ExecTrace.Def] [ProofTrace.Def]
   [SignPred]
-  [Bytes.Invariants.Def] [Bytes.Invariants.Has BytesPart.invariants]
+  [Bytes.Invariants.Def] [Bytes.Invariants has% Signature]
   (vkey msg sig: Bytes) (skUsg: Usage)
   : HoareTriplePureGhost
     (verify vkey msg sig)
@@ -728,9 +728,9 @@ section AttackerKnowledgeTheorem
 
 variable [ExecTrace.Def] [ProofTrace.Def] [Trace.Invariant.Def]
 variable [Bytes.Def] [Bytes.Invariants.Def]
-variable [Bytes.Has BytesPart.Functor]
+variable [Bytes has% Signature]
 variable [SignPred]
-variable [Bytes.Invariants.Has BytesPart.invariants]
+variable [Bytes.Invariants has% Signature]
 
 -- Preserve publishability
 
@@ -756,7 +756,7 @@ instance: Bytes.publishable_of_attackerKnows.Part sign.attackerKnows where
 end AttackerKnowledgeTheorem
 section AttackerKnowledgeTheorem
 
-#combine [Bytes.Has BytesPart.Functor] [SignPred] [Bytes.Invariants.Has BytesPart.invariants] into Bytes.publishable_of_attackerKnows.merge from
+#combine [Bytes has% Signature] [SignPred] [Bytes.Invariants has% Signature] into Bytes.publishable_of_attackerKnows.merge from
   vk,
   sign
 
