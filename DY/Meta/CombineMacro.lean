@@ -30,7 +30,7 @@ and can rely on the following helper functions:
 namespace DY.Meta.CombineMacro
 
 public meta
-def explicitNameOfBracketedBinder (stx: TSyntax `Lean.Parser.Term.bracketedBinder): TSyntaxArray `ident :=
+def explicitNameOfBracketedBinder (stx: TSyntax ``Lean.Parser.Term.bracketedBinder): TSyntaxArray `ident :=
   match stx with
   | `(bracketedBinder|($ids* $[: $ty?]? $(_annot?)?)) =>
     (ids.map (fun x =>
@@ -40,18 +40,21 @@ def explicitNameOfBracketedBinder (stx: TSyntax `Lean.Parser.Term.bracketedBinde
     ))
   | _  => #[]
 
-declare_syntax_cat combine_from
-syntax ident term:arg*: combine_from
+public
+syntax combine_from := ident term:arg*
 
-declare_syntax_cat combine_into
-syntax ident bracketedBinder*: combine_into
+public
+syntax combine_from_list := combine_from,*,?
+
+public
+syntax combine_into := ident bracketedBinder*
 
 declare_syntax_cat combine_option
 syntax "+toplevel ": combine_option
 
-syntax "#combine_one " combine_option* combine_into " from " combine_from,*,? : command
+syntax "#combine_one " combine_option* combine_into " from " combine_from_list : command
 
-syntax "#combine " combine_option* bracketedBinder* " into " combine_into,*,? " from " combine_from,*,? : command
+syntax "#combine " combine_option* bracketedBinder* " into " combine_into,*,? " from " combine_from_list : command
 
 public meta
 structure CombineExplicitConfig where
@@ -87,7 +90,7 @@ def CombineExplicitConfig.makeSimple (config: CombineExplicitSimpleConfig): Comb
   }
 
 public meta
-def combineExplicit (params: TSyntaxArray `Lean.Parser.Term.bracketedBinder) (sources: TSyntaxArray `combine_from) (config: CombineExplicitConfig): MacroM (TSyntaxArray `command) := do
+def combineExplicit (params: TSyntaxArray ``Lean.Parser.Term.bracketedBinder) (sources: TSyntaxArray ``combine_from) (config: CombineExplicitConfig): MacroM (TSyntaxArray `command) := do
   let argsTarget := params.flatMap explicitNameOfBracketedBinder
 
   let mut arms := #[]
@@ -177,7 +180,7 @@ def CombineTypeclassConfig.makeSimple (config: CombineTypeclassSimpleConfig): Co
   }
 
 public meta
-def combineTypeclass (params: TSyntaxArray `Lean.Parser.Term.bracketedBinder) (sources: TSyntaxArray `combine_from) (config: CombineTypeclassConfig): MacroM (TSyntaxArray `command) := do
+def combineTypeclass (params: TSyntaxArray ``Lean.Parser.Term.bracketedBinder) (sources: TSyntaxArray ``combine_from) (config: CombineTypeclassConfig): MacroM (TSyntaxArray `command) := do
   let argsTarget := params.flatMap explicitNameOfBracketedBinder
 
   let mut arms := #[]
@@ -249,7 +252,7 @@ def HasStepConfig.makeSimple (config: HasStepSimpleConfig): HasStepConfig :=
   }
 
 public meta
-def mkHasStep (params: TSyntaxArray `Lean.Parser.Term.bracketedBinder) (sources: TSyntaxArray `combine_from) (config: HasStepConfig): MacroM (TSyntaxArray `command) := do
+def mkHasStep (params: TSyntaxArray ``Lean.Parser.Term.bracketedBinder) (sources: TSyntaxArray ``combine_from) (config: HasStepConfig): MacroM (TSyntaxArray `command) := do
   let argsTarget := params.flatMap explicitNameOfBracketedBinder
 
   let mut cmds := #[]
@@ -283,7 +286,7 @@ structure HasCombineConfig where
   but this is an unintended behavior of Lean that might change in the future.
 -/
 public meta
-def mkHasCombine (params: TSyntaxArray `Lean.Parser.Term.bracketedBinder) (config: HasCombineConfig): MacroM (TSyntaxArray `command) := do
+def mkHasCombine (params: TSyntaxArray ``Lean.Parser.Term.bracketedBinder) (config: HasCombineConfig): MacroM (TSyntaxArray `command) := do
   let argsTarget := params.flatMap explicitNameOfBracketedBinder
 
   let freshInstanceName ← withFreshMacroScope `(declId| inst)
