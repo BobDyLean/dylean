@@ -543,9 +543,27 @@ def elabComponent (id: Ident): CommandElabM Unit := do
   addConstInfo id mainClass
 
 /--
+  Forgets the macro scopes in `stx`, so that it can be printed as code users can paste.
+-/
+meta
+def withoutMacroScopes (stx: Syntax): Syntax :=
+  stx.rewriteBottomUp fun
+    | .ident info rawVal val preresolved => .ident info rawVal val.eraseMacroScopes preresolved
+    | other => other
+
+/--
+  Suggests to replace the command `stx` with the commands `generated`.
+-/
+meta
+def suggestGenerated (stx: Syntax) (generated: Array Syntax): CommandElabM Unit := do
+  let code ← generated.mapM fun cmd => do
+    return (← liftCoreM <| PrettyPrinter.ppCommand ⟨withoutMacroScopes cmd⟩).pretty
+  liftCoreM <| Meta.Tactic.TryThis.addSuggestion stx ("\n\n".intercalate code.toList : String)
+
+/--
   Helper for `combine% part` and `combine% toplevel`.
   Splices the named lists, then elaborate `combine_one%` for each component.
-  Returns the commands that were generated.
+  If `suggestFor?` is some command, suggests to replace it with the generated code.
 -/
 meta
 def elabCombine
@@ -553,10 +571,12 @@ def elabCombine
   (globalParams: TSyntaxArray ``Lean.Parser.Term.bracketedBinder)
   (components: Array (TSyntax ``combine_component))
   (items: Array (TSyntax ``combine_item))
-  : CommandElabM (Array Syntax)
+  (suggestFor?: Option Syntax := none)
+  : CommandElabM Unit
 := do
   let sources ← expandItems items
-  let mut allGenerated := #[]
+  -- first generate the code of every component
+  let mut allGenerated: Array (Syntax × Array Syntax) := #[]
   for component in components do
     let `(combine_component| $id:ident $options:combine_option* $localParams:bracketedBinder*) := component
       | throwUnsupportedSyntax
@@ -575,14 +595,18 @@ def elabCombine
     -- use `withRef` so that what the rule generates is located at the component, and so are its errors
     let some expansion ← withRef id <| liftMacroM (expandMacro? cmd)
       | throwErrorAt id "unknown component `{id.getId}`: no rule of `combine_one%` handles it"
-    -- a rule typically generates several declarations, stop at the first one that fails, the next ones would likely repeat its errors
     let generated := if expansion.isOfKind nullKind then expansion.getArgs else #[expansion]
+    allGenerated := allGenerated.push (cmd, generated)
+  -- the suggestion comes before the elaboration, so that it is also there to debug a failure
+  if let some stx := suggestFor? then
+    suggestGenerated stx (allGenerated.flatMap (·.2))
+  -- then elaborate it.
+  -- a rule typically generates several declarations, stop at the first one that fails, the next ones would likely repeat its errors
+  for (cmd, generated) in allGenerated do
     for generatedCmd in generated do
       withMacroExpansion cmd generatedCmd <| elabCommand generatedCmd
       if ← MonadLog.hasErrors then
         throwAbortCommand
-    allGenerated := allGenerated ++ generated
-  return allGenerated
 
 @[command_elab combinePartCmd]
 public meta
@@ -591,25 +615,7 @@ def elabCombinePart: CommandElab := fun stx => do
     | throwUnsupportedSyntax
   -- use `withRef` to ensure error about `part` is located there
   let kind ← withRef keyword `(combine_kind| part)
-  discard <| elabCombine kind (params?.getD #[]) components.getElems items.getElems
-
-/--
-  Forgets the macro scopes in `stx`, so that it can be printed as code users can paste.
--/
-meta
-def withoutMacroScopes (stx: Syntax): Syntax :=
-  stx.rewriteBottomUp fun
-    | .ident info rawVal val preresolved => .ident info rawVal val.eraseMacroScopes preresolved
-    | other => other
-
-/--
-  Suggests to replace the command `stx` with the commands `generated`.
--/
-meta
-def suggestGenerated (stx: Syntax) (generated: Array Syntax): CommandElabM Unit := do
-  let code ← generated.mapM fun cmd => do
-    return (← liftCoreM <| PrettyPrinter.ppCommand ⟨withoutMacroScopes cmd⟩).pretty
-  liftCoreM <| Meta.Tactic.TryThis.addSuggestion stx ("\n\n".intercalate code.toList : String)
+  elabCombine kind (params?.getD #[]) components.getElems items.getElems
 
 @[command_elab combinePartSuggestCmd]
 public meta
@@ -617,8 +623,7 @@ def elabCombinePartSuggest: CommandElab := fun stx => do
   let `(command| combine% part?%$keyword $[$params?* :]? $components,* from $items,*) := stx
     | throwUnsupportedSyntax
   let kind ← withRef keyword `(combine_kind| part)
-  let generated ← elabCombine kind (params?.getD #[]) components.getElems items.getElems
-  suggestGenerated stx generated
+  elabCombine kind (params?.getD #[]) components.getElems items.getElems (suggestFor? := stx)
 
 @[command_elab combineToplevelCmd]
 public meta
@@ -628,7 +633,7 @@ def elabCombineToplevel: CommandElab := fun stx => do
   let components ← components.getElems.mapM fun id => `(combine_component| $id:ident)
   -- use `withRef` to ensure error about `toplevel` is located there
   let kind ← withRef keyword `(combine_kind| toplevel)
-  discard <| elabCombine kind #[] components items.getElems
+  elabCombine kind #[] components items.getElems
 
 @[command_elab combineToplevelSuggestCmd]
 public meta
@@ -638,8 +643,7 @@ def elabCombineToplevelSuggest: CommandElab := fun stx => do
   let components ← components.getElems.mapM fun id => `(combine_component| $id:ident)
   -- use `withRef` to ensure error about `toplevel` is located there
   let kind ← withRef keyword `(combine_kind| toplevel)
-  let generated ← elabCombine kind #[] components items.getElems
-  suggestGenerated stx generated
+  elabCombine kind #[] components items.getElems (suggestFor? := stx)
 
 @[command_elab combineComponentCmd]
 public meta
@@ -712,14 +716,15 @@ def componentFields (id: Ident) (parts: TSyntaxArray ``combine_part): CommandEla
 
 /--
   Helper for `combine% class`.
-  Returns the commands that were generated.
+  If `suggestFor?` is some command, suggests to replace it with the generated code.
 -/
 meta
 def elabCombineClassCore
   (cls: Ident)
   (parents?: Option (Syntax.TSepArray `ident ","))
   (items: Array (TSyntax ``combine_class_item))
-  : CommandElabM (Array Syntax)
+  (suggestFor?: Option Syntax := none)
+  : CommandElabM Unit
 := do
   let parents :=
     match parents? with
@@ -747,7 +752,14 @@ def elabCombineClassCore
   let clsCmd ← if parents.isEmpty
     then `(command| class $cls:ident where $fieldsStx:structInstBinder*)
     else `(command| class $cls:ident extends $parentsStx,* where $fieldsStx:structInstBinder*)
-  let clsFullName ← elabDeclaring cls clsCmd
+  let clsFullName ←
+    try
+      elabDeclaring cls clsCmd
+    catch e =>
+      -- the class alone is suggested, so that it is there to debug the failure
+      if let some stx := suggestFor? then
+        suggestGenerated stx #[clsCmd]
+      throw e
 
   let mut generated: Array Syntax := #[clsCmd]
   for name in names do
@@ -760,21 +772,21 @@ def elabCombineClassCore
       | _ => `(command| attribute [scoped instance] $projShortName)
     elabCommand attrCmd
     generated := generated.push attrCmd
-  return generated
+  if let some stx := suggestFor? then
+    suggestGenerated stx generated
 
 @[command_elab combineClassCmd]
 public meta
 def elabCombineClass: CommandElab := fun stx => do
   let `(command| combine% class $cls:ident $[extends $parents?,*]? where $items*) := stx
     | throwUnsupportedSyntax
-  discard <| elabCombineClassCore cls parents? items
+  elabCombineClassCore cls parents? items
 
 @[command_elab combineClassSuggestCmd]
 public meta
 def elabCombineClassSuggest: CommandElab := fun stx => do
   let `(command| combine% class? $cls:ident $[extends $parents?,*]? where $items*) := stx
     | throwUnsupportedSyntax
-  let generated ← elabCombineClassCore cls parents? items
-  suggestGenerated stx generated
+  elabCombineClassCore cls parents? items (suggestFor? := stx)
 
 end DY.Meta.CombineMacro
