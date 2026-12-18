@@ -314,7 +314,7 @@ combine% part
   [ExecConfig name skToPk] [ProofConfig name usage lab]
   :
   Trace.Invariant,
-  Trace.publishable_of_baseAttackerKnows +proofHas
+  Trace.publishable_of_baseAttackerKnows +noAutoExecHas
 from
   PersistentLocalState.CompromisableState (SecretKeyState name),
   PersistentGlobalState.CompromisableState (PublicKeyState name)

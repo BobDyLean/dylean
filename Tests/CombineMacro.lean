@@ -252,9 +252,9 @@ combine% part Bytes.AttackerKnows +merge +foo from Literal
 #guard_msgs in
 combine% part Bytes.AttackerKnows +noAutoHas from Literal
 
-/-- error: the options `+has` and `+proofHas` cannot be used together -/
+/-- error: the options `+noAutoHas` and `+noAutoExecHas` cannot be used together -/
 #guard_msgs in
-combine% part Trace.publishable_of_baseAttackerKnows +has +proofHas from Network
+combine% part Trace.publishable_of_baseAttackerKnows +noAutoHas +noAutoExecHas from Network
 
 -- a part that lacks the member of a component
 /--

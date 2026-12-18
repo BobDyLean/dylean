@@ -74,14 +74,15 @@ theorem Trace.publishable_of_baseAttackerKnows
     grind [ProofTrace.Entry.erase]
 
 /--
-  Automatically add parameters `[ExecTrace has% ...] [ProofTrace has% ...] [Trace.Invariant has% ...]`.
+  Do not automatically add the parameters `[ExecTrace has% ...] [ProofTrace has% ...] [Trace.Invariant has% ...]`.
 -/
-combine% option Trace.publishable_of_baseAttackerKnows +has
+combine% option Trace.publishable_of_baseAttackerKnows +noAutoHas
 
 /--
-  Automatically add parameters `[ProofTrace has% ...] [Trace.Invariant has% ...]`.
+  Do not automatically add the parameter `[ExecTrace has% ...]`:
+  only `[ProofTrace has% ...] [Trace.Invariant has% ...]` are added.
 -/
-combine% option Trace.publishable_of_baseAttackerKnows +proofHas
+combine% option Trace.publishable_of_baseAttackerKnows +noAutoExecHas
 
 namespace Meta.CombineMacro
 
@@ -91,11 +92,11 @@ macro_rules
 
 macro_rules
   | `(command| combine_one% $kind Trace.publishable_of_baseAttackerKnows $options:combine_option* $params:bracketedBinder* from $sources,*) => do
-    let has := hasOption options `has
-    let proofHas := hasOption options `proofHas
+    let noAutoHas := hasOption options `noAutoHas
+    let noAutoExecHas := hasOption options `noAutoExecHas
     let toplevel := isToplevel kind
-    if has && proofHas then
-      Lean.Macro.throwError "the options `+has` and `+proofHas` cannot be used together"
+    if noAutoHas && noAutoExecHas then
+      Lean.Macro.throwError "the options `+noAutoHas` and `+noAutoExecHas` cannot be used together"
     let execStx := Lean.mkIdent `TracePart.Exec
     let proofInternalStx := Lean.mkIdent `TracePart.Proof.internal
     let proofStx := Lean.mkIdent `TracePart.Proof
@@ -110,7 +111,6 @@ macro_rules
       (← `(bracketedBinder| [DY.Bytes.Invariants.Def])),
     ]
 
-    -- `+has`: the traces and the invariant have the part being defined; `+proofHas`: the same, without `ExecTrace`
     let args := params.flatMap explicitNameOfBracketedBinder
     let execHasParams := #[
       (← `(bracketedBinder| [DY.ExecTrace.Has ($execStx $args*)])),
@@ -119,7 +119,10 @@ macro_rules
       (← `(bracketedBinder| [DY.ProofTrace.Has ($proofStx $args*)])),
       (← `(bracketedBinder| [DY.Trace.Invariant.Has ($proofStx $args*)])),
     ]
-    let hasParams := (if has then execHasParams else #[]) ++ (if has || proofHas then proofHasParams else #[])
+    let hasParams :=
+      if noAutoHas then #[]
+      else if noAutoExecHas then proofHasParams
+      else execHasParams ++ proofHasParams
 
     let params := if toplevel then params else baseGlobalInstances ++ params ++ hasParams
 

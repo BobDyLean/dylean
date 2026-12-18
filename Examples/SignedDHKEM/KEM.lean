@@ -883,7 +883,7 @@ instance: ProtocolEvent.EventInv (BrokenKemEvent) where
 combine% part
   ProofTrace,
   Trace.Invariant,
-  Trace.publishable_of_baseAttackerKnows +has
+  Trace.publishable_of_baseAttackerKnows
 from ProtocolEvent Broken.BrokenKemEvent
 
 variable [Bytes.Invariants.Lawful]

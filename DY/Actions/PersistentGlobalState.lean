@@ -213,7 +213,7 @@ where
 combine% part (StateT: Type) :
   ProofTrace,
   Trace.Invariant,
-  Trace.publishable_of_baseAttackerKnows +has
+  Trace.publishable_of_baseAttackerKnows
 from
   ProtocolEvent (Compromise.CompromiseEvent StateT)
 
@@ -319,7 +319,7 @@ combine% part
   [CompromisableGlobalStateInv StateT]
   :
   Trace.Invariant,
-  Trace.publishable_of_baseAttackerKnows +proofHas
+  Trace.publishable_of_baseAttackerKnows +noAutoExecHas
 from
   State StateT,
   Compromise StateT,

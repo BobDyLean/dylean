@@ -673,7 +673,7 @@ instance: ProtocolEvent.EventInv (BrokenDhEvent) where
 combine% part
   ProofTrace,
   Trace.Invariant,
-  Trace.publishable_of_baseAttackerKnows +has
+  Trace.publishable_of_baseAttackerKnows
 from ProtocolEvent Broken.BrokenDhEvent
 
 variable [Bytes.Invariants.Lawful]
