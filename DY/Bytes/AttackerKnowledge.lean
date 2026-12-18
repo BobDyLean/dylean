@@ -321,6 +321,8 @@ combine% option Bytes.AttackerKnows +merge
 -/
 combine% option Bytes.AttackerKnows +noAutoHas
 
+combine% component Bytes.AttackerKnows := Bytes.AttackerKnows.Def
+
 namespace Meta.CombineMacro
 
 macro_rules

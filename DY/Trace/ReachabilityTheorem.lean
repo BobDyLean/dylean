@@ -70,6 +70,8 @@ theorem Trace.forall_reachable_of_forall_invariant
   intro h trExec h_reach
   grind [Trace.invariant_of_reachable config trExec h_reach]
 
+combine% component Trace.invariant_of_reachable := Trace.invariant_of_reachable
+
 namespace Meta.CombineMacro
 
 macro_rules

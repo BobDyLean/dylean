@@ -426,6 +426,10 @@ theorem Bytes.length_pack
 
 grind_pattern Bytes.length_pack => b.pack.length
 
+combine% component Bytes := Bytes.Def
+
+combine% component Bytes.length := Bytes.length.Def
+
 namespace Meta.CombineMacro
 
 macro_rules

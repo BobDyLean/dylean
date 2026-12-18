@@ -373,6 +373,8 @@ instance instExecTraceCombineHasStep
     cases x
     grind
 
+combine% component ExecTrace := ExecTrace.Def
+
 namespace Meta.CombineMacro
 
 macro_rules

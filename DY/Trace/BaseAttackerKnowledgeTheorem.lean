@@ -84,6 +84,8 @@ combine% option Trace.publishable_of_baseAttackerKnows +noAutoHas
 -/
 combine% option Trace.publishable_of_baseAttackerKnows +noAutoExecHas
 
+combine% component Trace.publishable_of_baseAttackerKnows := Trace.publishable_of_baseAttackerKnows.Proof
+
 namespace Meta.CombineMacro
 
 macro_rules

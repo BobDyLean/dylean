@@ -128,6 +128,8 @@ theorem Trace.BaseAttackerKnows.intro
   have := Trace.BaseAttackerKnows.Has.pf (sub := sub) (tr.prefix time) entry b
   grind
 
+combine% component Trace.BaseAttackerKnows := Trace.BaseAttackerKnows.Def
+
 namespace Meta.CombineMacro
 
 macro_rules

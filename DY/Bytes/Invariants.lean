@@ -679,6 +679,10 @@ theorem Bytes.HasUsage.mono_fast
 
 grind_pattern [grind_mono] Bytes.HasUsage.mono_fast => b.HasUsage usg tr1, tr1 ≤ tr2
 
+combine% component Bytes.Invariants := Bytes.Invariants.Def
+
+combine% component Bytes.Invariants.Lawful := Bytes.Invariants.Lawful
+
 namespace Meta.CombineMacro
 
 macro_rules

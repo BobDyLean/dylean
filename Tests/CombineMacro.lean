@@ -217,11 +217,11 @@ combine% part Bytes from ...Unknown
 #guard_msgs in
 combine% part Bytes from ...Nat
 
-/-- error: unknown component `Foo`: no rule of `combine_one%` handles it -/
+/-- error: unknown component `Foo`: it must be declared using `combine% component` -/
 #guard_msgs in
 combine% part Foo from Literal
 
-/-- error: unknown component `Foo`: no rule of `combine_one%` handles it -/
+/-- error: unknown component `Foo`: it must be declared using `combine% component` -/
 #guard_msgs in
 combine% toplevel Foo from Literal
 
@@ -256,12 +256,8 @@ combine% part Bytes.AttackerKnows +noAutoHas from Literal
 #guard_msgs in
 combine% part Trace.publishable_of_baseAttackerKnows +noAutoHas +noAutoExecHas from Network
 
--- a part that lacks the member of a component
-/--
-error: Unknown identifier `Literal.TracePart.Exec`
----
-error: Unknown identifier `Literal.TracePart.Exec`
--/
+-- a part that lacks the member of a component: the error is reported once
+/-- error: Unknown identifier `Literal.TracePart.Exec` -/
 #guard_msgs in
 combine% part ExecTrace from Literal
 

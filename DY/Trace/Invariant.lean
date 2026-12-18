@@ -458,6 +458,10 @@ theorem Trace.invariant_at
   dsimp only [Trace.append, Trace.Invariant]
   grind
 
+combine% component ProofTrace := ProofTrace.Def
+
+combine% component Trace.Invariant := Trace.Invariant.Def
+
 namespace Meta.CombineMacro
 
 macro_rules

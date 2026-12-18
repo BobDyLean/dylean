@@ -95,6 +95,8 @@ combine% option Bytes.publishable_of_attackerKnows +merge
 -/
 combine% option Bytes.publishable_of_attackerKnows +noAutoHas
 
+combine% component Bytes.publishable_of_attackerKnows := Bytes.publishable_of_attackerKnows.Proof
+
 namespace Meta.CombineMacro
 
 macro_rules

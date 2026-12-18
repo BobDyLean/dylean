@@ -183,6 +183,8 @@ theorem Traceful.reachable_of_preservesReachability
   have := h Trace.empty (.base)
   grind
 
+combine% component TransitionSystem := TransitionSystem
+
 namespace Meta.CombineMacro
 
 macro_rules

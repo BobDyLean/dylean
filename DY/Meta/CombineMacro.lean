@@ -48,6 +48,12 @@ structure PartList where
 public
 structure CombineOption where
 
+/--
+  Dummy structure, used when `combine% component` registers a constant.
+-/
+public
+structure CombineComponent where
+
 public meta
 def explicitNameOfBracketedBinder (stx: TSyntax ``Lean.Parser.Term.bracketedBinder): TSyntaxArray `ident :=
   match stx with
@@ -149,6 +155,11 @@ syntax (name := combineToplevelCmd) withPosition("combine% " &"toplevel " combin
   effectivery bundling them into one typeclass.
 -/
 syntax (name := combineClassCmd) withPosition("combine% " "class " ident (" extends " ident,+)? " where" many1Indent(combine_class_item)) : command
+
+/--
+  Declares a component, with the name of the typeclass that enables it.
+-/
+syntax (name := combineComponentCmd) withPosition("combine% " &"component " ident " := " ident) : command
 
 /--
   Declares the option `+name` of a component.
@@ -431,6 +442,10 @@ def expectPart (component: Name) (kind: TSyntax `combine_kind): MacroM Unit := d
   if isToplevel kind then
     Macro.throwErrorAt kind s!"the component `{component}` has no top-level form: it can only be used with `combine% part`"
 
+/-- Stores the class that enables the components, declared using `combine% component`. -/
+public meta
+initialize componentExt: MapDeclarationExtension Name ← mkMapDeclarationExtension
+
 /-- Stores the syntax of parts declared using `combine% def`,  -/
 public meta
 initialize partListExt: MapDeclarationExtension (Array Syntax) ← mkMapDeclarationExtension
@@ -495,6 +510,26 @@ def elabDeclaring (id: Ident) (cmd: Syntax): CommandElabM Name := do
     throwAbortCommand
   resolveGlobalConstNoOverload id
 
+/-- The name of the constant declared by `combine% component`. -/
+meta
+def componentConstant (component: Ident): Ident :=
+  mkIdentFrom component (component.getId ++ `CombineComponent)
+
+/--
+  Checks that `id` is a component declared by `combine% component`,
+  and enables hover and go-to-definition.
+-/
+meta
+def elabComponent (id: Ident): CommandElabM Unit := do
+  let name ←
+    try
+      liftCoreM <| realizeGlobalConstNoOverload (componentConstant id)
+    catch _ =>
+      throwErrorAt id "unknown component `{id.getId}`: it must be declared using `combine% component`"
+  let some mainClass := componentExt.find? (← getEnv) name
+    | throwErrorAt id "`{.ofConstName name}` was not declared using `combine% component`"
+  addConstInfo id mainClass
+
 /--
   Helper for `combine% part` and `combine% toplevel`.
   Splices the named lists, then elaborate `combine_one%` for each component.
@@ -511,6 +546,7 @@ def elabCombine
   for component in components do
     let `(combine_component| $id:ident $options:combine_option* $localParams:bracketedBinder*) := component
       | throwUnsupportedSyntax
+    elabComponent id
     for option in options do
       -- using the `...WithInfo` variant enables hover and go-to-definition on the option
       try
@@ -522,9 +558,15 @@ def elabCombine
     -- so that we can write a nice error message if the macro fails to expand
     -- (i.e. when it is not defined)
     let cmd ← `(command| combine_one% $kind $id:ident $options:combine_option* $params:bracketedBinder* from $sources,*)
-    let some expansion ← liftMacroM (expandMacro? cmd)
+    -- use `withRef` so that what the rule generates is located at the component, and so are its errors
+    let some expansion ← withRef id <| liftMacroM (expandMacro? cmd)
       | throwErrorAt id "unknown component `{id.getId}`: no rule of `combine_one%` handles it"
-    withMacroExpansion cmd expansion <| elabCommand expansion
+    -- a rule typically generates several declarations, stop at the first one that fails, the next ones would likely repeat its errors
+    let generated := if expansion.isOfKind nullKind then expansion.getArgs else #[expansion]
+    for generatedCmd in generated do
+      withMacroExpansion cmd generatedCmd <| elabCommand generatedCmd
+      if ← MonadLog.hasErrors then
+        throwAbortCommand
 
 @[command_elab combinePartCmd]
 public meta
@@ -544,6 +586,18 @@ def elabCombineToplevel: CommandElab := fun stx => do
   -- use `withRef` to ensure error about `toplevel` is located there
   let kind ← withRef keyword `(combine_kind| toplevel)
   elabCombine kind #[] components items.getElems
+
+@[command_elab combineComponentCmd]
+public meta
+def elabCombineComponent: CommandElab := fun stx => do
+  let `(command| combine% component $component:ident := $cls:ident) := stx
+    | throwUnsupportedSyntax
+  let mainClass ← liftCoreM <| realizeGlobalConstNoOverloadWithInfo cls
+  -- We declare a constant so that we can use Lean's name resolution.
+  -- Because this module is in general imported with `meta import`, we make it a `meta def`.
+  let id := componentConstant component
+  let name ← elabDeclaring id (← `(command| public meta def $id:ident : DY.Meta.CombineMacro.CombineComponent := {}))
+  modifyEnv (componentExt.insert · name mainClass)
 
 @[command_elab combineOptionCmd]
 public meta
@@ -574,12 +628,11 @@ def elabCombineDef: CommandElab := fun stx => do
   The parameter `mainClass` must be the name of `X.Def`,
   and in case `X` can "have" parts (i.e. is not a proof),
   the parameter `has` describes the name `X` and the parts.
-  Go-to-definition points to `X.Def`.
 -/
 public meta
 def mkFields (mainClass: Name) (has: Option (Name × Syntax.TSepArray ``combine_part ",")): MacroM (TSyntax `combine_fields) := do
-  -- The reference points to the syntax of the component
-  let mainClass := mkIdentFrom (← getRef) mainClass (canonical := true)
+  -- located at the component for error messages, hover and go-to-definition are added by `combine% class`
+  let mainClass := mkIdentFrom (← getRef) mainClass
   let mainClassField ← `(combine_field| [$mainClass:ident])
   match has with
   | none =>
@@ -594,6 +647,7 @@ def mkFields (mainClass: Name) (has: Option (Name × Syntax.TSepArray ``combine_
 
 meta
 def componentFields (id: Ident) (parts: TSyntaxArray ``combine_part): CommandElabM (Array Term) := do
+  elabComponent id
   let parts: Syntax.TSepArray ``combine_part "," := .ofElems parts
   let request ← `(combine_fields| $id:ident from $parts,*)
   let some expansion ← withRef id <| liftMacroM (expandMacro? request)
