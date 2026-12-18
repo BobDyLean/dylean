@@ -332,7 +332,8 @@ combine% part
   [Bytes.Def] [Bytes.Invariants.Def]
   [Bytes.length.Def] [Bytes has% Literal] [Bytes.length has% Literal] [Bytes has% Concat] [Bytes.length has% Concat]
   [Comparse.ParseableSerializable StateT] [ExecTrace has% CompromisableState StateT]
-  [CompromisableLocalStateInv StateT] :
+  [CompromisableLocalStateInv StateT]
+  :
   Trace.Invariant,
   Trace.publishable_of_baseAttackerKnows
     [ProofTrace has% CompromisableState StateT] [Trace.Invariant has% CompromisableState StateT]

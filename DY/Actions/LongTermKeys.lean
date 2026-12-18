@@ -311,7 +311,8 @@ combine% part
   [Bytes.Invariants has% Literal] [Bytes.Invariants has% Concat]
   [ExecTrace has% LongTermKeys name]
   {skToPk: Bytes → Bytes} {usage: Participant → Usage} {lab: Participant → Bytes → Label}
-  [ExecConfig name skToPk] [ProofConfig name usage lab] :
+  [ExecConfig name skToPk] [ProofConfig name usage lab]
+  :
   Trace.Invariant,
   Trace.publishable_of_baseAttackerKnows
     [ProofTrace has% LongTermKeys name] [Trace.Invariant has% LongTermKeys name]
