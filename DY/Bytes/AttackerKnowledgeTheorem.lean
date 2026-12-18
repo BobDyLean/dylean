@@ -83,6 +83,11 @@ theorem Bytes.publishable_of_attackerKnows
 
 grind_pattern Bytes.publishable_of_attackerKnows => Bytes.AttackerKnows b tr.erase
 
+/--
+  Merge the attacker knowledge theorems corresponding the same `Bytes` constructor.
+-/
+combine% option Bytes.publishable_of_attackerKnows +merge
+
 namespace Meta.CombineMacro
 
 macro_rules
@@ -91,7 +96,6 @@ macro_rules
 
 macro_rules
   | `(command| combine_one% $kind Bytes.publishable_of_attackerKnows $options:combine_option* $params:bracketedBinder* from $sources,*) => do
-    expectOptions ``Bytes.publishable_of_attackerKnows options [`merge]
     if hasOption options `merge then
       expectPart ``Bytes.publishable_of_attackerKnows kind
       let baseGlobalInstances := #[

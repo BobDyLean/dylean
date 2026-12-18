@@ -73,6 +73,16 @@ theorem Trace.publishable_of_baseAttackerKnows
   · simp_all only [Trace.at_erase, Trace.erase_prefix]
     grind [ProofTrace.Entry.erase]
 
+/--
+  Automatically add parameters `[ExecTrace has% ...] [ProofTrace has% ...] [Trace.Invariant has% ...]`.
+-/
+combine% option Trace.publishable_of_baseAttackerKnows +has
+
+/--
+  Automatically add parameters `[ProofTrace has% ...] [Trace.Invariant has% ...]`.
+-/
+combine% option Trace.publishable_of_baseAttackerKnows +proofHas
+
 namespace Meta.CombineMacro
 
 macro_rules
@@ -81,7 +91,6 @@ macro_rules
 
 macro_rules
   | `(command| combine_one% $kind Trace.publishable_of_baseAttackerKnows $options:combine_option* $params:bracketedBinder* from $sources,*) => do
-    expectOptions ``Trace.publishable_of_baseAttackerKnows options [`has, `proofHas]
     let has := hasOption options `has
     let proofHas := hasOption options `proofHas
     let toplevel := isToplevel kind

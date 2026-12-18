@@ -196,15 +196,15 @@ error: the component `Trace.invariant_of_reachable` cannot be used in `combine% 
 combine% class NoToplevelForm where
   Trace.invariant_of_reachable from Network
 
-/-- error: unknown option `+merge` for the component `DY.Bytes.length` -/
+/-- error: unknown option `+merge` for the component `Bytes.length`: it must be declared using `combine% option` -/
 #guard_msgs in
 combine% part Bytes.length +merge from Literal
 
-/-- error: unknown option `+foo` for the component `DY.Bytes.AttackerKnows` -/
+/-- error: unknown option `+foo` for the component `Bytes.AttackerKnows`: it must be declared using `combine% option` -/
 #guard_msgs in
 combine% part Bytes.AttackerKnows +foo from Literal
 
-/-- error: unknown option `+foo` for the component `DY.Bytes.AttackerKnows` -/
+/-- error: unknown option `+foo` for the component `Bytes.AttackerKnows`: it must be declared using `combine% option` -/
 #guard_msgs in
 combine% part Bytes.AttackerKnows +merge +foo from Literal
 

@@ -433,8 +433,7 @@ macro_rules
     mkFields ``Bytes.Def (``Bytes, parts)
 
 macro_rules
-  | `(command| combine_one% $kind Bytes $options:combine_option* $params:bracketedBinder* from $sources,*) => do
-    expectOptions ``Bytes options []
+  | `(command| combine_one% $kind Bytes $_:combine_option* $params:bracketedBinder* from $sources,*) => do
     let toplevel := isToplevel kind
     let sources := sources.getElems
 
@@ -470,8 +469,7 @@ macro_rules
     mkFields ``Bytes.length.Def (``Bytes.length, parts)
 
 macro_rules
-  | `(command| combine_one% $kind Bytes.length $options:combine_option* $params:bracketedBinder* from $sources,*) => do
-    expectOptions ``Bytes.length options []
+  | `(command| combine_one% $kind Bytes.length $_:combine_option* $params:bracketedBinder* from $sources,*) => do
     let toplevel := isToplevel kind
     let baseParams := #[(← `(bracketedBinder| [DY.Bytes.Def]))]
     let params := if toplevel then params else baseParams ++ params

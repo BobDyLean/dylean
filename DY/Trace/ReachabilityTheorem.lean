@@ -73,8 +73,7 @@ theorem Trace.forall_reachable_of_forall_invariant
 namespace Meta.CombineMacro
 
 macro_rules
-  | `(command| combine_one% $kind Trace.invariant_of_reachable $options:combine_option* $params:bracketedBinder* from $sources,*) => do
-    expectOptions ``Trace.invariant_of_reachable options []
+  | `(command| combine_one% $kind Trace.invariant_of_reachable $_:combine_option* $params:bracketedBinder* from $sources,*) => do
     expectPart ``Trace.invariant_of_reachable kind
     let sources := sources.getElems
 

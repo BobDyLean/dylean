@@ -42,6 +42,12 @@ namespace DY.Meta.CombineMacro
 public
 structure PartList where
 
+/--
+  Dummy structure, used when `combine% option` registers a constant.
+-/
+public
+structure CombineOption where
+
 public meta
 def explicitNameOfBracketedBinder (stx: TSyntax ``Lean.Parser.Term.bracketedBinder): TSyntaxArray `ident :=
   match stx with
@@ -64,7 +70,7 @@ syntax combine_splice := colGt "..." ident
 public
 syntax combine_item := combine_splice <|> combine_part
 
-/-- An option for combining a component, e.g. `+merge`. -/
+/-- An option for combining a component. -/
 public
 syntax combine_option := " +" noWs ident
 
@@ -143,6 +149,11 @@ syntax (name := combineToplevelCmd) withPosition("combine% " &"toplevel " combin
   effectivery bundling them into one typeclass.
 -/
 syntax (name := combineClassCmd) withPosition("combine% " "class " ident (" extends " ident,+)? " where" many1Indent(combine_class_item)) : command
+
+/--
+  Declares the option `+name` of a component.
+-/
+syntax (name := combineOptionCmd) (docComment)? withPosition("combine% " &"option " ident combine_option) : command
 
 /--
   Registers a list of parts, that can later be spliced with the syntax `...L`.
@@ -409,12 +420,10 @@ public meta
 def hasOption (options: TSyntaxArray ``combine_option) (name: Name): Bool :=
   options.any (optionName · == name)
 
-/-- Checks whether options belong to a list of known options, and report otherwise. -/
-public meta
-def expectOptions (component: Name) (options: TSyntaxArray ``combine_option) (known: List Name): MacroM Unit := do
-  for option in options do
-    unless known.contains (optionName option) do
-      Macro.throwErrorAt option s!"unknown option `+{optionName option}` for the component `{component}`"
+/-- Get the identifier declared by `combine% option`, enabling go-to-definition and hover. -/
+meta
+def optionConstant (component: Ident) (option: TSyntax ``combine_option): Ident :=
+  mkIdentFrom option (component.getId ++ `CombineOption ++ optionName option) (canonical := true)
 
 /-- Fails if `toplevel` is used. To be used for components that have no top-level form. -/
 public meta
@@ -502,6 +511,12 @@ def elabCombine
   for component in components do
     let `(combine_component| $id:ident $options:combine_option* $localParams:bracketedBinder*) := component
       | throwUnsupportedSyntax
+    for option in options do
+      -- using the `...WithInfo` variant enables hover and go-to-definition on the option
+      try
+        discard <| liftCoreM <| realizeGlobalConstNoOverloadWithInfo (optionConstant id option)
+      catch _ =>
+        throwErrorAt option "unknown option `+{optionName option}` for the component `{id.getId}`: it must be declared using `combine% option`"
     let params := globalParams ++ localParams
     -- we first expand the macro, then elaborate it,
     -- so that we can write a nice error message if the macro fails to expand
@@ -529,6 +544,16 @@ def elabCombineToplevel: CommandElab := fun stx => do
   -- use `withRef` to ensure error about `toplevel` is located there
   let kind ← withRef keyword `(combine_kind| toplevel)
   elabCombine kind #[] components items.getElems
+
+@[command_elab combineOptionCmd]
+public meta
+def elabCombineOption: CommandElab := fun stx => do
+  let `(command| $[$doc?:docComment]? combine% option $component:ident $option:combine_option) := stx
+    | throwUnsupportedSyntax
+  -- We declare a `CombineOption` so that we can use Lean's name resolution, hover, and go-to-definition.
+  -- Because this module is in general imported with `meta import`, we make it a `meta def`.
+  let id := optionConstant component option
+  elabCommand (← `(command| $[$doc?:docComment]? public meta def $id:ident : DY.Meta.CombineMacro.CombineOption := {}))
 
 @[command_elab combineDefCmd]
 public meta

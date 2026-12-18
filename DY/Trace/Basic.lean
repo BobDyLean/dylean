@@ -380,8 +380,7 @@ macro_rules
     mkFields ``ExecTrace.Def (``ExecTrace, parts)
 
 macro_rules
-  | `(command| combine_one% $kind ExecTrace $options:combine_option* $params:bracketedBinder* from $sources,*) => do
-    expectOptions ``ExecTrace options []
+  | `(command| combine_one% $kind ExecTrace $_:combine_option* $params:bracketedBinder* from $sources,*) => do
     let toplevel := isToplevel kind
     let sources := sources.getElems
 

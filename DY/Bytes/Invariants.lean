@@ -687,8 +687,7 @@ macro_rules
     mkFields ``Bytes.Invariants.Def ((``Bytes.Invariants.Def).getPrefix, parts)
 
 macro_rules
-  | `(command| combine_one% $kind Bytes.Invariants $options:combine_option* $params:bracketedBinder* from $sources,*) => do
-    expectOptions (``Bytes.Invariants.Def).getPrefix options []
+  | `(command| combine_one% $kind Bytes.Invariants $_:combine_option* $params:bracketedBinder* from $sources,*) => do
     let toplevel := isToplevel kind
     let baseParams := #[(← `(bracketedBinder| [DY.Bytes.Def])), (← `(bracketedBinder| [DY.ExecTrace.Def])), (← `(bracketedBinder| [DY.ProofTrace.Def]))]
     let hasStepBaseParams := #[(← `(bracketedBinder| [DY.Bytes.Invariants.Def]))]
@@ -722,8 +721,7 @@ macro_rules
     mkFields ``Bytes.Invariants.Lawful none
 
 macro_rules
-  | `(command| combine_one% $kind Bytes.Invariants.Lawful $options:combine_option* $params:bracketedBinder* from $sources,*) => do
-    expectOptions ``Bytes.Invariants.Lawful options []
+  | `(command| combine_one% $kind Bytes.Invariants.Lawful $_:combine_option* $params:bracketedBinder* from $sources,*) => do
     let toplevel := isToplevel kind
     let baseParams := #[(← `(bracketedBinder| [DY.Bytes.Def])), (← `(bracketedBinder| [DY.ExecTrace.Def])), (← `(bracketedBinder| [DY.ProofTrace.Def])), (← `(bracketedBinder| [DY.Bytes.Invariants.Def]))]
     let params := if toplevel then params else baseParams ++ params

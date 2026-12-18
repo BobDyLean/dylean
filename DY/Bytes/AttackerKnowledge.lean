@@ -309,6 +309,11 @@ theorem Bytes.AttackerKnows.induction
     grind
   ) b
 
+/--
+  Merge the attacker knowledge corresponding the same `Bytes` constructor.
+-/
+combine% option Bytes.AttackerKnows +merge
+
 namespace Meta.CombineMacro
 
 macro_rules
@@ -317,7 +322,6 @@ macro_rules
 
 macro_rules
   | `(command| combine_one% $kind Bytes.AttackerKnows $options:combine_option* $params:bracketedBinder* from $sources,*) => do
-    expectOptions ``Bytes.AttackerKnows options [`merge]
     if hasOption options `merge then
       expectPart ``Bytes.AttackerKnows kind
       let params := #[(← `(bracketedBinder| [DY.Bytes.Def]))] ++ params

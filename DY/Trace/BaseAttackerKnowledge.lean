@@ -135,8 +135,7 @@ macro_rules
     mkFields ``Trace.BaseAttackerKnows.Def (``Trace.BaseAttackerKnows, parts)
 
 macro_rules
-  | `(command| combine_one% $kind Trace.BaseAttackerKnows $options:combine_option* $params:bracketedBinder* from $sources,*) => do
-    expectOptions ``Trace.BaseAttackerKnows options []
+  | `(command| combine_one% $kind Trace.BaseAttackerKnows $_:combine_option* $params:bracketedBinder* from $sources,*) => do
     let toplevel := isToplevel kind
     let baseParams := #[(← `(bracketedBinder| [DY.Bytes.Def])), (← `(bracketedBinder| [DY.ExecTrace.Def]))]
     let params := if toplevel then params else baseParams ++ params

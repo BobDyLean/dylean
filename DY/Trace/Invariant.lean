@@ -465,8 +465,7 @@ macro_rules
     mkFields ``ProofTrace.Def (``ProofTrace, parts)
 
 macro_rules
-  | `(command| combine_one% $kind ProofTrace $options:combine_option* $params:bracketedBinder* from $sources,*) => do
-    expectOptions ``ProofTrace options []
+  | `(command| combine_one% $kind ProofTrace $_:combine_option* $params:bracketedBinder* from $sources,*) => do
     let toplevel := isToplevel kind
     let sources := sources.getElems
 
@@ -515,8 +514,7 @@ macro_rules
     mkFields ``Trace.Invariant.Def (``Trace.Invariant, parts)
 
 macro_rules
-  | `(command| combine_one% $kind Trace.Invariant $options:combine_option* $params:bracketedBinder* from $sources,*) => do
-    expectOptions ``Trace.Invariant options []
+  | `(command| combine_one% $kind Trace.Invariant $_:combine_option* $params:bracketedBinder* from $sources,*) => do
     let toplevel := isToplevel kind
     let baseParams := #[(← `(bracketedBinder| [DY.ExecTrace.Def])), (← `(bracketedBinder| [DY.ProofTrace.Def]))]
     let params := if toplevel then params else baseParams ++ params
