@@ -105,8 +105,7 @@ where
 combine% part (StateT: Type) :
   ProofTrace,
   Trace.Invariant [LocalStateInv StateT],
-  Trace.publishable_of_baseAttackerKnows [LocalStateInv StateT]
-    [ExecTrace has% State StateT] [ProofTrace has% State StateT] [Trace.Invariant has% State StateT]
+  Trace.publishable_of_baseAttackerKnows +has [LocalStateInv StateT]
 from
   PersistentGlobalState.State (LocalState StateT)
 
@@ -214,8 +213,7 @@ namespace Compromise
 combine% part (StateT: Type) :
   ProofTrace,
   Trace.Invariant,
-  Trace.publishable_of_baseAttackerKnows
-    [ExecTrace has% Compromise StateT] [ProofTrace has% Compromise StateT] [Trace.Invariant has% Compromise StateT]
+  Trace.publishable_of_baseAttackerKnows +has
 from
   PersistentGlobalState.Compromise (LocalState StateT)
 
@@ -335,8 +333,7 @@ combine% part
   [CompromisableLocalStateInv StateT]
   :
   Trace.Invariant,
-  Trace.publishable_of_baseAttackerKnows
-    [ProofTrace has% CompromisableState StateT] [Trace.Invariant has% CompromisableState StateT]
+  Trace.publishable_of_baseAttackerKnows +proofHas
 from
   State StateT,
   Compromise StateT,

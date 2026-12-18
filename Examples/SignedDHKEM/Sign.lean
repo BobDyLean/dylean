@@ -854,8 +854,7 @@ instance: ProtocolEvent.EventInv (BrokenVkEvent) where
 combine% part
   ProofTrace,
   Trace.Invariant,
-  Trace.publishable_of_baseAttackerKnows
-    [ExecTrace has% Broken] [ProofTrace has% Broken] [Trace.Invariant has% Broken]
+  Trace.publishable_of_baseAttackerKnows +has
 from ProtocolEvent Broken.BrokenVkEvent
 
 variable [Bytes.Invariants.Lawful]

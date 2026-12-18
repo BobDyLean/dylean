@@ -314,8 +314,7 @@ combine% part
   [ExecConfig name skToPk] [ProofConfig name usage lab]
   :
   Trace.Invariant,
-  Trace.publishable_of_baseAttackerKnows
-    [ProofTrace has% LongTermKeys name] [Trace.Invariant has% LongTermKeys name]
+  Trace.publishable_of_baseAttackerKnows +proofHas
 from
   PersistentLocalState.CompromisableState (SecretKeyState name),
   PersistentGlobalState.CompromisableState (PublicKeyState name)

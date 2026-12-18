@@ -81,8 +81,13 @@ macro_rules
 
 macro_rules
   | `(command| combine_one% $kind Trace.publishable_of_baseAttackerKnows $options:combine_option* $params:bracketedBinder* from $sources,*) => do
-    expectOptions ``Trace.publishable_of_baseAttackerKnows options []
+    expectOptions ``Trace.publishable_of_baseAttackerKnows options [`has, `proofHas]
+    let has := hasOption options `has
+    let proofHas := hasOption options `proofHas
     let toplevel := isToplevel kind
+    if has && proofHas then
+      Lean.Macro.throwError "the options `+has` and `+proofHas` cannot be used together"
+    let execStx := Lean.mkIdent `TracePart.Exec
     let proofInternalStx := Lean.mkIdent `TracePart.Proof.internal
     let proofStx := Lean.mkIdent `TracePart.Proof
     let baseAttInternalStx := Lean.mkIdent `TracePart.baseAttackerKnows.internal
@@ -96,7 +101,18 @@ macro_rules
       (← `(bracketedBinder| [DY.Bytes.Invariants.Def])),
     ]
 
-    let params := if toplevel then params else baseGlobalInstances ++ params
+    -- `+has`: the traces and the invariant have the part being defined; `+proofHas`: the same, without `ExecTrace`
+    let args := params.flatMap explicitNameOfBracketedBinder
+    let execHasParams := #[
+      (← `(bracketedBinder| [DY.ExecTrace.Has ($execStx $args*)])),
+    ]
+    let proofHasParams := #[
+      (← `(bracketedBinder| [DY.ProofTrace.Has ($proofStx $args*)])),
+      (← `(bracketedBinder| [DY.Trace.Invariant.Has ($proofStx $args*)])),
+    ]
+    let hasParams := (if has then execHasParams else #[]) ++ (if has || proofHas then proofHasParams else #[])
+
+    let params := if toplevel then params else baseGlobalInstances ++ params ++ hasParams
 
     let sources := sources.getElems
 

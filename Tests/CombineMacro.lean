@@ -208,6 +208,10 @@ combine% part Bytes.AttackerKnows +foo from Literal
 #guard_msgs in
 combine% part Bytes.AttackerKnows +merge +foo from Literal
 
+/-- error: the options `+has` and `+proofHas` cannot be used together -/
+#guard_msgs in
+combine% part Trace.publishable_of_baseAttackerKnows +has +proofHas from Network
+
 -- a part that lacks the member of a component
 /--
 error: Unknown identifier `Literal.TracePart.Exec`
