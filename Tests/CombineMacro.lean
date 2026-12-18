@@ -213,6 +213,31 @@ example: Bytes has% Hash := inferInstance
 
 end SuggestToplevel
 
+namespace SuggestClass
+
+-- `class?` does the same for `class`
+/--
+info: Try this:
+  [apply] class HasSuggested where
+    [hasSuggested0 : DY.Bytes.Def]
+    [hasSuggested1 : DY.Bytes has% Literal]
+    [hasSuggested2 : Hypothesis 0]
+
+  attribute [reducible, scoped instance] HasSuggested.hasSuggested0
+
+  attribute [reducible, scoped instance] HasSuggested.hasSuggested1
+
+  attribute [scoped instance] HasSuggested.hasSuggested2
+-/
+#guard_msgs (whitespace := lax) in
+combine% class? HasSuggested where
+  Bytes from Literal
+  [Hypothesis 0]
+
+example [HasSuggested]: Bytes has% Literal := inferInstance
+
+end SuggestClass
+
 /-! ## Options -/
 
 namespace Merge

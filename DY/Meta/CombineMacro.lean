@@ -168,6 +168,11 @@ syntax (name := combineToplevelSuggestCmd) withPosition("combine% " &"toplevel? 
 syntax (name := combineClassCmd) withPosition("combine% " "class " ident (" extends " ident,+)? " where" many1Indent(combine_class_item)) : command
 
 /--
+  Like `combine% class`, and adds a "try this" with the code it generates.
+-/
+syntax (name := combineClassSuggestCmd) withPosition("combine% " &"class? " ident (" extends " ident,+)? " where" many1Indent(combine_class_item)) : command
+
+/--
   Declares a component, with the name of the typeclass that enables it.
 -/
 syntax (name := combineComponentCmd) withPosition("combine% " &"component " ident " := " ident) : command
@@ -705,11 +710,17 @@ def componentFields (id: Ident) (parts: TSyntaxArray ``combine_part): CommandEla
     | throwErrorAt id "the rule of `combine_fields` for the component `{id.getId}` did not give fields"
   return types
 
-@[command_elab combineClassCmd]
-public meta
-def elabCombineClass: CommandElab := fun stx => do
-  let `(command| combine% class $cls:ident $[extends $parents?,*]? where $items*) := stx
-    | throwUnsupportedSyntax
+/--
+  Helper for `combine% class`.
+  Returns the commands that were generated.
+-/
+meta
+def elabCombineClassCore
+  (cls: Ident)
+  (parents?: Option (Syntax.TSepArray `ident ","))
+  (items: Array (TSyntax ``combine_class_item))
+  : CommandElabM (Array Syntax)
+:= do
   let parents :=
     match parents? with
     | none => #[]
@@ -736,14 +747,34 @@ def elabCombineClass: CommandElab := fun stx => do
   let clsCmd ← if parents.isEmpty
     then `(command| class $cls:ident where $fieldsStx:structInstBinder*)
     else `(command| class $cls:ident extends $parentsStx,* where $fieldsStx:structInstBinder*)
-  let clsName ← elabDeclaring cls clsCmd
+  let clsFullName ← elabDeclaring cls clsCmd
 
+  let mut generated: Array Syntax := #[clsCmd]
   for name in names do
-    let projName := clsName ++ name.getId
-    let proj := mkCIdentFrom name projName
-    let attrCmd ← match (← getEnv).find? projName with
-      | some (.defnInfo _) => `(command| attribute [reducible, scoped instance] $proj)
-      | _ => `(command| attribute [scoped instance] $proj)
+    -- the name of the projection, without the full namespace in the prefix
+    let projShortName := mkIdentFrom name (cls.getId ++ name.getId)
+    -- the name of the projection, with the full namespace
+    let projFullName := (clsFullName ++ name.getId)
+    let attrCmd ← match (← getEnv).find? projFullName with
+      | some (.defnInfo _) => `(command| attribute [reducible, scoped instance] $projShortName)
+      | _ => `(command| attribute [scoped instance] $projShortName)
     elabCommand attrCmd
+    generated := generated.push attrCmd
+  return generated
+
+@[command_elab combineClassCmd]
+public meta
+def elabCombineClass: CommandElab := fun stx => do
+  let `(command| combine% class $cls:ident $[extends $parents?,*]? where $items*) := stx
+    | throwUnsupportedSyntax
+  discard <| elabCombineClassCore cls parents? items
+
+@[command_elab combineClassSuggestCmd]
+public meta
+def elabCombineClassSuggest: CommandElab := fun stx => do
+  let `(command| combine% class? $cls:ident $[extends $parents?,*]? where $items*) := stx
+    | throwUnsupportedSyntax
+  let generated ← elabCombineClassCore cls parents? items
+  suggestGenerated stx generated
 
 end DY.Meta.CombineMacro
