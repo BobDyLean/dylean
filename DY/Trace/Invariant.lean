@@ -461,8 +461,13 @@ theorem Trace.invariant_at
 namespace Meta.CombineMacro
 
 macro_rules
-  | `(command| #combine_one $options* ProofTrace $params* from $sources,*) => do
-    let options := parseOptions options
+  | `(combine_fields| ProofTrace from $parts,*) => do
+    mkFields ``ProofTrace.Def (``ProofTrace, parts)
+
+macro_rules
+  | `(command| combine_one% $kind ProofTrace $options:combine_option* $params:bracketedBinder* from $sources,*) => do
+    expectOptions ``ProofTrace options []
+    let toplevel := isToplevel kind
     let sources := sources.getElems
 
     let combined ← combineExplicit params sources {
@@ -480,8 +485,8 @@ macro_rules
     let erasable ← combineTypeclass params sources {
       internalIdStx args id := `(term| ProofTrace.Part ($execInternalStx $args* $id) ($proofInternalStx $args* $id))
       internalStx name args := do
-        let internalExecStx := Lean.mkIdentFrom name <| name.getId.modifyBase (. ++ `TracePart.Exec)
-        let internalProofStx := Lean.mkIdentFrom name <| name.getId.modifyBase (. ++ `TracePart.Proof)
+        let internalExecStx := Lean.mkIdentFrom name (name.getId.modifyBase (. ++ `TracePart.Exec)) (canonical := true)
+        let internalProofStx := Lean.mkIdentFrom name (name.getId.modifyBase (. ++ `TracePart.Proof)) (canonical := true)
         `(term| DY.ProofTrace.Part ($internalExecStx $args*) ($internalProofStx $args*))
       combineStx args := `(term| DY.ProofTrace.Part (DY.ExecTrace.combine ($execInternalStx $args*)) (DY.ProofTrace.combine ($proofInternalStx $args*)))
       finalStx args := `(term| DY.ProofTrace.Part ($execStx $args*) ($proofStx $args*))
@@ -495,21 +500,26 @@ macro_rules
 
     let topLevelInst ← `(command| public instance: DY.ProofTrace.Def where whole := $proofStx)
     let topLevelHas ← `(command| public instance: DY.ProofTrace.Has $proofStx := inferInstanceAs (DY.ProofTrace.Has ProofTrace.Entry))
-    let topLevel := if options.toplevel then #[topLevelInst, topLevelHas] else #[]
+    let topLevel := if toplevel then #[topLevelInst, topLevelHas] else #[]
 
     let hasCombine ← mkHasCombine params {
       hasCombineStx args := `(term| DY.ProofTrace.Has (DY.ProofTrace.combine ($proofInternalStx $args*)))
       hasStx args := `(term| DY.ProofTrace.Has ($proofStx $args*))
     }
-    let hasCombine := if options.toplevel then hasCombine else #[]
+    let hasCombine := if toplevel then hasCombine else #[]
 
     return Lean.mkNullNode (combined ++ erasable ++ hasStep ++ topLevel ++ hasCombine)
 
 macro_rules
-  | `(command| #combine_one $options* Trace.Invariant $params* from $sources,*) => do
-    let options := parseOptions options
+  | `(combine_fields| Trace.Invariant from $parts,*) => do
+    mkFields ``Trace.Invariant.Def (``Trace.Invariant, parts)
+
+macro_rules
+  | `(command| combine_one% $kind Trace.Invariant $options:combine_option* $params:bracketedBinder* from $sources,*) => do
+    expectOptions ``Trace.Invariant options []
+    let toplevel := isToplevel kind
     let baseParams := #[(← `(bracketedBinder| [DY.ExecTrace.Def])), (← `(bracketedBinder| [DY.ProofTrace.Def]))]
-    let params := if options.toplevel then params else baseParams ++ params
+    let params := if toplevel then params else baseParams ++ params
     let sources := sources.getElems
 
     let combined ← combineTypeclass params sources  <| .makeSimple {
@@ -529,13 +539,13 @@ macro_rules
     let topLevelInst1 ← `(command| public instance: DY.Trace.Invariant.Part $proofStx := (inferInstanceAs (DY.Trace.Invariant.Part (DY.ProofTrace.combine $proofInternalStx))))
     let topLevelInst2 ← `(command| public instance : DY.Trace.Invariant.Def where whole := inferInstanceAs (DY.Trace.Invariant.Part $proofStx))
     let topLevelHas ← `(command| public instance: DY.Trace.Invariant.Has $proofStx := inferInstanceAs (DY.Trace.Invariant.Has DY.ProofTrace.Entry))
-    let topLevel := if options.toplevel then #[topLevelInst1, topLevelInst2, topLevelHas] else #[]
+    let topLevel := if toplevel then #[topLevelInst1, topLevelInst2, topLevelHas] else #[]
 
     let hasCombine ← mkHasCombine params {
       hasCombineStx args := `(term| DY.Trace.Invariant.Has (DY.ProofTrace.combine ($proofInternalStx $args*)))
       hasStx args := `(term| DY.Trace.Invariant.Has ($proofStx $args*))
     }
-    let hasCombine := if options.toplevel then hasCombine else #[]
+    let hasCombine := if toplevel then hasCombine else #[]
 
     return Lean.mkNullNode (combined ++ hasStep ++ topLevel ++ hasCombine)
 

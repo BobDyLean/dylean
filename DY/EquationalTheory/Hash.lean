@@ -66,7 +66,7 @@ def BytesPart.length [Bytes.Def]: Bytes.length.Part BytesPart.Functor :=
 
 end Hash
 
-#combine into Bytes, Bytes.length from
+combine% part Bytes, Bytes.length from
   Hash,
 
 public
@@ -109,7 +109,7 @@ def hash.attackerKnows [Bytes.Def] [Bytes has% DY.Hash]: Bytes.AttackerKnows.Par
       out = hash inp ∧
       p inp
 
-#combine [Bytes has% DY.Hash] into Bytes.AttackerKnows.merge from
+combine% part [Bytes has% DY.Hash] : Bytes.AttackerKnows +merge from
   hash,
 
 variable [Bytes.Def] [Bytes has% DY.Hash]
@@ -154,7 +154,7 @@ theorem Hash.BytesPart.invariantsLawful [Bytes.Invariants.Def]: Bytes.Invariants
 
 end Definition
 
-#combine into
+combine% part
   Bytes.Invariants,
   Bytes.Invariants.Lawful
 from
@@ -232,7 +232,7 @@ instance: Bytes.publishable_of_attackerKnows.Part hash.attackerKnows where
 end AttackerKnowledgeTheorem
 section AttackerKnowledgeTheorem
 
-#combine [Bytes has% DY.Hash] [Bytes.Invariants has% DY.Hash] into Bytes.publishable_of_attackerKnows.merge from
+combine% part [Bytes has% DY.Hash] [Bytes.Invariants has% DY.Hash] : Bytes.publishable_of_attackerKnows +merge from
   hash,
 
 end AttackerKnowledgeTheorem

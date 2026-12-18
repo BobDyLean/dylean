@@ -186,7 +186,9 @@ theorem Traceful.reachable_of_preservesReachability
 namespace Meta.CombineMacro
 
 macro_rules
-  | `(command| #combine_one $_options* TransitionSystem $params* from $sources,*) => do
+  | `(command| combine_one% $kind TransitionSystem $options:combine_option* $params:bracketedBinder* from $sources,*) => do
+    expectOptions ``TransitionSystem options []
+    expectPart ``TransitionSystem kind
     let sources := sources.getElems
 
     let combined ← combineExplicit params sources {

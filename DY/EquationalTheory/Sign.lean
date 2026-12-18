@@ -105,7 +105,7 @@ def BytesPart.length [Bytes.Def]: Bytes.length.Part BytesPart.Functor :=
 
 end Sign
 
-#combine into Bytes, Bytes.length from
+combine% part Bytes, Bytes.length from
   Vk,
   Sign
 
@@ -157,7 +157,7 @@ def sign.attackerKnows [Bytes.Def] [Bytes has% Signature]: Bytes.AttackerKnows.P
       p nonce ∧
       p msg
 
-#combine [Bytes has% Signature] into Bytes.AttackerKnows.merge from
+combine% part [Bytes has% Signature] : Bytes.AttackerKnows +merge from
   vk,
   sign
 
@@ -342,7 +342,7 @@ theorem Sign.BytesPart.invariantsLawful [Bytes has% Signature] [Bytes.Invariants
 
 end Definition
 
-#combine [Bytes has% Signature] [SignPred] into
+combine% part [Bytes has% Signature] [SignPred] :
   Bytes.Invariants,
   Bytes.Invariants.Lawful [Bytes.Invariants has% Vk] [SignPred.Lawful]
 from
@@ -756,7 +756,7 @@ instance: Bytes.publishable_of_attackerKnows.Part sign.attackerKnows where
 end AttackerKnowledgeTheorem
 section AttackerKnowledgeTheorem
 
-#combine [Bytes has% Signature] [SignPred] [Bytes.Invariants has% Signature] into Bytes.publishable_of_attackerKnows.merge from
+combine% part [Bytes has% Signature] [SignPred] [Bytes.Invariants has% Signature] : Bytes.publishable_of_attackerKnows +merge from
   vk,
   sign
 

@@ -76,9 +76,9 @@ theorem PublicKeyState.isWellFormed_eq
 
 grind_pattern PublicKeyState.isWellFormed_eq => Comparse.IsWellFormed pre x tr
 
-#combine [Bytes.Def] (name: String) into
+combine% part [Bytes.Def] (name: String) :
   ExecTrace,
-  Trace.BaseAttackerKnows,
+  Trace.BaseAttackerKnows
 from
   PersistentLocalState.CompromisableState (SecretKeyState name),
   PersistentGlobalState.CompromisableState (PublicKeyState name)
@@ -298,12 +298,12 @@ instance: PersistentGlobalState.CompromisableGlobalStateInv (PublicKeyState name
     grind [Label.canFlow_trans]
 end
 
-#combine [Bytes.Def] (name: String) into ProofTrace
+combine% part [Bytes.Def] (name: String) : ProofTrace
 from
   PersistentLocalState.CompromisableState (SecretKeyState name),
   PersistentGlobalState.CompromisableState (PublicKeyState name)
 
-#combine
+combine% part
   [Bytes.Def] (name: String)
   [Bytes.length.Def] [Bytes.Invariants.Def] [Bytes.Invariants.Lawful]
   [Bytes has% Literal] [Bytes.length has% Literal]
@@ -311,10 +311,10 @@ from
   [Bytes.Invariants has% Literal] [Bytes.Invariants has% Concat]
   [ExecTrace has% LongTermKeys name]
   {skToPk: Bytes → Bytes} {usage: Participant → Usage} {lab: Participant → Bytes → Label}
-  [ExecConfig name skToPk] [ProofConfig name usage lab]
-into
+  [ExecConfig name skToPk] [ProofConfig name usage lab] :
   Trace.Invariant,
-  Trace.publishable_of_baseAttackerKnows__noExecHas,
+  Trace.publishable_of_baseAttackerKnows
+    [ProofTrace has% LongTermKeys name] [Trace.Invariant has% LongTermKeys name]
 from
   PersistentLocalState.CompromisableState (SecretKeyState name),
   PersistentGlobalState.CompromisableState (PublicKeyState name)

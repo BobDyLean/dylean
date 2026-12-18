@@ -51,7 +51,7 @@ grind_pattern LocalState.isWellFormed_eq => Comparse.IsWellFormed pre x tr
 
 namespace State
 
-#combine (StateT: Type) into ExecTrace, Trace.BaseAttackerKnows from
+combine% part (StateT: Type) : ExecTrace, Trace.BaseAttackerKnows from
   PersistentGlobalState.State (LocalState StateT)
 
 end State
@@ -102,10 +102,11 @@ where
   Invariant st tr := LocalStateInv.Invariant st.participant st.state tr
   invariant_mono st tr1 tr2 := LocalStateInv.invariant_mono st.participant st.state tr1 tr2
 
-#combine (StateT: Type) into
+combine% part (StateT: Type) :
   ProofTrace,
   Trace.Invariant [LocalStateInv StateT],
-  Trace.publishable_of_baseAttackerKnows [LocalStateInv StateT],
+  Trace.publishable_of_baseAttackerKnows [LocalStateInv StateT]
+    [ExecTrace has% State StateT] [ProofTrace has% State StateT] [Trace.Invariant has% State StateT]
 from
   PersistentGlobalState.State (LocalState StateT)
 
@@ -157,7 +158,7 @@ section Execution
 
 namespace Compromise
 
-#combine (StateT: Type) into ExecTrace, Trace.BaseAttackerKnows from
+combine% part (StateT: Type) : ExecTrace, Trace.BaseAttackerKnows from
   PersistentGlobalState.Compromise (LocalState StateT),
 
 end Compromise
@@ -210,10 +211,11 @@ section Proof
 
 namespace Compromise
 
-#combine (StateT: Type) into
+combine% part (StateT: Type) :
   ProofTrace,
   Trace.Invariant,
-  Trace.publishable_of_baseAttackerKnows,
+  Trace.publishable_of_baseAttackerKnows
+    [ExecTrace has% Compromise StateT] [ProofTrace has% Compromise StateT] [Trace.Invariant has% Compromise StateT]
 from
   PersistentGlobalState.Compromise (LocalState StateT)
 
@@ -316,24 +318,24 @@ section CompromisableState
 
 namespace CompromisableState
 
-#combine (StateT: Type) into ExecTrace, Trace.BaseAttackerKnows from
+combine% part (StateT: Type) : ExecTrace, Trace.BaseAttackerKnows from
   State StateT,
   Compromise StateT,
 
-#combine (StateT: Type) into ProofTrace
+combine% part (StateT: Type) : ProofTrace
 from
   State StateT,
   Compromise StateT,
 
-#combine
+combine% part
   (StateT: Type)
   [Bytes.Def] [Bytes.Invariants.Def]
   [Bytes.length.Def] [Bytes has% Literal] [Bytes.length has% Literal] [Bytes has% Concat] [Bytes.length has% Concat]
   [Comparse.ParseableSerializable StateT] [ExecTrace has% CompromisableState StateT]
-  [CompromisableLocalStateInv StateT]
-into
+  [CompromisableLocalStateInv StateT] :
   Trace.Invariant,
-  Trace.publishable_of_baseAttackerKnows__noExecHas,
+  Trace.publishable_of_baseAttackerKnows
+    [ProofTrace has% CompromisableState StateT] [Trace.Invariant has% CompromisableState StateT]
 from
   State StateT,
   Compromise StateT,

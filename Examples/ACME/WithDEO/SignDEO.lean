@@ -49,7 +49,7 @@ def BytesPart.length [Bytes.Def]: Bytes.length.Part BytesPart.Functor :=
 
 end DEO
 
-#combine into Bytes, Bytes.length from
+combine% part Bytes, Bytes.length from
   Signature.Vk,
   Signature.Sign,
   DEO
@@ -127,7 +127,7 @@ def deogen.attackerKnows [Bytes.Def] [Bytes has% SignDEO]: Bytes.AttackerKnows.P
       p msg ∧
       p sig
 
-#combine [Bytes has% SignDEO] into Bytes.AttackerKnows.merge from
+combine% part [Bytes has% SignDEO] : Bytes.AttackerKnows +merge from
   vk,
   sign,
   deogen

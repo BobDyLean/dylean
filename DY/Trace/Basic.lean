@@ -376,8 +376,13 @@ instance instExecTraceCombineHasStep
 namespace Meta.CombineMacro
 
 macro_rules
-  | `(command| #combine_one $options* ExecTrace $params* from $sources,*) => do
-    let options := parseOptions options
+  | `(combine_fields| ExecTrace from $parts,*) => do
+    mkFields ``ExecTrace.Def (``ExecTrace, parts)
+
+macro_rules
+  | `(command| combine_one% $kind ExecTrace $options:combine_option* $params:bracketedBinder* from $sources,*) => do
+    expectOptions ``ExecTrace options []
+    let toplevel := isToplevel kind
     let sources := sources.getElems
 
     let combined ← combineExplicit params sources {
@@ -398,13 +403,13 @@ macro_rules
     let execStx := Lean.mkIdent `TracePart.Exec
     let topLevelInst ← `(command| public instance: DY.ExecTrace.Def where whole := $execStx)
     let topLevelHas ← `(command| public instance: DY.ExecTrace.Has $execStx := inferInstanceAs (DY.ExecTrace.Has DY.ExecTrace.Entry))
-    let topLevel := if options.toplevel then #[topLevelInst, topLevelHas] else #[]
+    let topLevel := if toplevel then #[topLevelInst, topLevelHas] else #[]
 
     let hasCombine ← mkHasCombine params {
       hasCombineStx args := `(term| DY.ExecTrace.Has (DY.ExecTrace.combine ($execInternalStx $args*)))
       hasStx args := `(term| DY.ExecTrace.Has ($execStx $args*))
     }
-    let hasCombine := if options.toplevel then hasCombine else #[]
+    let hasCombine := if toplevel then hasCombine else #[]
 
     return Lean.mkNullNode (combined ++ hasStep ++ topLevel ++ hasCombine)
 

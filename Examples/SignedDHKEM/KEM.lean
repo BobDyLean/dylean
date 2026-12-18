@@ -147,7 +147,7 @@ def BytesPart.length [Bytes.Def]: Bytes.length.Part BytesPart.Functor :=
 
 end SharedSecret
 
-#combine into Bytes, Bytes.length from
+combine% part Bytes, Bytes.length from
   Pk,
   Encap,
   SharedSecret,
@@ -248,7 +248,7 @@ def kemDecap.attackerKnows [Bytes.Def] [Bytes has% KEM]: Bytes.AttackerKnows.Par
       p sk ∧
       p cipher
 
-#combine [Bytes has% KEM] into Bytes.AttackerKnows.merge from
+combine% part [Bytes has% KEM] : Bytes.AttackerKnows +merge from
   kemPk,
   kemEncapCipher,
   kemEncapSS,
@@ -312,7 +312,7 @@ public
 structure BrokenKemEvent where
   brokenPk: Bytes
 
-#combine into ExecTrace, Trace.BaseAttackerKnows from ProtocolEvent BrokenKemEvent
+combine% part ExecTrace, Trace.BaseAttackerKnows from ProtocolEvent BrokenKemEvent
 
 variable [ExecTrace.Def] [ExecTrace has% Broken]
 
@@ -624,7 +624,7 @@ theorem SharedSecret.BytesPart.invariantsLawful [Bytes.Invariants.Def]: Bytes.In
 
 end Definition
 
-#combine [Bytes has% KEM] [ExecTrace has% Broken] into
+combine% part [Bytes has% KEM] [ExecTrace has% Broken] :
   Bytes.Invariants,
   Bytes.Invariants.Lawful [Bytes.Invariants has% Pk]
 from
@@ -840,7 +840,7 @@ instance: Bytes.publishable_of_attackerKnows.Part kemDecap.attackerKnows where
 end AttackerKnowledgeTheorem
 section AttackerKnowledgeTheorem
 
-#combine [Bytes has% KEM] [ExecTrace has% Broken] [Bytes.Invariants has% KEM] into Bytes.publishable_of_attackerKnows.merge from
+combine% part [Bytes has% KEM] [ExecTrace has% Broken] [Bytes.Invariants has% KEM] : Bytes.publishable_of_attackerKnows +merge from
   kemPk,
   kemEncapCipher,
   kemEncapSS,
@@ -880,10 +880,11 @@ public
 instance: ProtocolEvent.EventInv (BrokenKemEvent) where
   Invariant _ _ := True
 
-#combine into
+combine% part
   ProofTrace,
   Trace.Invariant,
-  Trace.publishable_of_baseAttackerKnows,
+  Trace.publishable_of_baseAttackerKnows
+    [ExecTrace has% Broken] [ProofTrace has% Broken] [Trace.Invariant has% Broken]
 from ProtocolEvent Broken.BrokenKemEvent
 
 variable [Bytes.Invariants.Lawful]

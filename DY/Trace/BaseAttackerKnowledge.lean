@@ -131,10 +131,15 @@ theorem Trace.BaseAttackerKnows.intro
 namespace Meta.CombineMacro
 
 macro_rules
-  | `(command| #combine_one $options* Trace.BaseAttackerKnows $params* from $sources,*) => do
-    let options := parseOptions options
+  | `(combine_fields| Trace.BaseAttackerKnows from $parts,*) => do
+    mkFields ``Trace.BaseAttackerKnows.Def (``Trace.BaseAttackerKnows, parts)
+
+macro_rules
+  | `(command| combine_one% $kind Trace.BaseAttackerKnows $options:combine_option* $params:bracketedBinder* from $sources,*) => do
+    expectOptions ``Trace.BaseAttackerKnows options []
+    let toplevel := isToplevel kind
     let baseParams := #[(← `(bracketedBinder| [DY.Bytes.Def])), (← `(bracketedBinder| [DY.ExecTrace.Def]))]
-    let params := if options.toplevel then params else baseParams ++ params
+    let params := if toplevel then params else baseParams ++ params
     let sources := sources.getElems
 
     let combined ← combineExplicit params sources <| .makeSimple {
@@ -155,7 +160,7 @@ macro_rules
     let baseAttStx := Lean.mkIdent `TracePart.baseAttackerKnows
     let topLevelInst ← `(command| public instance: DY.Trace.BaseAttackerKnows.Def where whole := $baseAttStx)
     let topLevelHas ← `(command| public instance: DY.Trace.BaseAttackerKnows.Has $baseAttStx := inferInstanceAs (DY.Trace.BaseAttackerKnows.Has DY.Trace.BaseAttackerKnows.Def.whole))
-    let topLevel := if options.toplevel then #[topLevelInst, topLevelHas] else #[]
+    let topLevel := if toplevel then #[topLevelInst, topLevelHas] else #[]
 
     return Lean.mkNullNode (combined ++ hasStep ++ topLevel)
 

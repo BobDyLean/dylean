@@ -18,53 +18,12 @@ namespace DY.Example.SignedDH
 
 open DY.Comparse
 
--- Future work: the following section is boilerplate that could be meta-programmed
 public section ExecBytesConfig
 
-class HasExecBytes where
-  [bytesFunc: Bytes.Def]
-  [bytesFunc0: Bytes has% Random]
-  [bytesFunc1: Bytes has% Literal]
-  [bytesFunc2: Bytes has% Concat]
-  [bytesFunc3: Bytes has% Hash]
-  [bytesFunc4: Bytes has% Signature]
-  [bytesFunc5: Bytes has% DiffieHellman]
-  [bytesLen: Bytes.length.Def]
-  [bytesLen0: Bytes.length has% Random]
-  [bytesLen1: Bytes.length has% Literal]
-  [bytesLen2: Bytes.length has% Concat]
-  [bytesLen3: Bytes.length has% Hash]
-  [bytesLen4: Bytes.length has% Signature]
-  [bytesLen5: Bytes.length has% DiffieHellman]
-  [att: Bytes.AttackerKnows.Def]
-  [att0: Bytes.AttackerKnows has% Random]
-  [att1: Bytes.AttackerKnows has% Literal]
-  [att2: Bytes.AttackerKnows has% Concat]
-  [att3: Bytes.AttackerKnows has% Hash]
-  [att4: Bytes.AttackerKnows has% Signature]
-  [att5: Bytes.AttackerKnows has% DiffieHellman]
+combine% def BytesParts := Random, Literal, Concat, Hash, Signature, DiffieHellman
 
-attribute [reducible, scoped instance] HasExecBytes.bytesFunc
-attribute [reducible, scoped instance] HasExecBytes.bytesFunc0
-attribute [reducible, scoped instance] HasExecBytes.bytesFunc1
-attribute [reducible, scoped instance] HasExecBytes.bytesFunc2
-attribute [reducible, scoped instance] HasExecBytes.bytesFunc3
-attribute [reducible, scoped instance] HasExecBytes.bytesFunc4
-attribute [reducible, scoped instance] HasExecBytes.bytesFunc5
-attribute [reducible, scoped instance] HasExecBytes.bytesLen
-attribute [           scoped instance] HasExecBytes.bytesLen0
-attribute [           scoped instance] HasExecBytes.bytesLen1
-attribute [           scoped instance] HasExecBytes.bytesLen2
-attribute [           scoped instance] HasExecBytes.bytesLen3
-attribute [           scoped instance] HasExecBytes.bytesLen4
-attribute [           scoped instance] HasExecBytes.bytesLen5
-attribute [reducible, scoped instance] HasExecBytes.att
-attribute [           scoped instance] HasExecBytes.att0
-attribute [           scoped instance] HasExecBytes.att1
-attribute [           scoped instance] HasExecBytes.att2
-attribute [           scoped instance] HasExecBytes.att3
-attribute [           scoped instance] HasExecBytes.att4
-attribute [           scoped instance] HasExecBytes.att5
+combine% class HasExecBytes where
+  Bytes, Bytes.length, Bytes.AttackerKnows from ...BytesParts
 
 end ExecBytesConfig
 
@@ -215,29 +174,19 @@ grind_pattern ServerFinishState.isWellFormed_eq => IsWellFormed pre x tr
 
 end Formats
 
--- Future work: the following section is boilerplate that could be meta-programmed
 public section ExecTraceConfig
 
-class HasExecTrace extends HasExecBytes where
-  [traceExec: ExecTrace.Def]
-  [traceExec0: ExecTrace has% Network]
-  [traceExec1: ExecTrace has% Random]
-  [traceExec2: ExecTrace has% ProtocolEvent SignedDH.SignedDhEvent]
-  [traceExec3: ExecTrace has% PersistentLocalState.CompromisableState SignedDH.ClientInitiateState]
-  [traceExec4: ExecTrace has% PersistentLocalState.CompromisableState SignedDH.ClientFinishState]
-  [traceExec5: ExecTrace has% PersistentLocalState.CompromisableState SignedDH.ServerFinishState]
-  [traceExec6: ExecTrace has% LongTermKeys "SignedDH PKI"]
-  [attBase: Trace.BaseAttackerKnows.Def]
+combine% def TraceParts :=
+  Network,
+  Random,
+  ProtocolEvent SignedDH.SignedDhEvent,
+  PersistentLocalState.CompromisableState SignedDH.ClientInitiateState,
+  PersistentLocalState.CompromisableState SignedDH.ClientFinishState,
+  PersistentLocalState.CompromisableState SignedDH.ServerFinishState,
+  LongTermKeys "SignedDH PKI",
 
-attribute [reducible, scoped instance] HasExecTrace.traceExec
-attribute [reducible, scoped instance] HasExecTrace.traceExec0
-attribute [reducible, scoped instance] HasExecTrace.traceExec1
-attribute [reducible, scoped instance] HasExecTrace.traceExec2
-attribute [reducible, scoped instance] HasExecTrace.traceExec3
-attribute [reducible, scoped instance] HasExecTrace.traceExec4
-attribute [reducible, scoped instance] HasExecTrace.traceExec5
-attribute [reducible, scoped instance] HasExecTrace.traceExec6
-attribute [reducible, scoped instance] HasExecTrace.attBase
+combine% class HasExecTrace extends HasExecBytes where
+  ExecTrace, Trace.BaseAttackerKnows from ...TraceParts
 
 end ExecTraceConfig
 
@@ -357,7 +306,7 @@ def ServerFinishState.compromise.transitionSystem: TransitionSystem := .make (fu
 def ClientFinishState.compromise.transitionSystem: TransitionSystem := .make (fun stHandle => ClientFinishState.compromise stHandle)
 end
 
-#combine into TransitionSystem from
+combine% def transitions :=
   Network,
   Random,
   LongTermKeys "SignedDH PKI",
@@ -367,6 +316,8 @@ end
   ClientInitiateState.compromise,
   ClientFinishState.compromise,
   ServerFinishState.compromise,
+
+combine% part TransitionSystem from ...transitions
 
 end Reachability
 

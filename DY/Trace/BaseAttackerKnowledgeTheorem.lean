@@ -76,8 +76,13 @@ theorem Trace.publishable_of_baseAttackerKnows
 namespace Meta.CombineMacro
 
 macro_rules
-  | `(command| #combine_one $options* Trace.publishable_of_baseAttackerKnows__expertMode $params* from $sources,*) => do
-    let options := parseOptions options
+  | `(combine_fields| Trace.publishable_of_baseAttackerKnows from $_,*) => do
+    mkFields ``Trace.publishable_of_baseAttackerKnows.Proof none
+
+macro_rules
+  | `(command| combine_one% $kind Trace.publishable_of_baseAttackerKnows $options:combine_option* $params:bracketedBinder* from $sources,*) => do
+    expectOptions ``Trace.publishable_of_baseAttackerKnows options []
+    let toplevel := isToplevel kind
     let proofInternalStx := Lean.mkIdent `TracePart.Proof.internal
     let proofStx := Lean.mkIdent `TracePart.Proof
     let baseAttInternalStx := Lean.mkIdent `TracePart.baseAttackerKnows.internal
@@ -91,15 +96,15 @@ macro_rules
       (← `(bracketedBinder| [DY.Bytes.Invariants.Def])),
     ]
 
-    let params := if options.toplevel then params else baseGlobalInstances ++ params
+    let params := if toplevel then params else baseGlobalInstances ++ params
 
     let sources := sources.getElems
 
     let combined ← combineTypeclass params sources {
       internalIdStx args id := `(term| DY.Trace.publishable_of_baseAttackerKnows.Part ($proofInternalStx $args* $id) ($baseAttInternalStx $args* $id))
       internalStx name args := do
-        let internalProofStx := Lean.mkIdentFrom name <| name.getId.modifyBase (. ++ `TracePart.Proof)
-        let internalBaseAttStx := Lean.mkIdentFrom name <| name.getId.modifyBase (. ++ `TracePart.baseAttackerKnows)
+        let internalProofStx := Lean.mkIdentFrom name (name.getId.modifyBase (. ++ `TracePart.Proof)) (canonical := true)
+        let internalBaseAttStx := Lean.mkIdentFrom name (name.getId.modifyBase (. ++ `TracePart.baseAttackerKnows)) (canonical := true)
         `(term| DY.Trace.publishable_of_baseAttackerKnows.Part ($internalProofStx $args*) ($internalBaseAttStx $args*))
       combineStx args := `(term| DY.Trace.publishable_of_baseAttackerKnows.Part (DY.ProofTrace.combine ($proofInternalStx $args*)) (DY.Trace.BaseAttackerKnows.combine ($baseAttInternalStx $args*)))
       finalStx args := `(term| DY.Trace.publishable_of_baseAttackerKnows.Part ($proofStx $args*) ($baseAttStx $args*))
@@ -107,37 +112,9 @@ macro_rules
     }
 
     let topLevelInst ← `(command| public instance: DY.Trace.publishable_of_baseAttackerKnows.Proof where whole := inferInstanceAs (DY.Trace.publishable_of_baseAttackerKnows.Part $proofStx $baseAttStx))
-    let topLevel := if options.toplevel then #[topLevelInst] else #[]
+    let topLevel := if toplevel then #[topLevelInst] else #[]
 
     return Lean.mkNullNode (combined ++ topLevel)
-
-macro_rules
-  | `(command| #combine_one $options* Trace.publishable_of_baseAttackerKnows__noExecHas $params* from $sources,*) => do
-    let proofStx := Lean.mkIdent `TracePart.Proof
-
-    let argsTarget := params.flatMap explicitNameOfBracketedBinder
-    let hasInstances := #[
-      (← `(bracketedBinder| [DY.ProofTrace.Has ($proofStx $argsTarget*)])),
-      (← `(bracketedBinder| [DY.Trace.Invariant.Has ($proofStx $argsTarget*)]))
-    ]
-    `(command| #combine_one $options* Trace.publishable_of_baseAttackerKnows__expertMode $params* $hasInstances* from $sources,*)
-
-macro_rules
-  | `(command| #combine_one $options* Trace.publishable_of_baseAttackerKnows $params* from $sources,*) => do
-    let opts := parseOptions options
-    let execStx := Lean.mkIdent `TracePart.Exec
-    let proofStx := Lean.mkIdent `TracePart.Proof
-
-    let argsTarget := params.flatMap explicitNameOfBracketedBinder
-    let hasInstances := #[
-      (← `(bracketedBinder| [DY.ExecTrace.Has ($execStx $argsTarget*)])),
-      (← `(bracketedBinder| [DY.ProofTrace.Has ($proofStx $argsTarget*)])),
-      (← `(bracketedBinder| [DY.Trace.Invariant.Has ($proofStx $argsTarget*)]))
-    ]
-
-    let params := if opts.toplevel then params else params ++ hasInstances
-
-    `(command| #combine_one $options* Trace.publishable_of_baseAttackerKnows__expertMode $params* from $sources,*)
 
 end Meta.CombineMacro
 

@@ -59,7 +59,7 @@ def BytesPart.length [Bytes.Def]: Bytes.length.Part BytesPart.Functor :=
 
 end KdfExpand
 
-#combine into Bytes, Bytes.length from
+combine% part Bytes, Bytes.length from
   KdfExpand,
 
 public
@@ -83,7 +83,7 @@ def kdfExpand.attackerKnows [Bytes.Def] [Bytes has% DY.KdfExpand]: Bytes.Attacke
       p prk ∧
       p info
 
-#combine [Bytes has% DY.KdfExpand] into Bytes.AttackerKnows.merge from
+combine% part [Bytes has% DY.KdfExpand] : Bytes.AttackerKnows +merge from
   kdfExpand,
 
 variable [Bytes.Def] [Bytes has% DY.KdfExpand]
@@ -137,7 +137,7 @@ theorem KdfExpand.BytesPart.invariantsLawful [Bytes.Invariants.Def] [KdfExpandIn
 
 end Definition
 
-#combine [KdfExpandInvariant] into
+combine% part [KdfExpandInvariant] :
   Bytes.Invariants,
   Bytes.Invariants.Lawful
 from
@@ -254,7 +254,7 @@ instance: Bytes.publishable_of_attackerKnows.Part kdfExpand.attackerKnows where
 end AttackerKnowledgeTheorem
 section AttackerKnowledgeTheorem
 
-#combine [KdfExpandInvariant] [Bytes has% DY.KdfExpand] [Bytes.Invariants has% DY.KdfExpand] into Bytes.publishable_of_attackerKnows.merge from
+combine% part [KdfExpandInvariant] [Bytes has% DY.KdfExpand] [Bytes.Invariants has% DY.KdfExpand] : Bytes.publishable_of_attackerKnows +merge from
   kdfExpand,
 
 end AttackerKnowledgeTheorem

@@ -112,7 +112,7 @@ def BytesPart.length [Bytes.Def]: Bytes.length.Part BytesPart.Functor :=
 
 end Dh
 
-#combine into Bytes, Bytes.length from
+combine% part Bytes, Bytes.length from
   DhPk,
   Dh,
 
@@ -168,7 +168,7 @@ def dh.attackerKnows [Bytes.Def] [Bytes has% DiffieHellman]: Bytes.AttackerKnows
       p pk ∧
       p sk
 
-#combine [Bytes has% DiffieHellman] into Bytes.AttackerKnows.merge from
+combine% part [Bytes has% DiffieHellman] : Bytes.AttackerKnows +merge from
   dhPk,
   dh,
 
@@ -295,7 +295,7 @@ theorem Dh.BytesPart.invariantsLawful [Bytes.Invariants.Def] [Bytes.Invariants h
 
 end Definition
 
-#combine [Bytes has% DiffieHellman] into
+combine% part [Bytes has% DiffieHellman] :
   Bytes.Invariants,
   Bytes.Invariants.Lawful [Bytes.Invariants has% DhPk]
 from
@@ -518,7 +518,7 @@ instance: Bytes.publishable_of_attackerKnows.Part dh.attackerKnows where
 end AttackerKnowledgeTheorem
 section AttackerKnowledgeTheorem
 
-#combine [Bytes has% DiffieHellman] [Bytes.Invariants has% DiffieHellman] into Bytes.publishable_of_attackerKnows.merge from
+combine% part [Bytes has% DiffieHellman] [Bytes.Invariants has% DiffieHellman] : Bytes.publishable_of_attackerKnows +merge from
   dhPk,
   dh
 
