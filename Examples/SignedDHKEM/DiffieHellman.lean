@@ -115,7 +115,7 @@ def BytesPart.length [Bytes.Def]: Bytes.length.Part BytesPart.Functor :=
 
 end Dh
 
-#combine into Bytes, Bytes.length from
+combine% part Bytes, Bytes.length from
   DhPk,
   Dh,
 
@@ -171,7 +171,7 @@ def dh.attackerKnows [Bytes.Def] [Bytes has% DiffieHellman']: Bytes.AttackerKnow
       p pk ∧
       p sk
 
-#combine [Bytes has% DiffieHellman'] into Bytes.AttackerKnows.merge from
+combine% part Bytes.AttackerKnows +merge from
   dhPk,
   dh,
 
@@ -240,7 +240,7 @@ public
 structure BrokenDhEvent where
   brokenPk: Bytes
 
-#combine into ExecTrace, Trace.BaseAttackerKnows from ProtocolEvent BrokenDhEvent
+combine% part ExecTrace, Trace.BaseAttackerKnows from ProtocolEvent BrokenDhEvent
 
 variable [ExecTrace.Def] [ExecTrace has% Broken]
 
@@ -397,7 +397,7 @@ theorem Dh.BytesPart.invariantsLawful [Bytes.Invariants.Def] [Bytes.Invariants h
 
 end Definition
 
-#combine [Bytes has% DiffieHellman'] [ExecTrace has% Broken] into
+combine% part [Bytes has% DiffieHellman'] [ExecTrace has% Broken] :
   Bytes.Invariants,
   Bytes.Invariants.Lawful [Bytes.Invariants has% DhPk]
 from
@@ -632,7 +632,7 @@ instance: Bytes.publishable_of_attackerKnows.Part dh.attackerKnows where
 end AttackerKnowledgeTheorem
 section AttackerKnowledgeTheorem
 
-#combine [Bytes has% DiffieHellman'] [ExecTrace has% Broken] [Bytes.Invariants has% DiffieHellman'] into Bytes.publishable_of_attackerKnows.merge from
+combine% part [ExecTrace has% Broken] : Bytes.publishable_of_attackerKnows +merge from
   dhPk,
   dh
 
@@ -670,10 +670,10 @@ public
 instance: ProtocolEvent.EventInv (BrokenDhEvent) where
   Invariant _ _ := True
 
-#combine into
+combine% part
   ProofTrace,
   Trace.Invariant,
-  Trace.publishable_of_baseAttackerKnows,
+  Trace.publishable_of_baseAttackerKnows
 from ProtocolEvent Broken.BrokenDhEvent
 
 variable [Bytes.Invariants.Lawful]

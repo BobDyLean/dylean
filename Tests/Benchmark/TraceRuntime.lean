@@ -10,10 +10,10 @@ public meta import DY.Actions.Network
 
 namespace DY.Benchmark.TraceRuntime
 
-#combine +toplevel into Bytes, Bytes.length from
+combine% toplevel Bytes, Bytes.length from
   Literal
 
-#combine +toplevel into ExecTrace from
+combine% toplevel ExecTrace from
   Network
 
 def run (n: Nat): Traceful Unit := do

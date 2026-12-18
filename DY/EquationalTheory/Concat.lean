@@ -59,7 +59,7 @@ def BytesPart.length [Bytes.Def]: Bytes.length.Part BytesPart.Functor :=
 
 end Concat
 
-#combine into Bytes, Bytes.length from
+combine% part Bytes, Bytes.length from
   Concat,
 
 public
@@ -144,7 +144,7 @@ def splitRight.attackerKnows [Bytes.Def] [Bytes has% DY.Concat] [Bytes.length.De
       some (lhs, out) = split inp i ∧
       p inp
 
-#combine [Bytes has% DY.Concat] [Bytes.length.Def] into Bytes.AttackerKnows.merge from
+combine% part [Bytes.length.Def] : Bytes.AttackerKnows +merge from
   concat,
   splitLeft,
   splitRight
@@ -215,7 +215,7 @@ theorem Concat.BytesPart.invariantsLawful [Bytes.Invariants.Def]: Bytes.Invarian
 
 end Definition
 
-#combine into
+combine% part
   Bytes.Invariants,
   Bytes.Invariants.Lawful
 from
@@ -345,7 +345,7 @@ instance: Bytes.publishable_of_attackerKnows.Part splitRight.attackerKnows where
 end AttackerKnowledgeTheorem
 section AttackerKnowledgeTheorem
 
-#combine [Bytes.length.Def] [Bytes has% DY.Concat] [Bytes.Invariants has% DY.Concat] into Bytes.publishable_of_attackerKnows.merge from
+combine% part [Bytes.length.Def] : Bytes.publishable_of_attackerKnows +merge from
   concat,
   splitLeft,
   splitRight,

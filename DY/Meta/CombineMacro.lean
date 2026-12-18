@@ -1,33 +1,59 @@
 module
 
-import Lean
+public meta import Lean.Elab.Command
+public meta import Lean.Meta.Tactic.TryThis
+public meta import DY.Meta.HasElaborator
 
-open Lean Syntax
+open Lean Syntax Elab Command
 
 /-!
-# `#combine` macro
+# The family of `combine%` commands
 
-DyLean comes with several mechanisms to allow for modular specifications and proofs.
-These mechanisms share a similar structure,
-where a list of Xs can be combined together using X.combine,
-and the fact that a local X is part of a global X
-is proved via a combo of typeclasses HasStep / Has.
+## `combine% part`
 
-When using these modular mechanisms,
-DyLean users may have to write by hand substantial amount boilerplate code.
+To be written.
 
-To relieve DyLean users from this burden,
-we provide in this module a macro `#combine` that automates this work.
-When we define a new modular mechanism that follows the paradigm combine / HasStep,
-we can plug into the `#combine` macro by defining a new macro rule for `#combine_one`,
-and can rely on the following helper functions:
-- `combineExplicit` for explicit calls to X.combine
-- `combineTypeclass` for implicit combination through a typeclass
-- `mkHasStep` to derive X.HasStep instances
-- `mkHasCombine` to derive a top-level X.Has instance
+## `combine% toplevel`
+
+To be written.
+
+## `combine% class`
+
+To be written.
+
+## `combine% def`
+
+To be written.
+
+## Configuring `combine% part` and `combine% toplevel`
+
+To be written.
+
+## Configuring `combine% class`
+
+To be written.
+
 -/
 
 namespace DY.Meta.CombineMacro
+
+/--
+  Dummy structure, used when `combine% def` registers a constant.
+-/
+public
+structure PartList where
+
+/--
+  Dummy structure, used when `combine% option` registers a constant.
+-/
+public
+structure CombineOption where
+
+/--
+  Dummy structure, used when `combine% component` registers a constant.
+-/
+public
+structure CombineComponent where
 
 public meta
 def explicitNameOfBracketedBinder (stx: TSyntax ``Lean.Parser.Term.bracketedBinder): TSyntaxArray `ident :=
@@ -40,21 +66,126 @@ def explicitNameOfBracketedBinder (stx: TSyntax ``Lean.Parser.Term.bracketedBind
     ))
   | _  => #[]
 
+/-- A part, possibly with arguments. -/
 public
-syntax combine_from := ident term:arg*
+syntax combine_part := colGt ident (colGt term:arg)*
+
+/-- A splice of a list `L` that was previously declared using `combine% def L := ...`. -/
+public
+syntax combine_splice := colGt "..." ident
 
 public
-syntax combine_from_list := combine_from,*,?
+syntax combine_item := combine_splice <|> combine_part
+
+/-- An option for combining a component. -/
+public
+syntax combine_option := " +" noWs ident
+
+/-- A component, possibly with options and with parameters. -/
+public
+syntax combine_component := ident combine_option* bracketedBinder*
+
+/-- A list of components and parts to combine. -/
+public
+syntax combine_phrase := combine_component,+,? " from " combine_item,*,?
+
+/-- A list of components and parts to combine, when components take no options nor parameters. -/
+public
+syntax combine_bare_phrase := ident,+,? " from " combine_item,*,?
+
+/-- An instance field of a class: `[T]`. -/
+public
+syntax combine_field := "[" term "]"
 
 public
-syntax combine_into := ident bracketedBinder*
+syntax combine_class_item := combine_field <|> combine_bare_phrase
 
-declare_syntax_cat combine_option
-syntax "+toplevel ": combine_option
+/--
+  Internal syntax for `combine% class`,
+  which expands the `combine_fields` macros on
+  `D from P1, ..., Pn`,
+  and expects the expansion to be
+  `[D.Def] [D has% P1] ... [D has% Pn]`
+  (i.e. a sequence of `combine_field`).
+  Users can therefore define macros on `combine_fields`
+  to control the behavior of `combine% class`.
+-/
+declare_syntax_cat combine_fields
 
-syntax "#combine_one " combine_option* combine_into " from " combine_from_list : command
+/--
+  "input" for macros on `combine_fields`
+-/
+syntax ident " from " combine_part,*,? : combine_fields
 
-syntax "#combine " combine_option* bracketedBinder* " into " combine_into,*,? " from " combine_from_list : command
+/--
+  "output" for macros on `combine_fields`
+-/
+syntax combine_field+ : combine_fields
+
+declare_syntax_cat combine_kind (behavior := symbol)
+syntax &"part" : combine_kind
+syntax &"toplevel" : combine_kind
+
+/--
+  Internal syntax for `combine% part` and `combine% toplevel`,
+  which generate a sequence of `combine_one%`.
+  Users can therefore define macros on `combine_one%`
+  to control the behavior of `combine% part` and `combine% toplevel`.
+-/
+syntax (name := combineOneCmd) "combine_one% " combine_kind ident combine_option* bracketedBinder* " from " combine_part,*,? : command
+
+/--
+  Makes the current namespace a part which is the combination of other parts.
+  This part can have parameters,
+  either before `:` for parameters that are shared by all components,
+  or after the component name for component-specific parameters.
+-/
+syntax (name := combinePartCmd) withPosition("combine% " &"part " (bracketedBinder+ " : ")? combine_phrase) : command
+
+/--
+  Like `combine% part`, and adds a "try this" with the code it generates.
+-/
+syntax (name := combinePartSuggestCmd) withPosition("combine% " &"part? " (bracketedBinder+ " : ")? combine_phrase) : command
+
+/--
+  Creates a top-level instance of a component,
+  defined as the combination of a list of parts.
+-/
+syntax (name := combineToplevelCmd) withPosition("combine% " &"toplevel " combine_bare_phrase) : command
+
+/--
+  Like `combine% toplevel`, and adds a "try this" with the code it generates.
+-/
+syntax (name := combineToplevelSuggestCmd) withPosition("combine% " &"toplevel? " combine_bare_phrase) : command
+
+/--
+  Creates a bundle typeclass for a list of components and parts.
+  This is useful to avoid the local context
+  to contain `[Di.Def]` for several i
+  and `[Di has% Pj]` for several i, j,
+  effectivery bundling them into one typeclass.
+-/
+syntax (name := combineClassCmd) withPosition("combine% " "class " ident (" extends " ident,+)? " where" many1Indent(combine_class_item)) : command
+
+/--
+  Like `combine% class`, and adds a "try this" with the code it generates.
+-/
+syntax (name := combineClassSuggestCmd) withPosition("combine% " &"class? " ident (" extends " ident,+)? " where" many1Indent(combine_class_item)) : command
+
+/--
+  Declares a component, with the name of the typeclass that enables it.
+-/
+syntax (name := combineComponentCmd) withPosition("combine% " &"component " ident " := " ident) : command
+
+/--
+  Declares the option `+name` of a component.
+-/
+syntax (name := combineOptionCmd) (docComment)? withPosition("combine% " &"option " ident combine_option) : command
+
+/--
+  Registers a list of parts, that can later be spliced with the syntax `...L`.
+-/
+syntax (name := combineDefCmd) withPosition("combine% " "def " ident " := " combine_item,*,?) : command
 
 public meta
 structure CombineExplicitConfig where
@@ -90,13 +221,13 @@ def CombineExplicitConfig.makeSimple (config: CombineExplicitSimpleConfig): Comb
   }
 
 public meta
-def combineExplicit (params: TSyntaxArray ``Lean.Parser.Term.bracketedBinder) (sources: TSyntaxArray ``combine_from) (config: CombineExplicitConfig): MacroM (TSyntaxArray `command) := do
+def combineExplicit (params: TSyntaxArray ``Lean.Parser.Term.bracketedBinder) (sources: TSyntaxArray ``combine_part) (config: CombineExplicitConfig): MacroM (TSyntaxArray `command) := do
   let argsTarget := params.flatMap explicitNameOfBracketedBinder
 
   let mut arms := #[]
   for i in [:sources.size] do
-    let `(combine_from| $nameSource:ident $argsSource* ) := sources[i]! | panic! "??"
-    let fullIdSource := mkIdentFrom nameSource <| nameSource.getId.modifyBase (. ++ config.name)
+    let `(combine_part| $nameSource:ident $argsSource* ) := sources[i]! | panic! "??"
+    let fullIdSource := mkIdentFrom nameSource (nameSource.getId.modifyBase (. ++ config.name)) (canonical := true)
     let arm ← `(Parser.Term.matchAltExpr| | $(quote i) => $fullIdSource $argsSource*)
     arms := arms.push arm
 
@@ -172,7 +303,7 @@ def CombineTypeclassConfig.makeSimple (config: CombineTypeclassSimpleConfig): Co
   {
     internalIdStx args id := `(term| $outTypeStx ($refInternalStx $args* $id))
     internalStx name args := do
-      let internalFooStx := Lean.mkIdentFrom name <| name.getId.modifyBase (. ++ config.refereeName)
+      let internalFooStx := Lean.mkIdentFrom name (name.getId.modifyBase (. ++ config.refereeName)) (canonical := true)
       `(term| $outTypeStx ($internalFooStx $args*))
     combineStx args := `(term| $outTypeStx ($combineStx ($refInternalStx $args*)))
     finalStx args := `(term| $outTypeStx ($refStx $args*))
@@ -180,12 +311,12 @@ def CombineTypeclassConfig.makeSimple (config: CombineTypeclassSimpleConfig): Co
   }
 
 public meta
-def combineTypeclass (params: TSyntaxArray ``Lean.Parser.Term.bracketedBinder) (sources: TSyntaxArray ``combine_from) (config: CombineTypeclassConfig): MacroM (TSyntaxArray `command) := do
+def combineTypeclass (params: TSyntaxArray ``Lean.Parser.Term.bracketedBinder) (sources: TSyntaxArray ``combine_part) (config: CombineTypeclassConfig): MacroM (TSyntaxArray `command) := do
   let argsTarget := params.flatMap explicitNameOfBracketedBinder
 
   let mut arms := #[]
   for i in [:sources.size] do
-    let `(combine_from| $nameSource:ident $argsSource* ) := sources[i]! | panic! "??"
+    let `(combine_part| $nameSource:ident $argsSource* ) := sources[i]! | panic! "??"
     let internalStx ← config.internalStx nameSource argsSource
     let armStxAux ←
       if config.useInferInstanceAs then
@@ -199,15 +330,13 @@ def combineTypeclass (params: TSyntaxArray ``Lean.Parser.Term.bracketedBinder) (
   -- workaround for https://github.com/leanprover/lean4/issues/9292
   arms := arms.push (← `(Parser.Term.matchAltExpr| | ⟨ _+$(quote sources.size), _ ⟩ => False.elim (by grind)))
 
-  let freshInstanceInternalName ← withFreshMacroScope `(declId| wfInstInternal)
   let outTypeInternalStx ← config.internalIdStx argsTarget (← `(ident| id))
   let wfStxInternal ← `(command|
     public
-    instance (priority := default) $freshInstanceInternalName $params*: ∀ id, $outTypeInternalStx
+    instance $params:bracketedBinder*: ∀ id, $outTypeInternalStx
       $arms:matchAlt*
   )
 
-  let freshInstanceName ← withFreshMacroScope `(declId| wfInst)
   let outTypeStx ← config.finalStx argsTarget
   let combineTypeStx ← config.combineStx argsTarget
   let wfStxAux ←
@@ -218,7 +347,7 @@ def combineTypeclass (params: TSyntaxArray ``Lean.Parser.Term.bracketedBinder) (
       `(term| (inferInstance: ($combineTypeStx)))
   let wfStx ← `(command|
     public
-    instance (priority := default) $freshInstanceName $params*: $outTypeStx :=
+    instance $params:bracketedBinder*: $outTypeStx :=
       $wfStxAux
   )
 
@@ -247,23 +376,22 @@ def HasStepConfig.makeSimple (config: HasStepSimpleConfig): HasStepConfig :=
   {
     sourceInstanceStx args id := `(term| $hasStepStx ($fooInternalStx $args* $id) ($combineStx ($fooInternalStx $args*)))
     targetInstanceStx name argsSource argsTarget :=
-      let sourceFooStx := Lean.mkIdentFrom name <| name.getId.modifyBase (. ++ config.name)
+      let sourceFooStx := Lean.mkIdentFrom name (name.getId.modifyBase (. ++ config.name)) (canonical := true)
       `(term| $hasStepStx ($sourceFooStx $argsSource*) ($fooStx $argsTarget*))
   }
 
 public meta
-def mkHasStep (params: TSyntaxArray ``Lean.Parser.Term.bracketedBinder) (sources: TSyntaxArray ``combine_from) (config: HasStepConfig): MacroM (TSyntaxArray `command) := do
+def mkHasStep (params: TSyntaxArray ``Lean.Parser.Term.bracketedBinder) (sources: TSyntaxArray ``combine_part) (config: HasStepConfig): MacroM (TSyntaxArray `command) := do
   let argsTarget := params.flatMap explicitNameOfBracketedBinder
 
   let mut cmds := #[]
   for i in [:sources.size] do
-    let `(combine_from| $nameSource:ident $argsSource* ) := sources[i]! | panic! "??"
-    let freshInstanceName ← withFreshMacroScope `(declId| inst)
+    let `(combine_part| $nameSource:ident $argsSource* ) := sources[i]! | panic! "??"
     let hasStepSourceStx ← config.sourceInstanceStx argsTarget (quote i)
     let hasStepTargetStx ← config.targetInstanceStx nameSource argsSource argsTarget
     let inst ← `(command|
       public
-      instance (priority := default) $freshInstanceName $params* : $hasStepTargetStx :=
+      instance $params:bracketedBinder* : $hasStepTargetStx :=
         inferInstanceAs ($hasStepSourceStx)
     )
     cmds := cmds.push inst
@@ -289,41 +417,376 @@ public meta
 def mkHasCombine (params: TSyntaxArray ``Lean.Parser.Term.bracketedBinder) (config: HasCombineConfig): MacroM (TSyntaxArray `command) := do
   let argsTarget := params.flatMap explicitNameOfBracketedBinder
 
-  let freshInstanceName ← withFreshMacroScope `(declId| inst)
   let hasCombineStx ← config.hasCombineStx argsTarget
   let hasStx ← config.hasStx argsTarget
   let hasCombineInstStx ← `(command|
       public
-      instance (priority := default) $freshInstanceName $params* [$hasStx]: $hasCombineStx :=
+      instance $params:bracketedBinder* [$hasStx]: $hasCombineStx :=
         inferInstanceAs ($hasStx)
   )
   return #[hasCombineInstStx]
 
-
-macro_rules
-  | `(command| #combine $options:combine_option* $globalParams:bracketedBinder* into $targets,* from $sources,*) => do
-    let targets := targets.getElems
-    let mut cmds: Array (TSyntax `command) := #[]
-    for target in targets do
-      let `(combine_into| $id:ident $localParams*) := target
-        | panic! "??"
-      let params := globalParams ++ localParams
-      let combineOneStx ← `(command| #combine_one $options* $id:ident $params* from $sources,*)
-      cmds := cmds.push combineOneStx
-    return mkNullNode cmds
-
 public meta
-structure Options where
-  toplevel: Bool := false
+def isToplevel (kind: TSyntax `combine_kind): Bool :=
+  match kind with
+  | `(combine_kind| toplevel) => true
+  | _ => false
 
+meta
+def optionName (option: TSyntax ``combine_option): Name :=
+  match option with
+  | `(combine_option| +$name:ident) => name.getId
+  | _ => .anonymous
+
+/-- Whether the option `+name` is present among `options`. -/
 public meta
-def parseOptions (options: TSyntaxArray `combine_option): Options := Id.run do
-  let mut result: Options := {}
-  for option in options do
-    match option with
-    | `(combine_option| +toplevel) =>
-      result := { result with toplevel := true }
-    | _ => ()
-  return result
+def hasOption (options: TSyntaxArray ``combine_option) (name: Name): Bool :=
+  options.any (optionName · == name)
+
+/-- Get the identifier declared by `combine% option`, enabling go-to-definition and hover. -/
+meta
+def optionConstant (component: Ident) (option: TSyntax ``combine_option): Ident :=
+  mkIdentFrom option (component.getId ++ `CombineOption ++ optionName option) (canonical := true)
+
+/-- Fails if `toplevel` is used. To be used for components that have no top-level form. -/
+public meta
+def expectPart (component: Name) (kind: TSyntax `combine_kind): MacroM Unit := do
+  if isToplevel kind then
+    Macro.throwErrorAt kind s!"the component `{component}` has no top-level form: it can only be used with `combine% part`"
+
+/-- Stores the class that enables the components, declared using `combine% component`. -/
+public meta
+initialize componentExt: MapDeclarationExtension Name ← mkMapDeclarationExtension
+
+/-- Stores the syntax of parts declared using `combine% def`,  -/
+public meta
+initialize partListExt: MapDeclarationExtension (Array Syntax) ← mkMapDeclarationExtension
+
+/--
+  Forgets the SourceInfo of `stx`, to be used before it is stored in `partListExt`.
+  This is because the extension content (hence the syntax) is stored in the `.olean` file,
+  and because `SourceInfo` contains substrings of the `.lean` file
+  (which are represented at the whole string + start and end indices),
+  keeping the `SourceInfo`s would lead the content of the `.lean` file to be stored in the `.olean`.
+  In turn, this means that any change to the `.lean` file (event of a comment)
+  would lead to a rebuild of all downstream files.
+-/
+meta
+def withoutSource (stx: Syntax): Syntax :=
+  stx.rewriteBottomUp fun
+    | .ident _ _ val _ => (mkIdent val).raw
+    | other => other.setInfo .none
+
+/--
+  Rewrite the SourceInfo of `stx` to locate it at the same position as `ref`.
+  This makes errors stemming from `stx` to be located at the position of `ref`.
+  In practice, `ref` is a `...L`,
+  hence this function makes
+  errors stemming from the content of `L` (i.e. from `stx`)
+  to be located at `...L` (i.e. at `ref`).
+-/
+meta
+def withSourceAt (ref: Syntax) (stx: Syntax): Syntax :=
+  stx.rewriteBottomUp (·.setInfo (.fromRef ref))
+
+/--
+  Replaces each `...L` by the the syntax of parts defined by the list `L`.
+-/
+meta
+def expandItems (items: Array (TSyntax ``combine_item)): CommandElabM (TSyntaxArray ``combine_part) := do
+  let mut parts: TSyntaxArray ``combine_part := #[]
+  for item in items do
+    match item with
+    | `(combine_item| ...$list:ident) =>
+      -- using the `...WithInfo` variant enables go-to-definition on `L` to go to its `combine% def`
+      let listName ← liftCoreM <| realizeGlobalConstNoOverloadWithInfo list
+      let some listParts := partListExt.find? (← getEnv) listName
+        | throwErrorAt list "`{.ofConstName listName}` is not a list of parts: it must be declared using `combine% def`"
+      -- for each part, add the sourceInfo to point to `...L`,
+      -- so error messages related to these parts are located at `...L`
+      parts := parts ++ listParts.map fun part => ⟨withSourceAt item part⟩
+    | `(combine_item| $part:combine_part) =>
+      parts := parts.push part
+    | _ => throwUnsupportedSyntax
+  return parts
+
+/--
+  Runs a command `cmd` that declares `id`, and returns the name of the new constant.
+-/
+meta
+def elabDeclaring (id: Ident) (cmd: Syntax): CommandElabM Name := do
+  elabCommand cmd
+  -- `elabCommand` logs the errors of the command instead of throwing them,
+  -- abort if any error has been logged
+  if ← MonadLog.hasErrors then
+    throwAbortCommand
+  resolveGlobalConstNoOverload id
+
+/-- The name of the constant declared by `combine% component`. -/
+meta
+def componentConstant (component: Ident): Ident :=
+  mkIdentFrom component (component.getId ++ `CombineComponent)
+
+/--
+  Checks that `id` is a component declared by `combine% component`,
+  and enables hover and go-to-definition.
+-/
+meta
+def elabComponent (id: Ident): CommandElabM Unit := do
+  let name ←
+    try
+      liftCoreM <| realizeGlobalConstNoOverload (componentConstant id)
+    catch _ =>
+      throwErrorAt id "unknown component `{id.getId}`: it must be declared using `combine% component`"
+  let some mainClass := componentExt.find? (← getEnv) name
+    | throwErrorAt id "`{.ofConstName name}` was not declared using `combine% component`"
+  addConstInfo id mainClass
+
+/--
+  Forgets the macro scopes in `stx`, so that it can be printed as code users can paste.
+-/
+meta
+def withoutMacroScopes (stx: Syntax): Syntax :=
+  stx.rewriteBottomUp fun
+    | .ident info rawVal val preresolved => .ident info rawVal val.eraseMacroScopes preresolved
+    | other => other
+
+/--
+  Suggests to replace the command `stx` with the commands `generated`.
+-/
+meta
+def suggestGenerated (stx: Syntax) (generated: Array Syntax): CommandElabM Unit := do
+  let code ← generated.mapM fun cmd => do
+    return (← liftCoreM <| PrettyPrinter.ppCommand ⟨withoutMacroScopes cmd⟩).pretty
+  liftCoreM <| Meta.Tactic.TryThis.addSuggestion stx ("\n\n".intercalate code.toList : String)
+
+/--
+  Helper for `combine% part` and `combine% toplevel`.
+  Splices the named lists, then elaborate `combine_one%` for each component.
+  If `suggestFor?` is some command, suggests to replace it with the generated code.
+-/
+meta
+def elabCombine
+  (kind: TSyntax `combine_kind)
+  (globalParams: TSyntaxArray ``Lean.Parser.Term.bracketedBinder)
+  (components: Array (TSyntax ``combine_component))
+  (items: Array (TSyntax ``combine_item))
+  (suggestFor?: Option Syntax := none)
+  : CommandElabM Unit
+:= do
+  let sources ← expandItems items
+  -- first generate the code of every component
+  let mut allGenerated: Array (Syntax × Array Syntax) := #[]
+  for component in components do
+    let `(combine_component| $id:ident $options:combine_option* $localParams:bracketedBinder*) := component
+      | throwUnsupportedSyntax
+    elabComponent id
+    for option in options do
+      -- using the `...WithInfo` variant enables hover and go-to-definition on the option
+      try
+        discard <| liftCoreM <| realizeGlobalConstNoOverloadWithInfo (optionConstant id option)
+      catch _ =>
+        throwErrorAt option "unknown option `+{optionName option}` for the component `{id.getId}`: it must be declared using `combine% option`"
+    let params := globalParams ++ localParams
+    -- we first expand the macro, then elaborate it,
+    -- so that we can write a nice error message if the macro fails to expand
+    -- (i.e. when it is not defined)
+    let cmd ← `(command| combine_one% $kind $id:ident $options:combine_option* $params:bracketedBinder* from $sources,*)
+    -- use `withRef` so that what the rule generates is located at the component, and so are its errors
+    let some expansion ← withRef id <| liftMacroM (expandMacro? cmd)
+      | throwErrorAt id "unknown component `{id.getId}`: no rule of `combine_one%` handles it"
+    let generated := if expansion.isOfKind nullKind then expansion.getArgs else #[expansion]
+    allGenerated := allGenerated.push (cmd, generated)
+  -- the suggestion comes before the elaboration, so that it is also there to debug a failure
+  if let some stx := suggestFor? then
+    suggestGenerated stx (allGenerated.flatMap (·.2))
+  -- then elaborate it.
+  -- a rule typically generates several declarations, stop at the first one that fails, the next ones would likely repeat its errors
+  for (cmd, generated) in allGenerated do
+    for generatedCmd in generated do
+      withMacroExpansion cmd generatedCmd <| elabCommand generatedCmd
+      if ← MonadLog.hasErrors then
+        throwAbortCommand
+
+@[command_elab combinePartCmd]
+public meta
+def elabCombinePart: CommandElab := fun stx => do
+  let `(command| combine% part%$keyword $[$params?* :]? $components,* from $items,*) := stx
+    | throwUnsupportedSyntax
+  -- use `withRef` to ensure error about `part` is located there
+  let kind ← withRef keyword `(combine_kind| part)
+  elabCombine kind (params?.getD #[]) components.getElems items.getElems
+
+@[command_elab combinePartSuggestCmd]
+public meta
+def elabCombinePartSuggest: CommandElab := fun stx => do
+  let `(command| combine% part?%$keyword $[$params?* :]? $components,* from $items,*) := stx
+    | throwUnsupportedSyntax
+  let kind ← withRef keyword `(combine_kind| part)
+  elabCombine kind (params?.getD #[]) components.getElems items.getElems (suggestFor? := stx)
+
+@[command_elab combineToplevelCmd]
+public meta
+def elabCombineToplevel: CommandElab := fun stx => do
+  let `(command| combine% toplevel%$keyword $components:ident,* from $items,*) := stx
+    | throwUnsupportedSyntax
+  let components ← components.getElems.mapM fun id => `(combine_component| $id:ident)
+  -- use `withRef` to ensure error about `toplevel` is located there
+  let kind ← withRef keyword `(combine_kind| toplevel)
+  elabCombine kind #[] components items.getElems
+
+@[command_elab combineToplevelSuggestCmd]
+public meta
+def elabCombineToplevelSuggest: CommandElab := fun stx => do
+  let `(command| combine% toplevel?%$keyword $components:ident,* from $items,*) := stx
+    | throwUnsupportedSyntax
+  let components ← components.getElems.mapM fun id => `(combine_component| $id:ident)
+  -- use `withRef` to ensure error about `toplevel` is located there
+  let kind ← withRef keyword `(combine_kind| toplevel)
+  elabCombine kind #[] components items.getElems (suggestFor? := stx)
+
+@[command_elab combineComponentCmd]
+public meta
+def elabCombineComponent: CommandElab := fun stx => do
+  let `(command| combine% component $component:ident := $cls:ident) := stx
+    | throwUnsupportedSyntax
+  let mainClass ← liftCoreM <| realizeGlobalConstNoOverloadWithInfo cls
+  -- We declare a constant so that we can use Lean's name resolution.
+  -- Because this module is in general imported with `meta import`, we make it a `meta def`.
+  let id := componentConstant component
+  let name ← elabDeclaring id (← `(command| public meta def $id:ident : DY.Meta.CombineMacro.CombineComponent := {}))
+  modifyEnv (componentExt.insert · name mainClass)
+
+@[command_elab combineOptionCmd]
+public meta
+def elabCombineOption: CommandElab := fun stx => do
+  let `(command| $[$doc?:docComment]? combine% option $component:ident $option:combine_option) := stx
+    | throwUnsupportedSyntax
+  -- We declare a `CombineOption` so that we can use Lean's name resolution, hover, and go-to-definition.
+  -- Because this module is in general imported with `meta import`, we make it a `meta def`.
+  let id := optionConstant component option
+  elabCommand (← `(command| $[$doc?:docComment]? public meta def $id:ident : DY.Meta.CombineMacro.CombineOption := {}))
+
+@[command_elab combineDefCmd]
+public meta
+def elabCombineDef: CommandElab := fun stx => do
+  let `(command| combine% def $list:ident := $items,*) := stx
+    | throwUnsupportedSyntax
+  let parts ← expandItems items.getElems
+  -- We declare a `PartList` so that we can use Lean's name resolution
+  -- to deal with namespaces, `open`s, go-to-definition, and "already declared" errors.
+  -- Because this module is in general imported with `meta import`, we make it a `meta def`.
+  let listCmd ← withRef list `(command| meta def $list:ident : DY.Meta.CombineMacro.PartList := {})
+  let listName ← elabDeclaring list listCmd
+  modifyEnv (partListExt.insert · listName (parts.map (withoutSource ·.raw)))
+
+/--
+  Helper for macros on `combine_fields`,
+  which produces `[X.Def] [X has% part1] ... [X has% partn]`.
+  The parameter `mainClass` must be the name of `X.Def`,
+  and in case `X` can "have" parts (i.e. is not a proof),
+  the parameter `has` describes the name `X` and the parts.
+-/
+public meta
+def mkFields (mainClass: Name) (has: Option (Name × Syntax.TSepArray ``combine_part ",")): MacroM (TSyntax `combine_fields) := do
+  -- located at the component for error messages, hover and go-to-definition are added by `combine% class`
+  let mainClass := mkIdentFrom (← getRef) mainClass
+  let mainClassField ← `(combine_field| [$mainClass:ident])
+  match has with
+  | none =>
+    `(combine_fields| $mainClassField:combine_field)
+  | some (component, parts) =>
+    let id := mkIdent component
+    let hasFields ← parts.getElems.mapM fun part => do
+      let `(combine_part| $part:ident $args*) := part
+        | Macro.throwUnsupported
+      `(combine_field| [$id:ident has% $part:ident $args*])
+    `(combine_fields| $mainClassField:combine_field $hasFields:combine_field*)
+
+meta
+def componentFields (id: Ident) (parts: TSyntaxArray ``combine_part): CommandElabM (Array Term) := do
+  elabComponent id
+  let parts: Syntax.TSepArray ``combine_part "," := .ofElems parts
+  let request ← `(combine_fields| $id:ident from $parts,*)
+  let some expansion ← withRef id <| liftMacroM (expandMacro? request)
+    | throwErrorAt id "the component `{id.getId}` cannot be used in `combine% class`: no rule of `combine_fields` handles it"
+  let `(combine_fields| $[[$types]]*) := expansion
+    | throwErrorAt id "the rule of `combine_fields` for the component `{id.getId}` did not give fields"
+  return types
+
+/--
+  Helper for `combine% class`.
+  If `suggestFor?` is some command, suggests to replace it with the generated code.
+-/
+meta
+def elabCombineClassCore
+  (cls: Ident)
+  (parents?: Option (Syntax.TSepArray `ident ","))
+  (items: Array (TSyntax ``combine_class_item))
+  (suggestFor?: Option Syntax := none)
+  : CommandElabM Unit
+:= do
+  let parents :=
+    match parents? with
+    | none => #[]
+    | some parents => parents.getElems
+
+  let mut types: Array Term := #[]
+  for item in items do
+    match item with
+    | `(combine_class_item| [$type:term]) =>
+      types := types.push type
+    | `(combine_class_item| $components:ident,* from $items,*) =>
+      let parts ← expandItems items.getElems
+      for component in components.getElems do
+        types := types ++ (← componentFields component parts)
+    | _ => throwUnsupportedSyntax
+
+  let .str _ last := cls.getId.eraseMacroScopes
+    | throwErrorAt cls "the name of the class must end with a string"
+  let base := last.decapitalize
+  let names := types.mapIdx fun i type => mkIdentFrom type (Name.mkSimple s!"{base}{i}")
+  let fieldsStx ← (names.zip types).mapM fun (name, type) =>
+    `(Lean.Parser.Command.structInstBinder| [$name:ident : $type])
+  let parentsStx ← parents.mapM fun parent => `(Lean.Parser.Command.structParent| $parent:ident)
+  let clsCmd ← if parents.isEmpty
+    then `(command| class $cls:ident where $fieldsStx:structInstBinder*)
+    else `(command| class $cls:ident extends $parentsStx,* where $fieldsStx:structInstBinder*)
+  let clsFullName ←
+    try
+      elabDeclaring cls clsCmd
+    catch e =>
+      -- the class alone is suggested, so that it is there to debug the failure
+      if let some stx := suggestFor? then
+        suggestGenerated stx #[clsCmd]
+      throw e
+
+  let mut generated: Array Syntax := #[clsCmd]
+  for name in names do
+    -- the name of the projection, without the full namespace in the prefix
+    let projShortName := mkIdentFrom name (cls.getId ++ name.getId)
+    -- the name of the projection, with the full namespace
+    let projFullName := (clsFullName ++ name.getId)
+    let attrCmd ← match (← getEnv).find? projFullName with
+      | some (.defnInfo _) => `(command| attribute [reducible, scoped instance] $projShortName)
+      | _ => `(command| attribute [scoped instance] $projShortName)
+    elabCommand attrCmd
+    generated := generated.push attrCmd
+  if let some stx := suggestFor? then
+    suggestGenerated stx generated
+
+@[command_elab combineClassCmd]
+public meta
+def elabCombineClass: CommandElab := fun stx => do
+  let `(command| combine% class $cls:ident $[extends $parents?,*]? where $items*) := stx
+    | throwUnsupportedSyntax
+  elabCombineClassCore cls parents? items
+
+@[command_elab combineClassSuggestCmd]
+public meta
+def elabCombineClassSuggest: CommandElab := fun stx => do
+  let `(command| combine% class? $cls:ident $[extends $parents?,*]? where $items*) := stx
+    | throwUnsupportedSyntax
+  elabCombineClassCore cls parents? items (suggestFor? := stx)
 
 end DY.Meta.CombineMacro

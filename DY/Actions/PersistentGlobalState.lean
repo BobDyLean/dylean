@@ -148,7 +148,7 @@ public
 structure CompromiseEvent (StateT: Type) where
   state: StateT
 
-#combine (StateT: Type) into ExecTrace, Trace.BaseAttackerKnows from ProtocolEvent (CompromiseEvent StateT)
+combine% part (StateT: Type) : ExecTrace, Trace.BaseAttackerKnows from ProtocolEvent (CompromiseEvent StateT)
 
 end Compromise
 
@@ -210,10 +210,10 @@ instance
 where
   Invariant _ _ := True
 
-#combine (StateT: Type) into
+combine% part (StateT: Type) :
   ProofTrace,
   Trace.Invariant,
-  Trace.publishable_of_baseAttackerKnows,
+  Trace.publishable_of_baseAttackerKnows
 from
   ProtocolEvent (Compromise.CompromiseEvent StateT)
 
@@ -301,15 +301,15 @@ section CompromisableState
 
 namespace CompromisableState
 
-#combine (StateT: Type) into ExecTrace, Trace.BaseAttackerKnows from
+combine% part (StateT: Type) : ExecTrace, Trace.BaseAttackerKnows from
   State StateT,
   Compromise StateT
 
-#combine (StateT: Type) into ProofTrace from
+combine% part (StateT: Type) : ProofTrace from
   State StateT,
   Compromise StateT,
 
-#combine
+combine% part
   (StateT: Type)
   [Bytes.Def] [Bytes.Invariants.Def] [Bytes.length.Def]
   [Bytes has% Literal] [Bytes.length has% Literal]
@@ -317,9 +317,9 @@ namespace CompromisableState
   [Comparse.ParseableSerializable StateT]
   [ExecTrace has% CompromisableState StateT]
   [CompromisableGlobalStateInv StateT]
-into
+  :
   Trace.Invariant,
-  Trace.publishable_of_baseAttackerKnows__noExecHas,
+  Trace.publishable_of_baseAttackerKnows +noAutoExecHas
 from
   State StateT,
   Compromise StateT,

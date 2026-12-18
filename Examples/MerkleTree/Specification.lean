@@ -270,47 +270,12 @@ deriving Decidable
 
 end MerkleTreeDefs
 
--- Future work: the following section is boilerplate that could be meta-programmed
 public section ExecBytesConfig
 
-class HasExecBytes where
-  [bytesFunc: Bytes.Def]
-  [bytesFunc0: Bytes has% Literal]
-  [bytesFunc1: Bytes has% Concat]
-  [bytesFunc2: Bytes has% Hash]
-  [bytesFunc3: Bytes has% Signature]
-  [bytesFunc4: Bytes has% Random]
-  [bytesLen: Bytes.length.Def]
-  [bytesLen0: Bytes.length has% Literal]
-  [bytesLen1: Bytes.length has% Concat]
-  [bytesLen2: Bytes.length has% Hash]
-  [bytesLen3: Bytes.length has% Signature]
-  [bytesLen4: Bytes.length has% Random]
-  [att: Bytes.AttackerKnows.Def]
-  [att0: Bytes.AttackerKnows has% Literal]
-  [att1: Bytes.AttackerKnows has% Concat]
-  [att2: Bytes.AttackerKnows has% Hash]
-  [att3: Bytes.AttackerKnows has% Signature]
-  [att4: Bytes.AttackerKnows has% Random]
+combine% def BytesParts := Literal, Concat, Hash, Signature, Random
 
-attribute [reducible, scoped instance] HasExecBytes.bytesFunc
-attribute [reducible, scoped instance] HasExecBytes.bytesFunc0
-attribute [reducible, scoped instance] HasExecBytes.bytesFunc1
-attribute [reducible, scoped instance] HasExecBytes.bytesFunc2
-attribute [reducible, scoped instance] HasExecBytes.bytesFunc3
-attribute [reducible, scoped instance] HasExecBytes.bytesFunc4
-attribute [reducible, scoped instance] HasExecBytes.bytesLen
-attribute [           scoped instance] HasExecBytes.bytesLen0
-attribute [           scoped instance] HasExecBytes.bytesLen1
-attribute [           scoped instance] HasExecBytes.bytesLen2
-attribute [           scoped instance] HasExecBytes.bytesLen3
-attribute [           scoped instance] HasExecBytes.bytesLen4
-attribute [reducible, scoped instance] HasExecBytes.att
-attribute [           scoped instance] HasExecBytes.att0
-attribute [           scoped instance] HasExecBytes.att1
-attribute [           scoped instance] HasExecBytes.att2
-attribute [           scoped instance] HasExecBytes.att3
-attribute [           scoped instance] HasExecBytes.att4
+combine% class HasExecBytes where
+  Bytes, Bytes.length, Bytes.AttackerKnows from ...BytesParts
 
 end ExecBytesConfig
 
@@ -418,25 +383,17 @@ grind_pattern [grind_mono] ServerState.isWellFormed_eq => IsWellFormed pre x tr
 
 end Formats
 
--- Future work: the following section is boilerplate that could be meta-programmed
 public section ExecTraceConfig
 
-class HasExecTrace extends HasExecBytes where
-  [traceExec: ExecTrace.Def]
-  [traceExec0: ExecTrace has% Network]
-  [traceExec1: ExecTrace has% Random]
-  [traceExec2: ExecTrace has% ProtocolEvent MerkleTreeEvent]
-  [traceExec3: ExecTrace has% LongTermKeys "MerkleTree PKI"]
-  [traceExec4: ExecTrace has% PersistentLocalState.CompromisableState ServerState]
-  [attBase: Trace.BaseAttackerKnows.Def]
+combine% def TraceParts :=
+  Network,
+  Random,
+  ProtocolEvent MerkleTreeEvent,
+  PersistentLocalState.CompromisableState ServerState,
+  LongTermKeys "MerkleTree PKI",
 
-attribute [reducible, scoped instance] HasExecTrace.traceExec
-attribute [reducible, scoped instance] HasExecTrace.traceExec0
-attribute [reducible, scoped instance] HasExecTrace.traceExec1
-attribute [reducible, scoped instance] HasExecTrace.traceExec2
-attribute [reducible, scoped instance] HasExecTrace.traceExec3
-attribute [reducible, scoped instance] HasExecTrace.traceExec4
-attribute [reducible, scoped instance] HasExecTrace.attBase
+combine% class HasExecTrace extends HasExecBytes where
+  ExecTrace, Trace.BaseAttackerKnows from ...TraceParts
 
 end ExecTraceConfig
 
@@ -507,7 +464,7 @@ def Client.checkInclusion.transitionSystem: TransitionSystem := .make (fun (serv
 def ServerState.compromise.transitionSystem: TransitionSystem := .make (fun stHandle => ServerState.compromise stHandle)
 end
 
-#combine into TransitionSystem from
+combine% def transitions :=
   Network,
   Random,
   LongTermKeys "MerkleTree PKI",
@@ -515,6 +472,8 @@ end
   Server.proveInclusion,
   Client.checkInclusion,
   ServerState.compromise,
+
+combine% part TransitionSystem from ...transitions
 
 end Reachability
 

@@ -108,7 +108,7 @@ def BytesPart.length [Bytes.Def]: Bytes.length.Part BytesPart.Functor :=
 
 end Sign
 
-#combine into Bytes, Bytes.length from
+combine% part Bytes, Bytes.length from
   Vk,
   Sign
 
@@ -160,7 +160,7 @@ def sign.attackerKnows [Bytes.Def] [Bytes has% Signature']: Bytes.AttackerKnows.
       p nonce ∧
       p msg
 
-#combine [Bytes has% Signature'] into Bytes.AttackerKnows.merge from
+combine% part Bytes.AttackerKnows +merge from
   vk,
   sign
 
@@ -230,7 +230,7 @@ public
 structure BrokenVkEvent where
   brokenVk: Bytes
 
-#combine into ExecTrace, Trace.BaseAttackerKnows from ProtocolEvent BrokenVkEvent
+combine% part ExecTrace, Trace.BaseAttackerKnows from ProtocolEvent BrokenVkEvent
 
 variable [ExecTrace.Def] [ExecTrace has% Broken]
 
@@ -446,7 +446,7 @@ theorem Sign.BytesPart.invariantsLawful [Bytes.Invariants.Def] [Bytes.Invariants
 
 end Definition
 
-#combine [Bytes has% Signature'] [SignPred] [ExecTrace has% Broken] into
+combine% part [Bytes has% Signature'] [SignPred] [ExecTrace has% Broken] :
   Bytes.Invariants,
   Bytes.Invariants.Lawful [Bytes.Invariants has% Vk] [SignPred.Lawful]
 from
@@ -812,7 +812,7 @@ instance: Bytes.publishable_of_attackerKnows.Part sign.attackerKnows where
 end AttackerKnowledgeTheorem
 section AttackerKnowledgeTheorem
 
-#combine [Bytes has% Signature'] [ExecTrace has% Broken] [SignPred] [Bytes.Invariants has% Signature'] into Bytes.publishable_of_attackerKnows.merge from
+combine% part [ExecTrace has% Broken] [SignPred] : Bytes.publishable_of_attackerKnows +merge from
   vk,
   sign
 
@@ -851,10 +851,10 @@ public
 instance: ProtocolEvent.EventInv (BrokenVkEvent) where
   Invariant _ _ := True
 
-#combine into
+combine% part
   ProofTrace,
   Trace.Invariant,
-  Trace.publishable_of_baseAttackerKnows,
+  Trace.publishable_of_baseAttackerKnows
 from ProtocolEvent Broken.BrokenVkEvent
 
 variable [Bytes.Invariants.Lawful]

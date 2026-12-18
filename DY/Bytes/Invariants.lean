@@ -679,15 +679,24 @@ theorem Bytes.HasUsage.mono_fast
 
 grind_pattern [grind_mono] Bytes.HasUsage.mono_fast => b.HasUsage usg tr1, tr1 ≤ tr2
 
+combine% component Bytes.Invariants := Bytes.Invariants.Def
+
+combine% component Bytes.Invariants.Lawful := Bytes.Invariants.Lawful
+
 namespace Meta.CombineMacro
 
 macro_rules
-  | `(command| #combine_one $options* Bytes.Invariants $params* from $sources,*) => do
-    let options := parseOptions options
+  | `(combine_fields| Bytes.Invariants from $parts,*) => do
+    -- `Bytes.Invariants` is not a constant: its name is taken from its class, so that a typo is caught
+    mkFields ``Bytes.Invariants.Def ((``Bytes.Invariants.Def).getPrefix, parts)
+
+macro_rules
+  | `(command| combine_one% $kind Bytes.Invariants $_:combine_option* $params:bracketedBinder* from $sources,*) => do
+    let toplevel := isToplevel kind
     let baseParams := #[(← `(bracketedBinder| [DY.Bytes.Def])), (← `(bracketedBinder| [DY.ExecTrace.Def])), (← `(bracketedBinder| [DY.ProofTrace.Def]))]
     let hasStepBaseParams := #[(← `(bracketedBinder| [DY.Bytes.Invariants.Def]))]
-    let hasStepParams := if options.toplevel then params else baseParams ++ hasStepBaseParams ++ params
-    let params := if options.toplevel then params else baseParams ++ params
+    let hasStepParams := if toplevel then params else baseParams ++ hasStepBaseParams ++ params
+    let params := if toplevel then params else baseParams ++ params
     let sources := sources.getElems
 
     let combined ← combineExplicit params sources <| .makeSimple {
@@ -707,15 +716,19 @@ macro_rules
     let invariantsStx := Lean.mkIdent `BytesPart.invariants
     let topLevelInst ← `(command| public instance: DY.Bytes.Invariants.Def where whole := $invariantsStx)
     let topLevelHas ← `(command| public instance: DY.Bytes.Invariants.Has $invariantsStx := inferInstanceAs (DY.Bytes.Invariants.Has DY.Bytes.Invariants.Def.whole))
-    let topLevel := if options.toplevel then #[topLevelInst, topLevelHas] else #[]
+    let topLevel := if toplevel then #[topLevelInst, topLevelHas] else #[]
 
     return Lean.mkNullNode (combined ++ topLevel ++ hasStep)
 
 macro_rules
-  | `(command| #combine_one $options* Bytes.Invariants.Lawful $params* from $sources,*) => do
-    let options := parseOptions options
+  | `(combine_fields| Bytes.Invariants.Lawful from $_,*) => do
+    mkFields ``Bytes.Invariants.Lawful none
+
+macro_rules
+  | `(command| combine_one% $kind Bytes.Invariants.Lawful $_:combine_option* $params:bracketedBinder* from $sources,*) => do
+    let toplevel := isToplevel kind
     let baseParams := #[(← `(bracketedBinder| [DY.Bytes.Def])), (← `(bracketedBinder| [DY.ExecTrace.Def])), (← `(bracketedBinder| [DY.ProofTrace.Def])), (← `(bracketedBinder| [DY.Bytes.Invariants.Def]))]
-    let params := if options.toplevel then params else baseParams ++ params
+    let params := if toplevel then params else baseParams ++ params
     let sources := sources.getElems
 
     let combined ← combineExplicit params sources <| .makeSimple {
@@ -728,7 +741,7 @@ macro_rules
 
     let invariantsLawfulStx := Lean.mkIdent `BytesPart.invariantsLawful
     let topLevelInst ← `(command| public instance: DY.Bytes.Invariants.Lawful where whole := $invariantsLawfulStx)
-    let topLevel := if options.toplevel then #[topLevelInst] else #[]
+    let topLevel := if toplevel then #[topLevelInst] else #[]
 
     return Lean.mkNullNode (combined ++ topLevel)
 

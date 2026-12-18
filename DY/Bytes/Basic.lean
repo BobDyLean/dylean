@@ -426,11 +426,19 @@ theorem Bytes.length_pack
 
 grind_pattern Bytes.length_pack => b.pack.length
 
+combine% component Bytes := Bytes.Def
+
+combine% component Bytes.length := Bytes.length.Def
+
 namespace Meta.CombineMacro
 
 macro_rules
-  | `(command| #combine_one $options* Bytes $params* from $sources,*) => do
-    let options := parseOptions options
+  | `(combine_fields| Bytes from $parts,*) => do
+    mkFields ``Bytes.Def (``Bytes, parts)
+
+macro_rules
+  | `(command| combine_one% $kind Bytes $_:combine_option* $params:bracketedBinder* from $sources,*) => do
+    let toplevel := isToplevel kind
     let sources := sources.getElems
 
     let combined ← combineExplicit params sources {
@@ -456,15 +464,19 @@ macro_rules
     let subfStx := Lean.mkIdent `BytesPart.Functor
     let topLevelInst ← `(command| public instance: DY.Bytes.Def where whole := $subfStx)
     let topLevelHas ← `(command| public instance: DY.Bytes.Has $subfStx := inferInstanceAs (DY.Bytes.Has DY.Bytes.Functor))
-    let topLevel := if options.toplevel then #[topLevelInst, topLevelHas] else #[]
+    let topLevel := if toplevel then #[topLevelInst, topLevelHas] else #[]
 
     return Lean.mkNullNode (combined ++ typeclass ++ hasStep ++ topLevel)
 
 macro_rules
-  | `(command| #combine_one $options* Bytes.length $params* from $sources,*) => do
-    let options := parseOptions options
+  | `(combine_fields| Bytes.length from $parts,*) => do
+    mkFields ``Bytes.length.Def (``Bytes.length, parts)
+
+macro_rules
+  | `(command| combine_one% $kind Bytes.length $_:combine_option* $params:bracketedBinder* from $sources,*) => do
+    let toplevel := isToplevel kind
     let baseParams := #[(← `(bracketedBinder| [DY.Bytes.Def]))]
-    let params := if options.toplevel then params else baseParams ++ params
+    let params := if toplevel then params else baseParams ++ params
     let sources := sources.getElems
 
     let combined ← combineExplicit params sources  <| .makeSimple {
@@ -484,7 +496,7 @@ macro_rules
     let lengthStx := Lean.mkIdent `BytesPart.length
     let topLevelInst ← `(command| public instance: DY.Bytes.length.Def where whole := $lengthStx)
     let topLevelHas ← `(command| public instance: DY.Bytes.length.Has $lengthStx := inferInstanceAs (DY.Bytes.length.Has DY.Bytes.length.Def.whole))
-    let topLevel := if options.toplevel then #[topLevelInst, topLevelHas] else #[]
+    let topLevel := if toplevel then #[topLevelInst, topLevelHas] else #[]
 
     return Lean.mkNullNode (combined ++ hasStep ++ topLevel)
 
