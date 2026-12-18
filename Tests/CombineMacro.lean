@@ -165,6 +165,54 @@ example [HasTestInvariants]: Trace.Invariant has% Network := inferInstance
 example [HasTestInvariants]: Trace.Invariant has% Random := inferInstance
 example [HasTestInvariants]: Trace.publishable_of_baseAttackerKnows.Proof := inferInstance -- no `has%`
 
+/-! ## `combine% part?` -/
+
+namespace Suggest
+
+-- `part?` does what `part` does, and suggests the generated code as a replacement
+/--
+info: Try this:
+  [apply] @[expose]
+  public def BytesPart.Functor.internal : (id : Fin 2) → Type → Type := fun
+    | 0 => Literal.BytesPart.Functor
+    | 1 => Hash.BytesPart.Functor
+    | ⟨_ + 2, _⟩ => False.elim (by grind)
+
+  @[expose, instance_reducible]
+  public def BytesPart.Functor : Type → Type :=
+    DY.Bytes.combine (BytesPart.Functor.internal)
+
+  public instance : ∀ id, DY.Bytes.Part (BytesPart.Functor.internal id)
+    | 0 => inferInstanceAs (DY.Bytes.Part (Literal.BytesPart.Functor))
+    | 1 => inferInstanceAs (DY.Bytes.Part (Hash.BytesPart.Functor))
+    | ⟨_ + 2, _⟩ => False.elim (by grind)
+
+  public instance : DY.Bytes.Part (BytesPart.Functor) :=
+    inferInstanceAs (DY.Bytes.Part (DY.Bytes.combine (BytesPart.Functor.internal)))
+
+  public instance : DY.Bytes.HasStep (Literal.BytesPart.Functor) (BytesPart.Functor) :=
+    inferInstanceAs (DY.Bytes.HasStep (BytesPart.Functor.internal 0) (DY.Bytes.combine (BytesPart.Functor.internal)))
+
+  public instance : DY.Bytes.HasStep (Hash.BytesPart.Functor) (BytesPart.Functor) :=
+    inferInstanceAs (DY.Bytes.HasStep (BytesPart.Functor.internal 1) (DY.Bytes.combine (BytesPart.Functor.internal)))
+-/
+#guard_msgs (whitespace := lax) in
+combine% part? Bytes from Literal, Hash
+
+example [Bytes.Def] [Bytes has% Suggest]: Bytes has% Hash := inferInstance
+
+end Suggest
+
+namespace SuggestToplevel
+
+-- `toplevel?` does the same for `toplevel` (the suggestion itself is not checked here)
+#guard_msgs (drop info) in
+combine% toplevel? Bytes from Literal, Hash
+
+example: Bytes has% Hash := inferInstance
+
+end SuggestToplevel
+
 /-! ## Options -/
 
 namespace Merge

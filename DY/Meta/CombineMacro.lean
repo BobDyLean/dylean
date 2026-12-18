@@ -1,6 +1,7 @@
 module
 
 public meta import Lean.Elab.Command
+public meta import Lean.Meta.Tactic.TryThis
 public meta import DY.Meta.HasElaborator
 
 open Lean Syntax Elab Command
@@ -142,10 +143,20 @@ syntax (name := combineOneCmd) "combine_one% " combine_kind ident combine_option
 syntax (name := combinePartCmd) withPosition("combine% " &"part " (bracketedBinder+ " : ")? combine_phrase) : command
 
 /--
+  Like `combine% part`, and adds a "try this" with the code it generates.
+-/
+syntax (name := combinePartSuggestCmd) withPosition("combine% " &"part? " (bracketedBinder+ " : ")? combine_phrase) : command
+
+/--
   Creates a top-level instance of a component,
   defined as the combination of a list of parts.
 -/
 syntax (name := combineToplevelCmd) withPosition("combine% " &"toplevel " combine_bare_phrase) : command
+
+/--
+  Like `combine% toplevel`, and adds a "try this" with the code it generates.
+-/
+syntax (name := combineToplevelSuggestCmd) withPosition("combine% " &"toplevel? " combine_bare_phrase) : command
 
 /--
   Creates a bundle typeclass for a list of components and parts.
@@ -314,15 +325,13 @@ def combineTypeclass (params: TSyntaxArray ``Lean.Parser.Term.bracketedBinder) (
   -- workaround for https://github.com/leanprover/lean4/issues/9292
   arms := arms.push (← `(Parser.Term.matchAltExpr| | ⟨ _+$(quote sources.size), _ ⟩ => False.elim (by grind)))
 
-  let freshInstanceInternalName ← withFreshMacroScope `(declId| wfInstInternal)
   let outTypeInternalStx ← config.internalIdStx argsTarget (← `(ident| id))
   let wfStxInternal ← `(command|
     public
-    instance (priority := default) $freshInstanceInternalName $params*: ∀ id, $outTypeInternalStx
+    instance $params:bracketedBinder*: ∀ id, $outTypeInternalStx
       $arms:matchAlt*
   )
 
-  let freshInstanceName ← withFreshMacroScope `(declId| wfInst)
   let outTypeStx ← config.finalStx argsTarget
   let combineTypeStx ← config.combineStx argsTarget
   let wfStxAux ←
@@ -333,7 +342,7 @@ def combineTypeclass (params: TSyntaxArray ``Lean.Parser.Term.bracketedBinder) (
       `(term| (inferInstance: ($combineTypeStx)))
   let wfStx ← `(command|
     public
-    instance (priority := default) $freshInstanceName $params*: $outTypeStx :=
+    instance $params:bracketedBinder*: $outTypeStx :=
       $wfStxAux
   )
 
@@ -373,12 +382,11 @@ def mkHasStep (params: TSyntaxArray ``Lean.Parser.Term.bracketedBinder) (sources
   let mut cmds := #[]
   for i in [:sources.size] do
     let `(combine_part| $nameSource:ident $argsSource* ) := sources[i]! | panic! "??"
-    let freshInstanceName ← withFreshMacroScope `(declId| inst)
     let hasStepSourceStx ← config.sourceInstanceStx argsTarget (quote i)
     let hasStepTargetStx ← config.targetInstanceStx nameSource argsSource argsTarget
     let inst ← `(command|
       public
-      instance (priority := default) $freshInstanceName $params* : $hasStepTargetStx :=
+      instance $params:bracketedBinder* : $hasStepTargetStx :=
         inferInstanceAs ($hasStepSourceStx)
     )
     cmds := cmds.push inst
@@ -404,12 +412,11 @@ public meta
 def mkHasCombine (params: TSyntaxArray ``Lean.Parser.Term.bracketedBinder) (config: HasCombineConfig): MacroM (TSyntaxArray `command) := do
   let argsTarget := params.flatMap explicitNameOfBracketedBinder
 
-  let freshInstanceName ← withFreshMacroScope `(declId| inst)
   let hasCombineStx ← config.hasCombineStx argsTarget
   let hasStx ← config.hasStx argsTarget
   let hasCombineInstStx ← `(command|
       public
-      instance (priority := default) $freshInstanceName $params* [$hasStx]: $hasCombineStx :=
+      instance $params:bracketedBinder* [$hasStx]: $hasCombineStx :=
         inferInstanceAs ($hasStx)
   )
   return #[hasCombineInstStx]
@@ -533,6 +540,7 @@ def elabComponent (id: Ident): CommandElabM Unit := do
 /--
   Helper for `combine% part` and `combine% toplevel`.
   Splices the named lists, then elaborate `combine_one%` for each component.
+  Returns the commands that were generated.
 -/
 meta
 def elabCombine
@@ -540,9 +548,10 @@ def elabCombine
   (globalParams: TSyntaxArray ``Lean.Parser.Term.bracketedBinder)
   (components: Array (TSyntax ``combine_component))
   (items: Array (TSyntax ``combine_item))
-  : CommandElabM Unit
+  : CommandElabM (Array Syntax)
 := do
   let sources ← expandItems items
+  let mut allGenerated := #[]
   for component in components do
     let `(combine_component| $id:ident $options:combine_option* $localParams:bracketedBinder*) := component
       | throwUnsupportedSyntax
@@ -567,6 +576,8 @@ def elabCombine
       withMacroExpansion cmd generatedCmd <| elabCommand generatedCmd
       if ← MonadLog.hasErrors then
         throwAbortCommand
+    allGenerated := allGenerated ++ generated
+  return allGenerated
 
 @[command_elab combinePartCmd]
 public meta
@@ -575,7 +586,34 @@ def elabCombinePart: CommandElab := fun stx => do
     | throwUnsupportedSyntax
   -- use `withRef` to ensure error about `part` is located there
   let kind ← withRef keyword `(combine_kind| part)
-  elabCombine kind (params?.getD #[]) components.getElems items.getElems
+  discard <| elabCombine kind (params?.getD #[]) components.getElems items.getElems
+
+/--
+  Forgets the macro scopes in `stx`, so that it can be printed as code users can paste.
+-/
+meta
+def withoutMacroScopes (stx: Syntax): Syntax :=
+  stx.rewriteBottomUp fun
+    | .ident info rawVal val preresolved => .ident info rawVal val.eraseMacroScopes preresolved
+    | other => other
+
+/--
+  Suggests to replace the command `stx` with the commands `generated`.
+-/
+meta
+def suggestGenerated (stx: Syntax) (generated: Array Syntax): CommandElabM Unit := do
+  let code ← generated.mapM fun cmd => do
+    return (← liftCoreM <| PrettyPrinter.ppCommand ⟨withoutMacroScopes cmd⟩).pretty
+  liftCoreM <| Meta.Tactic.TryThis.addSuggestion stx ("\n\n".intercalate code.toList : String)
+
+@[command_elab combinePartSuggestCmd]
+public meta
+def elabCombinePartSuggest: CommandElab := fun stx => do
+  let `(command| combine% part?%$keyword $[$params?* :]? $components,* from $items,*) := stx
+    | throwUnsupportedSyntax
+  let kind ← withRef keyword `(combine_kind| part)
+  let generated ← elabCombine kind (params?.getD #[]) components.getElems items.getElems
+  suggestGenerated stx generated
 
 @[command_elab combineToplevelCmd]
 public meta
@@ -585,7 +623,18 @@ def elabCombineToplevel: CommandElab := fun stx => do
   let components ← components.getElems.mapM fun id => `(combine_component| $id:ident)
   -- use `withRef` to ensure error about `toplevel` is located there
   let kind ← withRef keyword `(combine_kind| toplevel)
-  elabCombine kind #[] components items.getElems
+  discard <| elabCombine kind #[] components items.getElems
+
+@[command_elab combineToplevelSuggestCmd]
+public meta
+def elabCombineToplevelSuggest: CommandElab := fun stx => do
+  let `(command| combine% toplevel?%$keyword $components:ident,* from $items,*) := stx
+    | throwUnsupportedSyntax
+  let components ← components.getElems.mapM fun id => `(combine_component| $id:ident)
+  -- use `withRef` to ensure error about `toplevel` is located there
+  let kind ← withRef keyword `(combine_kind| toplevel)
+  let generated ← elabCombine kind #[] components items.getElems
+  suggestGenerated stx generated
 
 @[command_elab combineComponentCmd]
 public meta
