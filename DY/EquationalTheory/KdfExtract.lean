@@ -81,7 +81,7 @@ def kdfExtract.attackerKnows [Bytes.Def] [Bytes has% DY.KdfExtract]: Bytes.Attac
       p salt ∧
       p ikm
 
-combine% part [Bytes has% DY.KdfExtract] : Bytes.AttackerKnows +merge from
+combine% part Bytes.AttackerKnows +merge from
   kdfExtract,
 
 variable [Bytes.Def] [Bytes has% DY.KdfExtract]
@@ -210,7 +210,7 @@ instance: Bytes.publishable_of_attackerKnows.Part kdfExtract.attackerKnows where
 end AttackerKnowledgeTheorem
 section AttackerKnowledgeTheorem
 
-combine% part [Bytes has% DY.KdfExtract] [Bytes.Invariants has% DY.KdfExtract] : Bytes.publishable_of_attackerKnows +merge from
+combine% part Bytes.publishable_of_attackerKnows +merge from
   kdfExtract,
 
 end AttackerKnowledgeTheorem

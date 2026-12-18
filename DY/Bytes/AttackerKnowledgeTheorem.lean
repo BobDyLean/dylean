@@ -85,8 +85,15 @@ grind_pattern Bytes.publishable_of_attackerKnows => Bytes.AttackerKnows b tr.era
 
 /--
   Merge the attacker knowledge theorems corresponding the same `Bytes` constructor.
+  Automatically add the parameters `[Bytes has% ...] [Bytes.Invariants has% ...]`, after the other parameters (unless `+noAutoHas` is given).
 -/
 combine% option Bytes.publishable_of_attackerKnows +merge
+
+/--
+  Do not automatically add the parameters `[Bytes has% ...] [Bytes.Invariants has% ...]`.
+  Can only be used with `+merge`.
+-/
+combine% option Bytes.publishable_of_attackerKnows +noAutoHas
 
 namespace Meta.CombineMacro
 
@@ -105,7 +112,14 @@ macro_rules
         (← `(bracketedBinder| [DY.Trace.Invariant.Def])),
         (← `(bracketedBinder| [DY.Bytes.Invariants.Def])),
       ]
-      let params := baseGlobalInstances ++ params
+      let subfStx := Lean.mkIdent `BytesPart.Functor
+      let invariantsStx := Lean.mkIdent `BytesPart.invariants
+      let args := params.flatMap explicitNameOfBracketedBinder
+      let hasParams := #[
+        (← `(bracketedBinder| [DY.Bytes.Has ($subfStx $args*)])),
+        (← `(bracketedBinder| [DY.Bytes.Invariants.Has ($invariantsStx $args*)])),
+      ]
+      let params := baseGlobalInstances ++ params ++ (if hasOption options `noAutoHas then #[] else hasParams)
       let sources := sources.getElems
 
       let combined ← combineTypeclass params sources <| .makeSimple {
@@ -116,6 +130,8 @@ macro_rules
 
       return Lean.mkNullNode (combined)
 
+    if hasOption options `noAutoHas then
+      Lean.Macro.throwError "the option `+noAutoHas` can only be used with `+merge`"
     let toplevel := isToplevel kind
     let baseGlobalInstances := #[
       (← `(bracketedBinder| [DY.Bytes.Def])),

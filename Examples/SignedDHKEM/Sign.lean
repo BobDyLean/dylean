@@ -160,7 +160,7 @@ def sign.attackerKnows [Bytes.Def] [Bytes has% Signature']: Bytes.AttackerKnows.
       p nonce ∧
       p msg
 
-combine% part [Bytes has% Signature'] : Bytes.AttackerKnows +merge from
+combine% part Bytes.AttackerKnows +merge from
   vk,
   sign
 
@@ -812,7 +812,7 @@ instance: Bytes.publishable_of_attackerKnows.Part sign.attackerKnows where
 end AttackerKnowledgeTheorem
 section AttackerKnowledgeTheorem
 
-combine% part [Bytes has% Signature'] [ExecTrace has% Broken] [SignPred] [Bytes.Invariants has% Signature'] : Bytes.publishable_of_attackerKnows +merge from
+combine% part [ExecTrace has% Broken] [SignPred] : Bytes.publishable_of_attackerKnows +merge from
   vk,
   sign
 

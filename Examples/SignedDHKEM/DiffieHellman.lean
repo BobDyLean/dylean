@@ -171,7 +171,7 @@ def dh.attackerKnows [Bytes.Def] [Bytes has% DiffieHellman']: Bytes.AttackerKnow
       p pk ∧
       p sk
 
-combine% part [Bytes has% DiffieHellman'] : Bytes.AttackerKnows +merge from
+combine% part Bytes.AttackerKnows +merge from
   dhPk,
   dh,
 
@@ -632,7 +632,7 @@ instance: Bytes.publishable_of_attackerKnows.Part dh.attackerKnows where
 end AttackerKnowledgeTheorem
 section AttackerKnowledgeTheorem
 
-combine% part [Bytes has% DiffieHellman'] [ExecTrace has% Broken] [Bytes.Invariants has% DiffieHellman'] : Bytes.publishable_of_attackerKnows +merge from
+combine% part [ExecTrace has% Broken] : Bytes.publishable_of_attackerKnows +merge from
   dhPk,
   dh
 

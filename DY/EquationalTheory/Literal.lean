@@ -119,7 +119,7 @@ def literalToBytes.attackerKnows [Bytes.Def] [Bytes has% DY.Literal]: Bytes.Atta
     ∃ lit,
       out = literalToBytes lit
 
-combine% part [Bytes has% DY.Literal] : Bytes.AttackerKnows +merge from
+combine% part Bytes.AttackerKnows +merge from
   literalToBytes,
 
 variable [Bytes.Def] [Bytes has% DY.Literal]
@@ -219,7 +219,7 @@ instance: Bytes.publishable_of_attackerKnows.Part literalToBytes.attackerKnows w
 end AttackerKnowledgeTheorem
 section AttackerKnowledgeTheorem
 
-combine% part [Bytes has% DY.Literal] [Bytes.Invariants has% DY.Literal] : Bytes.publishable_of_attackerKnows +merge from
+combine% part Bytes.publishable_of_attackerKnows +merge from
   literalToBytes,
 
 end AttackerKnowledgeTheorem

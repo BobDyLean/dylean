@@ -311,8 +311,15 @@ theorem Bytes.AttackerKnows.induction
 
 /--
   Merge the attacker knowledge corresponding the same `Bytes` constructor.
+  Automatically add the parameter `[Bytes has% ...]`, after the other parameters (unless `+noAutoHas` is given).
 -/
 combine% option Bytes.AttackerKnows +merge
+
+/--
+  Do not automatically add the parameter `[Bytes has% ...]`.
+  Can only be used with `+merge`.
+-/
+combine% option Bytes.AttackerKnows +noAutoHas
 
 namespace Meta.CombineMacro
 
@@ -324,10 +331,12 @@ macro_rules
   | `(command| combine_one% $kind Bytes.AttackerKnows $options:combine_option* $params:bracketedBinder* from $sources,*) => do
     if hasOption options `merge then
       expectPart ``Bytes.AttackerKnows kind
-      let params := #[(← `(bracketedBinder| [DY.Bytes.Def]))] ++ params
+      let subfStx := Lean.mkIdent `BytesPart.Functor
+      let args := params.flatMap explicitNameOfBracketedBinder
+      let hasParams := #[(← `(bracketedBinder| [DY.Bytes.Has ($subfStx $args*)]))]
+      let params := #[(← `(bracketedBinder| [DY.Bytes.Def]))] ++ params ++ (if hasOption options `noAutoHas then #[] else hasParams)
       let sources := sources.getElems
 
-      let subfStx := Lean.mkIdent `BytesPart.Functor
       let combined ← combineExplicit params sources {
         name := `attackerKnows
         combineName := ``DY.Bytes.AttackerKnows.merge
@@ -344,6 +353,8 @@ macro_rules
 
       return Lean.mkNullNode (combined ++ hasStep)
 
+    if hasOption options `noAutoHas then
+      Lean.Macro.throwError "the option `+noAutoHas` can only be used with `+merge`"
     let toplevel := isToplevel kind
     let baseParams := #[(← `(bracketedBinder| [DY.Bytes.Def]))]
     let params := if toplevel then params else baseParams ++ params

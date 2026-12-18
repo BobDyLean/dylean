@@ -83,7 +83,7 @@ def kdfExpand.attackerKnows [Bytes.Def] [Bytes has% DY.KdfExpand]: Bytes.Attacke
       p prk ∧
       p info
 
-combine% part [Bytes has% DY.KdfExpand] : Bytes.AttackerKnows +merge from
+combine% part Bytes.AttackerKnows +merge from
   kdfExpand,
 
 variable [Bytes.Def] [Bytes has% DY.KdfExpand]
@@ -254,7 +254,7 @@ instance: Bytes.publishable_of_attackerKnows.Part kdfExpand.attackerKnows where
 end AttackerKnowledgeTheorem
 section AttackerKnowledgeTheorem
 
-combine% part [KdfExpandInvariant] [Bytes has% DY.KdfExpand] [Bytes.Invariants has% DY.KdfExpand] : Bytes.publishable_of_attackerKnows +merge from
+combine% part [KdfExpandInvariant] : Bytes.publishable_of_attackerKnows +merge from
   kdfExpand,
 
 end AttackerKnowledgeTheorem

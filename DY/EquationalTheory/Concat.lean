@@ -144,7 +144,7 @@ def splitRight.attackerKnows [Bytes.Def] [Bytes has% DY.Concat] [Bytes.length.De
       some (lhs, out) = split inp i ∧
       p inp
 
-combine% part [Bytes has% DY.Concat] [Bytes.length.Def] : Bytes.AttackerKnows +merge from
+combine% part [Bytes.length.Def] : Bytes.AttackerKnows +merge from
   concat,
   splitLeft,
   splitRight
@@ -345,7 +345,7 @@ instance: Bytes.publishable_of_attackerKnows.Part splitRight.attackerKnows where
 end AttackerKnowledgeTheorem
 section AttackerKnowledgeTheorem
 
-combine% part [Bytes.length.Def] [Bytes has% DY.Concat] [Bytes.Invariants has% DY.Concat] : Bytes.publishable_of_attackerKnows +merge from
+combine% part [Bytes.length.Def] : Bytes.publishable_of_attackerKnows +merge from
   concat,
   splitLeft,
   splitRight,

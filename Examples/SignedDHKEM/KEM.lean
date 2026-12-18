@@ -248,7 +248,7 @@ def kemDecap.attackerKnows [Bytes.Def] [Bytes has% KEM]: Bytes.AttackerKnows.Par
       p sk ∧
       p cipher
 
-combine% part [Bytes has% KEM] : Bytes.AttackerKnows +merge from
+combine% part Bytes.AttackerKnows +merge from
   kemPk,
   kemEncapCipher,
   kemEncapSS,
@@ -840,7 +840,7 @@ instance: Bytes.publishable_of_attackerKnows.Part kemDecap.attackerKnows where
 end AttackerKnowledgeTheorem
 section AttackerKnowledgeTheorem
 
-combine% part [Bytes has% KEM] [ExecTrace has% Broken] [Bytes.Invariants has% KEM] : Bytes.publishable_of_attackerKnows +merge from
+combine% part [ExecTrace has% Broken] : Bytes.publishable_of_attackerKnows +merge from
   kemPk,
   kemEncapCipher,
   kemEncapSS,

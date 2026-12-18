@@ -109,7 +109,7 @@ def hash.attackerKnows [Bytes.Def] [Bytes has% DY.Hash]: Bytes.AttackerKnows.Par
       out = hash inp ∧
       p inp
 
-combine% part [Bytes has% DY.Hash] : Bytes.AttackerKnows +merge from
+combine% part Bytes.AttackerKnows +merge from
   hash,
 
 variable [Bytes.Def] [Bytes has% DY.Hash]
@@ -232,7 +232,7 @@ instance: Bytes.publishable_of_attackerKnows.Part hash.attackerKnows where
 end AttackerKnowledgeTheorem
 section AttackerKnowledgeTheorem
 
-combine% part [Bytes has% DY.Hash] [Bytes.Invariants has% DY.Hash] : Bytes.publishable_of_attackerKnows +merge from
+combine% part Bytes.publishable_of_attackerKnows +merge from
   hash,
 
 end AttackerKnowledgeTheorem

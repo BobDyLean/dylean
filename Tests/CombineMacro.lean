@@ -165,6 +165,46 @@ example [HasTestInvariants]: Trace.Invariant has% Network := inferInstance
 example [HasTestInvariants]: Trace.Invariant has% Random := inferInstance
 example [HasTestInvariants]: Trace.publishable_of_baseAttackerKnows.Proof := inferInstance -- no `has%`
 
+/-! ## Options -/
+
+namespace Merge
+
+combine% part Bytes from Hash
+
+public def rule.attackerKnows [Bytes.Def] [Bytes has% Merge] [Hypothesis 0]: Bytes.AttackerKnows.Part BytesPart.Functor where
+  Pred _ _ := False
+
+-- `+merge` assumes that `Bytes` has the part being defined, after the other hypotheses
+combine% part [Hypothesis 0] : Bytes.AttackerKnows +merge from rule
+
+/--
+info: @attackerKnows : [inst : Bytes.Def] →
+  [Hypothesis 0] → [Bytes.Has BytesPart.Functor] → Bytes.AttackerKnows.Part BytesPart.Functor
+-/
+#guard_msgs in
+#check @attackerKnows
+
+end Merge
+
+namespace MergeNoAutoHas
+
+combine% part Bytes from Hash
+
+public def rule.attackerKnows [Bytes.Def] [Bytes has% MergeNoAutoHas] [Hypothesis 0]: Bytes.AttackerKnows.Part BytesPart.Functor where
+  Pred _ _ := False
+
+-- with `+noAutoHas`, the hypothesis is written by hand, where the user wants it
+combine% part [Bytes has% MergeNoAutoHas] [Hypothesis 0] : Bytes.AttackerKnows +merge +noAutoHas from rule
+
+/--
+info: @attackerKnows : [inst : Bytes.Def] →
+  [Bytes.Has BytesPart.Functor] → [Hypothesis 0] → Bytes.AttackerKnows.Part BytesPart.Functor
+-/
+#guard_msgs in
+#check @attackerKnows
+
+end MergeNoAutoHas
+
 /-! ## Errors -/
 
 namespace Errors
@@ -207,6 +247,10 @@ combine% part Bytes.AttackerKnows +foo from Literal
 /-- error: unknown option `+foo` for the component `Bytes.AttackerKnows`: it must be declared using `combine% option` -/
 #guard_msgs in
 combine% part Bytes.AttackerKnows +merge +foo from Literal
+
+/-- error: the option `+noAutoHas` can only be used with `+merge` -/
+#guard_msgs in
+combine% part Bytes.AttackerKnows +noAutoHas from Literal
 
 /-- error: the options `+has` and `+proofHas` cannot be used together -/
 #guard_msgs in

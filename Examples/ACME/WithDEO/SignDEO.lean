@@ -127,7 +127,7 @@ def deogen.attackerKnows [Bytes.Def] [Bytes has% SignDEO]: Bytes.AttackerKnows.P
       p msg ∧
       p sig
 
-combine% part [Bytes has% SignDEO] : Bytes.AttackerKnows +merge from
+combine% part Bytes.AttackerKnows +merge from
   vk,
   sign,
   deogen
