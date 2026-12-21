@@ -100,6 +100,7 @@ theorem honestAttacker.preservesReachability
   · assumption
   grind
 
+set_option trustEvalAsAxioms true in
 public
 theorem honestAttacker.properties:
   let tr := (honestAttacker.run (Trace.empty)).snd.val
@@ -247,6 +248,7 @@ theorem compromiseSigKeyAttacker.preservesReachability
   · assumption
   grind
 
+set_option trustEvalAsAxioms true in
 public
 theorem compromiseSigKeyAttacker.properties:
   let tr := (compromiseSigKeyAttacker.run (Trace.empty)).snd.val

@@ -117,6 +117,7 @@ theorem honestAttacker.preservesReachability
   · assumption
   grind
 
+set_option trustEvalAsAxioms true in
 public
 theorem honestAttacker.properties:
   let tr := (honestAttacker.run (Trace.empty)).snd.val
@@ -203,6 +204,7 @@ theorem compromiseStateMyTurnAttacker.preservesReachability
   · assumption
   grind
 
+set_option trustEvalAsAxioms true in
 public
 theorem compromiseStateMyTurnAttacker.properties:
   let tr := (compromiseStateMyTurnAttacker.run (Trace.empty)).snd.val
@@ -297,6 +299,7 @@ theorem compromiseStateOtherTurnAttacker.preservesReachability
   · assumption
   grind
 
+set_option trustEvalAsAxioms true in
 public
 theorem compromiseStateOtherTurnAttacker.properties:
   let tr := (compromiseStateOtherTurnAttacker.run (Trace.empty)).snd.val
@@ -581,6 +584,7 @@ theorem compromiseSigKeyAttacker.preservesReachability
   · unfold firstKey
     apply Literal.attackerKnows_literalToBytes
 
+set_option trustEvalAsAxioms true in
 public
 theorem compromiseSigKeyAttacker.properties:
   let tr := (compromiseSigKeyAttacker.run (Trace.empty)).snd.val

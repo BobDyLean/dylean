@@ -153,6 +153,7 @@ theorem attacker.preservesReachability
   · assumption
   grind
 
+set_option trustEvalAsAxioms true in
 public
 theorem attacker.properties:
   let tr := (attacker.run (Trace.empty)).snd.val

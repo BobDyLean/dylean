@@ -75,6 +75,7 @@ theorem honestAttacker.preservesReachability
   · assumption
   grind
 
+set_option trustEvalAsAxioms true in
 public
 theorem honestAttacker.properties:
   let tr := (honestAttacker.run (Trace.empty)).snd.val
@@ -229,6 +230,7 @@ theorem breakDhAndKemAttacker.preservesReachability
   · assumption
   grind
 
+set_option trustEvalAsAxioms true in
 public
 theorem breakDhAndKemAttacker.properties:
   let tr := (breakDhAndKemAttacker.run (Trace.empty)).snd.val
@@ -410,6 +412,7 @@ theorem breakSigKeyAttacker.preservesReachability
   · assumption
   grind
 
+set_option trustEvalAsAxioms true in
 public
 theorem breakSigKeyAttacker.properties:
   let tr := (breakSigKeyAttacker.run (Trace.empty)).snd.val
