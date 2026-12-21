@@ -687,7 +687,8 @@ namespace Meta.CombineMacro
 
 macro_rules
   | `(combine_fields| Bytes.Invariants from $parts,*) => do
-    -- `Bytes.Invariants` is not a constant: its name is taken from its class, so that a typo is caught
+    -- `Bytes.Invariants` is a namespace, not a constant, so ``Bytes.Invariants does not compile.
+    -- We want to use `` to catch typos, hence compute the name using `getPrefix`.
     mkClassFields ``Bytes.Invariants.Def ((``Bytes.Invariants.Def).getPrefix, parts)
 
 macro_rules

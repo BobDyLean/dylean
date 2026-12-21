@@ -20,6 +20,7 @@ open DY.Comparse
 
 public section ExecBytesConfig
 
+-- missing part: Signature / SignDEO
 combine% def CommonBytesParts := Random, Literal, Concat
 
 combine% class HasExecBytes where

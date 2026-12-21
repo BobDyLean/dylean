@@ -10,7 +10,7 @@ public import DY.Actions.Random
 
 namespace DY.Tests.CombineMacro
 
-/-- A typeclass with no instance, used for the hypotheses and the plain fields of the tests. -/
+/-- A typeclass with no instance, used for the parameters and the plain fields of the tests. -/
 public class Hypothesis (n: Nat): Prop
 
 /-! ## `combine% def`: named lists -/
@@ -113,7 +113,6 @@ combine% class HasTestBytes where
   [(Hypothesis 1)]
 
 -- A definition gives `D.Def` and one `D has% P` per part.
--- The fields are numbered in the order of the class: their names are not meant to be used.
 example [HasTestBytes]: Bytes.Def := inferInstance
 example [HasTestBytes]: Bytes has% Literal := inferInstance
 example [HasTestBytes]: Bytes has% Concat := inferInstance
@@ -199,16 +198,48 @@ info: Try this:
 #guard_msgs (whitespace := lax) in
 combine% part? Bytes from Literal, Hash
 
+example [Bytes.Def] [Bytes has% Suggest]: Bytes has% Literal := inferInstance
 example [Bytes.Def] [Bytes has% Suggest]: Bytes has% Hash := inferInstance
 
 end Suggest
 
 namespace SuggestToplevel
 
--- `toplevel?` does the same for `toplevel` (the suggestion itself is not checked here)
-#guard_msgs (drop info) in
+/--
+info: Try this:
+  [apply] @[expose]
+  public def BytesPart.Functor.internal : (id : Fin 2) → Type → Type := fun
+    | 0 => Literal.BytesPart.Functor
+    | 1 => Hash.BytesPart.Functor
+    | ⟨_ + 2, _⟩ => False.elim (by grind)
+
+  @[expose, instance_reducible]
+  public def BytesPart.Functor : Type → Type :=
+    DY.Bytes.combine (BytesPart.Functor.internal)
+
+  public instance : ∀ id, DY.Bytes.Part (BytesPart.Functor.internal id)
+    | 0 => inferInstanceAs (DY.Bytes.Part (Literal.BytesPart.Functor))
+    | 1 => inferInstanceAs (DY.Bytes.Part (Hash.BytesPart.Functor))
+    | ⟨_ + 2, _⟩ => False.elim (by grind)
+
+  public instance : DY.Bytes.Part (BytesPart.Functor) :=
+    inferInstanceAs (DY.Bytes.Part (DY.Bytes.combine (BytesPart.Functor.internal)))
+
+  public instance : DY.Bytes.HasStep (Literal.BytesPart.Functor) (BytesPart.Functor) :=
+    inferInstanceAs (DY.Bytes.HasStep (BytesPart.Functor.internal 0) (DY.Bytes.combine (BytesPart.Functor.internal)))
+
+  public instance : DY.Bytes.HasStep (Hash.BytesPart.Functor) (BytesPart.Functor) :=
+    inferInstanceAs (DY.Bytes.HasStep (BytesPart.Functor.internal 1) (DY.Bytes.combine (BytesPart.Functor.internal)))
+
+  public instance : DY.Bytes.Def where whole := BytesPart.Functor
+
+  public instance : DY.Bytes.Has BytesPart.Functor :=
+    inferInstanceAs (DY.Bytes.Has DY.Bytes.Functor)
+-/
+#guard_msgs (whitespace := lax) in
 combine% toplevel? Bytes from Literal, Hash
 
+example: Bytes has% Literal := inferInstance
 example: Bytes has% Hash := inferInstance
 
 end SuggestToplevel
@@ -247,7 +278,7 @@ combine% part Bytes from Hash
 public def rule.attackerKnows [Bytes.Def] [Bytes has% Merge] [Hypothesis 0]: Bytes.AttackerKnows.Part BytesPart.Functor where
   Pred _ _ := False
 
--- `+merge` assumes that `Bytes` has the part being defined, after the other hypotheses
+-- `+merge` assumes that `Bytes` has the part being defined, after the other parameters
 combine% part [Hypothesis 0] : Bytes.AttackerKnows +merge from rule
 
 /--
@@ -266,7 +297,7 @@ combine% part Bytes from Hash
 public def rule.attackerKnows [Bytes.Def] [Bytes has% MergeNoAutoHas] [Hypothesis 0]: Bytes.AttackerKnows.Part BytesPart.Functor where
   Pred _ _ := False
 
--- with `+noAutoHas`, the hypothesis is written by hand, where the user wants it
+-- with `+noAutoHas`, the parameter is written by hand, where the user wants it
 combine% part [Bytes has% MergeNoAutoHas] [Hypothesis 0] : Bytes.AttackerKnows +merge +noAutoHas from rule
 
 /--
