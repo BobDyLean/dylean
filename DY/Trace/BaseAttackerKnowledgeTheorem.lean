@@ -90,7 +90,7 @@ namespace Meta.CombineMacro
 
 macro_rules
   | `(combine_fields| Trace.publishable_of_baseAttackerKnows from $_,*) => do
-    mkFields ``Trace.publishable_of_baseAttackerKnows.Proof none
+    mkClassFields ``Trace.publishable_of_baseAttackerKnows.Proof none
 
 macro_rules
   | `(command| combine_one% $kind Trace.publishable_of_baseAttackerKnows $options:combine_option* $params:bracketedBinder* from $sources,*) => do

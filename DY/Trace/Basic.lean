@@ -379,7 +379,7 @@ namespace Meta.CombineMacro
 
 macro_rules
   | `(combine_fields| ExecTrace from $parts,*) => do
-    mkFields ``ExecTrace.Def (``ExecTrace, parts)
+    mkClassFields ``ExecTrace.Def (``ExecTrace, parts)
 
 macro_rules
   | `(command| combine_one% $kind ExecTrace $_:combine_option* $params:bracketedBinder* from $sources,*) => do

@@ -451,7 +451,7 @@ def hasOption (options: TSyntaxArray ``combine_option) (name: Name): Bool :=
   (e.g. using `realizeGlobalConstNoOverloadWithInfo`).
 -/
 meta
-def optionConstant (component: Ident) (option: TSyntax ``combine_option): Ident :=
+def optionConstantIdent (component: Ident) (option: TSyntax ``combine_option): Ident :=
   mkIdentFrom option (component.getId ++ `CombineOption ++ optionName option) (canonical := true)
 
 /-- Fails if `toplevel` is used. To be used for components that have no top-level form. -/
@@ -530,7 +530,7 @@ def elabDeclaring (id: Ident) (cmd: Syntax): CommandElabM Name := do
 
 /-- The name of the constant declared by `combine% component`. -/
 meta
-def componentConstant (component: Ident): Ident :=
+def componentConstantIdent (component: Ident): Ident :=
   mkIdentFrom component (component.getId ++ `CombineComponent)
 
 /--
@@ -538,10 +538,10 @@ def componentConstant (component: Ident): Ident :=
   and enables hover and go-to-definition.
 -/
 meta
-def elabComponent (id: Ident): CommandElabM Unit := do
+def checkComponentWithInfo (id: Ident): CommandElabM Unit := do
   let name ←
     try
-      liftCoreM <| realizeGlobalConstNoOverload (componentConstant id)
+      liftCoreM <| realizeGlobalConstNoOverload (componentConstantIdent id)
     catch _ =>
       throwErrorAt id "unknown component `{id.getId}`: it must be declared using `combine% component`"
   let some mainClass := componentExt.find? (← getEnv) name
@@ -586,11 +586,11 @@ def elabCombine
   for component in components do
     let `(combine_component| $id:ident $options:combine_option* $localParams:bracketedBinder*) := component
       | throwUnsupportedSyntax
-    elabComponent id
+    checkComponentWithInfo id
     for option in options do
       -- using the `...WithInfo` variant enables hover and go-to-definition on the option
       try
-        discard <| liftCoreM <| realizeGlobalConstNoOverloadWithInfo (optionConstant id option)
+        discard <| liftCoreM <| realizeGlobalConstNoOverloadWithInfo (optionConstantIdent id option)
       catch _ =>
         throwErrorAt option "unknown option `+{optionName option}` for the component `{id.getId}`: it must be declared using `combine% option`"
     let params := globalParams ++ localParams
@@ -660,7 +660,7 @@ def elabCombineComponent: CommandElab := fun stx => do
   let mainClass ← liftCoreM <| realizeGlobalConstNoOverloadWithInfo cls
   -- We declare a constant so that we can use Lean's name resolution.
   -- Because this module is in general imported with `meta import`, we make it a `meta def`.
-  let id := componentConstant component
+  let id := componentConstantIdent component
   let name ← elabDeclaring id (← `(command| public meta def $id:ident : DY.Meta.CombineMacro.CombineComponent := {}))
   modifyEnv (componentExt.insert · name mainClass)
 
@@ -671,7 +671,7 @@ def elabCombineOption: CommandElab := fun stx => do
     | throwUnsupportedSyntax
   -- We declare a `CombineOption` so that we can use Lean's name resolution, hover, and go-to-definition.
   -- Because this module is in general imported with `meta import`, we make it a `meta def`.
-  let id := optionConstant component option
+  let id := optionConstantIdent component option
   elabCommand (← `(command| $[$doc?:docComment]? public meta def $id:ident : DY.Meta.CombineMacro.CombineOption := {}))
 
 @[command_elab combineDefCmd]
@@ -695,8 +695,8 @@ def elabCombineDef: CommandElab := fun stx => do
   the parameter `has` describes the name `X` and the parts.
 -/
 public meta
-def mkFields (mainClass: Name) (has: Option (Name × Syntax.TSepArray ``combine_part ",")): MacroM (TSyntax `combine_fields) := do
-  -- located at the component by `componentFields` for error messages; hover and go-to-definition are added by `combine% class`
+def mkClassFields (mainClass: Name) (has: Option (Name × Syntax.TSepArray ``combine_part ",")): MacroM (TSyntax `combine_fields) := do
+  -- located at the component by `getClassFieldsOfComponent` for error messages; hover and go-to-definition are added by `combine% class`
   let mainClass := mkIdentFrom (← getRef) mainClass
   let mainClassField ← `(combine_field| [$mainClass:ident])
   match has with
@@ -711,8 +711,8 @@ def mkFields (mainClass: Name) (has: Option (Name × Syntax.TSepArray ``combine_
     `(combine_fields| $mainClassField:combine_field $hasFields:combine_field*)
 
 meta
-def componentFields (id: Ident) (parts: TSyntaxArray ``combine_part): CommandElabM (Array Term) := do
-  elabComponent id
+def getClassFieldsOfComponent (id: Ident) (parts: TSyntaxArray ``combine_part): CommandElabM (Array Term) := do
+  checkComponentWithInfo id
   let parts: Syntax.TSepArray ``combine_part "," := .ofElems parts
   let request ← `(combine_fields| $id:ident from $parts,*)
   let some expansion ← withRef id <| liftMacroM (expandMacro? request)
@@ -746,7 +746,7 @@ def elabCombineClassCore
     | `(combine_class_item| $components:ident,* from $items,*) =>
       let parts ← expandItems items.getElems
       for component in components.getElems do
-        types := types ++ (← componentFields component parts)
+        types := types ++ (← getClassFieldsOfComponent component parts)
     | _ => throwUnsupportedSyntax
 
   let .str _ last := cls.getId.eraseMacroScopes

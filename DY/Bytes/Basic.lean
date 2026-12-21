@@ -434,7 +434,7 @@ namespace Meta.CombineMacro
 
 macro_rules
   | `(combine_fields| Bytes from $parts,*) => do
-    mkFields ``Bytes.Def (``Bytes, parts)
+    mkClassFields ``Bytes.Def (``Bytes, parts)
 
 macro_rules
   | `(command| combine_one% $kind Bytes $_:combine_option* $params:bracketedBinder* from $sources,*) => do
@@ -470,7 +470,7 @@ macro_rules
 
 macro_rules
   | `(combine_fields| Bytes.length from $parts,*) => do
-    mkFields ``Bytes.length.Def (``Bytes.length, parts)
+    mkClassFields ``Bytes.length.Def (``Bytes.length, parts)
 
 macro_rules
   | `(command| combine_one% $kind Bytes.length $_:combine_option* $params:bracketedBinder* from $sources,*) => do

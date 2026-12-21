@@ -134,7 +134,7 @@ namespace Meta.CombineMacro
 
 macro_rules
   | `(combine_fields| Trace.BaseAttackerKnows from $parts,*) => do
-    mkFields ``Trace.BaseAttackerKnows.Def (``Trace.BaseAttackerKnows, parts)
+    mkClassFields ``Trace.BaseAttackerKnows.Def (``Trace.BaseAttackerKnows, parts)
 
 macro_rules
   | `(command| combine_one% $kind Trace.BaseAttackerKnows $_:combine_option* $params:bracketedBinder* from $sources,*) => do

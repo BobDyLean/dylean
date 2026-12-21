@@ -327,7 +327,7 @@ namespace Meta.CombineMacro
 
 macro_rules
   | `(combine_fields| Bytes.AttackerKnows from $parts,*) => do
-    mkFields ``Bytes.AttackerKnows.Def (``Bytes.AttackerKnows, parts)
+    mkClassFields ``Bytes.AttackerKnows.Def (``Bytes.AttackerKnows, parts)
 
 macro_rules
   | `(command| combine_one% $kind Bytes.AttackerKnows $options:combine_option* $params:bracketedBinder* from $sources,*) => do

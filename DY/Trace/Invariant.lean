@@ -466,7 +466,7 @@ namespace Meta.CombineMacro
 
 macro_rules
   | `(combine_fields| ProofTrace from $parts,*) => do
-    mkFields ``ProofTrace.Def (``ProofTrace, parts)
+    mkClassFields ``ProofTrace.Def (``ProofTrace, parts)
 
 macro_rules
   | `(command| combine_one% $kind ProofTrace $_:combine_option* $params:bracketedBinder* from $sources,*) => do
@@ -515,7 +515,7 @@ macro_rules
 
 macro_rules
   | `(combine_fields| Trace.Invariant from $parts,*) => do
-    mkFields ``Trace.Invariant.Def (``Trace.Invariant, parts)
+    mkClassFields ``Trace.Invariant.Def (``Trace.Invariant, parts)
 
 macro_rules
   | `(command| combine_one% $kind Trace.Invariant $_:combine_option* $params:bracketedBinder* from $sources,*) => do

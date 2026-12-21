@@ -688,7 +688,7 @@ namespace Meta.CombineMacro
 macro_rules
   | `(combine_fields| Bytes.Invariants from $parts,*) => do
     -- `Bytes.Invariants` is not a constant: its name is taken from its class, so that a typo is caught
-    mkFields ``Bytes.Invariants.Def ((``Bytes.Invariants.Def).getPrefix, parts)
+    mkClassFields ``Bytes.Invariants.Def ((``Bytes.Invariants.Def).getPrefix, parts)
 
 macro_rules
   | `(command| combine_one% $kind Bytes.Invariants $_:combine_option* $params:bracketedBinder* from $sources,*) => do
@@ -722,7 +722,7 @@ macro_rules
 
 macro_rules
   | `(combine_fields| Bytes.Invariants.Lawful from $_,*) => do
-    mkFields ``Bytes.Invariants.Lawful none
+    mkClassFields ``Bytes.Invariants.Lawful none
 
 macro_rules
   | `(command| combine_one% $kind Bytes.Invariants.Lawful $_:combine_option* $params:bracketedBinder* from $sources,*) => do

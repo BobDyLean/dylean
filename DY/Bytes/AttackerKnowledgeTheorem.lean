@@ -101,7 +101,7 @@ namespace Meta.CombineMacro
 
 macro_rules
   | `(combine_fields| Bytes.publishable_of_attackerKnows from $_,*) => do
-    mkFields ``Bytes.publishable_of_attackerKnows.Proof none
+    mkClassFields ``Bytes.publishable_of_attackerKnows.Proof none
 
 macro_rules
   | `(command| combine_one% $kind Bytes.publishable_of_attackerKnows $options:combine_option* $params:bracketedBinder* from $sources,*) => do
