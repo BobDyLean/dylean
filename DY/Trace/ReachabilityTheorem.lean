@@ -70,10 +70,13 @@ theorem Trace.forall_reachable_of_forall_invariant
   intro h trExec h_reach
   grind [Trace.invariant_of_reachable config trExec h_reach]
 
+combine% component Trace.invariant_of_reachable := Trace.invariant_of_reachable
+
 namespace Meta.CombineMacro
 
 macro_rules
-  | `(command| #combine_one $_options* Trace.invariant_of_reachable $params* from $sources,*) => do
+  | `(command| combine_one% $kind Trace.invariant_of_reachable $_:combine_option* $params:bracketedBinder* from $sources,*) => do
+    expectPart ``Trace.invariant_of_reachable kind
     let sources := sources.getElems
 
     let combined ← combineTypeclass params sources  <| .makeSimple {

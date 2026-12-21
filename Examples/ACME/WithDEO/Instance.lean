@@ -7,26 +7,13 @@ namespace DY.Example.ACME.WithDEO
 
 public section
 
-#combine +toplevel into Bytes, Bytes.length, Bytes.AttackerKnows from
-  Random,
-  Literal,
-  Concat,
-  SignDEO,
+combine% def BytesParts := ...CommonBytesParts, SignDEO
+
+combine% toplevel Bytes, Bytes.length, Bytes.AttackerKnows from ...BytesParts
 
 instance: HasExecBytes where
 
-#combine +toplevel into
-  ExecTrace,
-  Trace.BaseAttackerKnows,
-from
-  Network,
-  Random,
-  ProtocolEvent AcmeEvent,
-  PersistentLocalState.CompromisableState OwnerKeyState,
-  PersistentLocalState.CompromisableState OwnerAddressState,
-  PersistentLocalState.CompromisableState LetsEncryptPendingChallengeState,
-  PersistentGlobalState.CompromisableState DnsEntry,
-  LongTermKeys "ACME PKI",
+combine% toplevel ExecTrace, Trace.BaseAttackerKnows from ...TraceParts
 
 instance: HasExecTrace where
 

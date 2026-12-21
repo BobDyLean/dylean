@@ -83,11 +83,58 @@ theorem Bytes.publishable_of_attackerKnows
 
 grind_pattern Bytes.publishable_of_attackerKnows => Bytes.AttackerKnows b tr.erase
 
+/--
+  Merge the attacker knowledge theorems corresponding the same `Bytes` constructor.
+  Automatically add the parameters `[Bytes has% ...] [Bytes.Invariants has% ...]`, after the other parameters (unless `+noAutoHas` is given).
+-/
+combine% option Bytes.publishable_of_attackerKnows +merge
+
+/--
+  Do not automatically add the parameters `[Bytes has% ...] [Bytes.Invariants has% ...]`.
+  Can only be used with `+merge`.
+-/
+combine% option Bytes.publishable_of_attackerKnows +noAutoHas
+
+combine% component Bytes.publishable_of_attackerKnows := Bytes.publishable_of_attackerKnows.Proof
+
 namespace Meta.CombineMacro
 
 macro_rules
-  | `(command| #combine_one $options* Bytes.publishable_of_attackerKnows $params* from $sources,*) => do
-    let options := parseOptions options
+  | `(combine_fields| Bytes.publishable_of_attackerKnows from $_,*) => do
+    mkClassFields ``Bytes.publishable_of_attackerKnows.Proof none
+
+macro_rules
+  | `(command| combine_one% $kind Bytes.publishable_of_attackerKnows $options:combine_option* $params:bracketedBinder* from $sources,*) => do
+    if hasOption options `merge then
+      expectPart ``Bytes.publishable_of_attackerKnows kind
+      let baseGlobalInstances := #[
+        (← `(bracketedBinder| [DY.Bytes.Def])),
+        (← `(bracketedBinder| [DY.ExecTrace.Def])),
+        (← `(bracketedBinder| [DY.ProofTrace.Def])),
+        (← `(bracketedBinder| [DY.Trace.Invariant.Def])),
+        (← `(bracketedBinder| [DY.Bytes.Invariants.Def])),
+      ]
+      let subfStx := Lean.mkIdent `BytesPart.Functor
+      let invariantsStx := Lean.mkIdent `BytesPart.invariants
+      let args := params.flatMap explicitNameOfBracketedBinder
+      let hasParams := #[
+        (← `(bracketedBinder| [DY.Bytes.Has ($subfStx $args*)])),
+        (← `(bracketedBinder| [DY.Bytes.Invariants.Has ($invariantsStx $args*)])),
+      ]
+      let params := baseGlobalInstances ++ params ++ (if hasOption options `noAutoHas then #[] else hasParams)
+      let sources := sources.getElems
+
+      let combined ← combineTypeclass params sources <| .makeSimple {
+        refereeName := `attackerKnows
+        combineName := ``DY.Bytes.AttackerKnows.merge
+        outTypeName := ``DY.Bytes.publishable_of_attackerKnows.Part
+      }
+
+      return Lean.mkNullNode (combined)
+
+    if hasOption options `noAutoHas then
+      Lean.Macro.throwError "the option `+noAutoHas` can only be used with `+merge`"
+    let toplevel := isToplevel kind
     let baseGlobalInstances := #[
       (← `(bracketedBinder| [DY.Bytes.Def])),
       (← `(bracketedBinder| [DY.ExecTrace.Def])),
@@ -95,7 +142,7 @@ macro_rules
       (← `(bracketedBinder| [DY.Trace.Invariant.Def])),
       (← `(bracketedBinder| [DY.Bytes.Invariants.Def])),
     ]
-    let params := if options.toplevel then params else baseGlobalInstances ++ params
+    let params := if toplevel then params else baseGlobalInstances ++ params
     let sources := sources.getElems
 
     let combined ← combineTypeclass params sources <| .makeSimple {
@@ -106,30 +153,9 @@ macro_rules
 
     let attStx := Lean.mkIdent `attackerKnows
     let topLevelInst ← `(command| public instance: DY.Bytes.publishable_of_attackerKnows.Proof where whole := inferInstanceAs (DY.Bytes.publishable_of_attackerKnows.Part $attStx))
-    let topLevel := if options.toplevel then #[topLevelInst] else #[]
+    let topLevel := if toplevel then #[topLevelInst] else #[]
 
     return Lean.mkNullNode (combined ++ topLevel)
-
-macro_rules
-  | `(command| #combine_one $_options* Bytes.publishable_of_attackerKnows.merge $params* from $sources,*) => do
-    -- options.toplevel does not make sense in this case, hence we ignore it
-    let baseGlobalInstances := #[
-      (← `(bracketedBinder| [DY.Bytes.Def])),
-      (← `(bracketedBinder| [DY.ExecTrace.Def])),
-      (← `(bracketedBinder| [DY.ProofTrace.Def])),
-      (← `(bracketedBinder| [DY.Trace.Invariant.Def])),
-      (← `(bracketedBinder| [DY.Bytes.Invariants.Def])),
-    ]
-    let params := baseGlobalInstances ++ params
-    let sources := sources.getElems
-
-    let combined ← combineTypeclass params sources <| .makeSimple {
-      refereeName := `attackerKnows
-      combineName := ``DY.Bytes.AttackerKnows.merge
-      outTypeName := ``DY.Bytes.publishable_of_attackerKnows.Part
-    }
-
-    return Lean.mkNullNode (combined)
 
 end Meta.CombineMacro
 

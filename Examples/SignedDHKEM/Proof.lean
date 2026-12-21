@@ -8,35 +8,10 @@ namespace DY.Example.SignedDHKEM
 
 open DY.Comparse
 
--- Future work: the following section is boilerplate that could be meta-programmed
 public section ProofTraceConfig
 
-class HasProofTrace extends HasExecTrace where
-  [traceProof: ProofTrace.Def]
-  [traceProof0: ProofTrace has% Network]
-  [traceProof1: ProofTrace has% Random]
-  [traceProof2: ProofTrace has% ProtocolEvent SignedDhKemEvent]
-  [traceProof3: ProofTrace has% PersistentLocalState.CompromisableState ClientInitiateDhState]
-  [traceProof4: ProofTrace has% PersistentLocalState.CompromisableState ClientInitiateKemState]
-  [traceProof5: ProofTrace has% PersistentLocalState.CompromisableState ClientFinishState]
-  [traceProof6: ProofTrace has% PersistentLocalState.CompromisableState ServerFinishState]
-  [traceProof7: ProofTrace has% LongTermKeys "SignedDHKEM PKI"]
-  [traceProof8: ProofTrace has% KEM.Broken]
-  [traceProof9: ProofTrace has% DiffieHellman'.Broken]
-  [traceProof10: ProofTrace has% Signature'.Broken]
-
-attribute [reducible, scoped instance] HasProofTrace.traceProof
-attribute [reducible, scoped instance] HasProofTrace.traceProof0
-attribute [reducible, scoped instance] HasProofTrace.traceProof1
-attribute [reducible, scoped instance] HasProofTrace.traceProof2
-attribute [reducible, scoped instance] HasProofTrace.traceProof3
-attribute [reducible, scoped instance] HasProofTrace.traceProof4
-attribute [reducible, scoped instance] HasProofTrace.traceProof5
-attribute [reducible, scoped instance] HasProofTrace.traceProof6
-attribute [reducible, scoped instance] HasProofTrace.traceProof7
-attribute [reducible, scoped instance] HasProofTrace.traceProof8
-attribute [reducible, scoped instance] HasProofTrace.traceProof9
-attribute [reducible, scoped instance] HasProofTrace.traceProof10
+combine% class HasProofTrace extends HasExecTrace where
+  ProofTrace from ...TraceParts
 
 end ProofTraceConfig
 
@@ -123,29 +98,10 @@ where
 
 end BytesInvariants
 
--- Future work: the following section is boilerplate that could be meta-programmed
 public section BytesInvariantsConfig
 
-class HasBytesInvariants extends HasProofTrace where
-  [bytesInv: Bytes.Invariants.Def]
-  [bytesInvProof: Bytes.Invariants.Lawful]
-  [bytesInv0: Bytes.Invariants has% Random]
-  [bytesInv1: Bytes.Invariants has% Literal]
-  [bytesInv2: Bytes.Invariants has% Concat]
-  [bytesInv3: Bytes.Invariants has% Hash]
-  [bytesInv4: Bytes.Invariants has% Signature']
-  [bytesInv5: Bytes.Invariants has% DiffieHellman']
-  [bytesInv6: Bytes.Invariants has% KEM]
-
-attribute [reducible, scoped instance] HasBytesInvariants.bytesInv
-attribute [           scoped instance] HasBytesInvariants.bytesInvProof
-attribute [           scoped instance] HasBytesInvariants.bytesInv0
-attribute [           scoped instance] HasBytesInvariants.bytesInv1
-attribute [           scoped instance] HasBytesInvariants.bytesInv2
-attribute [           scoped instance] HasBytesInvariants.bytesInv3
-attribute [           scoped instance] HasBytesInvariants.bytesInv4
-attribute [           scoped instance] HasBytesInvariants.bytesInv5
-attribute [           scoped instance] HasBytesInvariants.bytesInv6
+combine% class HasBytesInvariants extends HasProofTrace where
+  Bytes.Invariants, Bytes.Invariants.Lawful from ...BytesParts
 
 end BytesInvariantsConfig
 
@@ -285,39 +241,11 @@ where
 
 end TraceInvariant
 
--- Future work: the following section is boilerplate that could be meta-programmed
 public section TraceInvariantConfig
 
-class HasTraceInvariant extends HasBytesInvariants where
-  [traceInv: Trace.Invariant.Def]
-  [traceInv0: Trace.Invariant has% Network]
-  [traceInv1: Trace.Invariant has% Random]
-  [traceInv2: Trace.Invariant has% ProtocolEvent SignedDhKemEvent]
-  [traceInv3: Trace.Invariant has% PersistentLocalState.CompromisableState ClientInitiateDhState]
-  [traceInv4: Trace.Invariant has% PersistentLocalState.CompromisableState ClientInitiateKemState]
-  [traceInv5: Trace.Invariant has% PersistentLocalState.CompromisableState ClientFinishState]
-  [traceInv6: Trace.Invariant has% PersistentLocalState.CompromisableState ServerFinishState]
-  [traceInv7: Trace.Invariant has% LongTermKeys "SignedDHKEM PKI"]
-  [traceInv8: Trace.Invariant has% KEM.Broken]
-  [traceInv9: Trace.Invariant has% DiffieHellman'.Broken]
-  [traceInv10: Trace.Invariant has% Signature'.Broken]
-  [attBaseThm: Trace.publishable_of_baseAttackerKnows.Proof]
-  [attThm: Bytes.publishable_of_attackerKnows.Proof]
-
-attribute [reducible, scoped instance] HasTraceInvariant.traceInv
-attribute [           scoped instance] HasTraceInvariant.traceInv0
-attribute [           scoped instance] HasTraceInvariant.traceInv1
-attribute [           scoped instance] HasTraceInvariant.traceInv2
-attribute [           scoped instance] HasTraceInvariant.traceInv3
-attribute [           scoped instance] HasTraceInvariant.traceInv4
-attribute [           scoped instance] HasTraceInvariant.traceInv5
-attribute [           scoped instance] HasTraceInvariant.traceInv6
-attribute [           scoped instance] HasTraceInvariant.traceInv7
-attribute [           scoped instance] HasTraceInvariant.traceInv8
-attribute [           scoped instance] HasTraceInvariant.traceInv9
-attribute [           scoped instance] HasTraceInvariant.traceInv10
-attribute [           scoped instance] HasTraceInvariant.attBaseThm
-attribute [           scoped instance] HasTraceInvariant.attThm
+combine% class HasTraceInvariant extends HasBytesInvariants where
+  Trace.Invariant, Trace.publishable_of_baseAttackerKnows from ...TraceParts
+  Bytes.publishable_of_attackerKnows from ...BytesParts
 
 end TraceInvariantConfig
 
@@ -494,20 +422,7 @@ public instance: Trace.invariant_of_reachable.Part ClientFinishState.compromise.
 public instance: Trace.invariant_of_reachable.Part ServerFinishState.compromise.transitionSystem := .mk (fun (stHandle) => ServerFinishState.compromise.proof stHandle)
 end
 
-#combine into Trace.invariant_of_reachable from
-  Network,
-  Random,
-  LongTermKeys "SignedDHKEM PKI",
-  Client.initiate,
-  Server.receive,
-  Client.finish,
-  ClientInitiateDhState.compromise,
-  ClientInitiateKemState.compromise,
-  ClientFinishState.compromise,
-  ServerFinishState.compromise,
-  KEM.Broken.breakKemPk,
-  DiffieHellman'.Broken.breakDhPk,
-  Signature'.Broken.breakVk,
+combine% part Trace.invariant_of_reachable from ...transitions
 
 end ReachabilityImpliesInvariant
 

@@ -8,25 +8,10 @@ namespace DY.Example.Ratchet
 
 open DY.Comparse
 
--- Future work: the following section is boilerplate that could be meta-programmed
 public section ProofTraceConfig
 
-class HasProofTrace extends HasExecTrace where
-  [traceProof: ProofTrace.Def]
-  [traceProof0: ProofTrace has% Network]
-  [traceProof1: ProofTrace has% Random]
-  [traceProof2: ProofTrace has% ProtocolEvent RatchetEvent]
-  [traceProof3: ProofTrace has% PersistentLocalState.CompromisableState StateMyTurn]
-  [traceProof4: ProofTrace has% PersistentLocalState.CompromisableState StateOtherTurn]
-  [traceProof5: ProofTrace has% LongTermKeys "Ratchet PKI"]
-
-attribute [reducible, scoped instance] HasProofTrace.traceProof
-attribute [reducible, scoped instance] HasProofTrace.traceProof0
-attribute [reducible, scoped instance] HasProofTrace.traceProof1
-attribute [reducible, scoped instance] HasProofTrace.traceProof2
-attribute [reducible, scoped instance] HasProofTrace.traceProof3
-attribute [reducible, scoped instance] HasProofTrace.traceProof4
-attribute [reducible, scoped instance] HasProofTrace.traceProof5
+combine% class HasProofTrace extends HasExecTrace where
+  ProofTrace from ...TraceParts
 
 end ProofTraceConfig
 
@@ -353,31 +338,10 @@ where
 
 end BytesInvariants
 
--- Future work: the following section is boilerplate that could be meta-programmed
 public section BytesInvariantsConfig
 
-class HasBytesInvariants extends HasProofTrace where
-  [bytesInv: Bytes.Invariants.Def]
-  [bytesInvProof: Bytes.Invariants.Lawful]
-  [bytesInv0: Bytes.Invariants has% Random]
-  [bytesInv1: Bytes.Invariants has% Literal]
-  [bytesInv2: Bytes.Invariants has% Concat]
-  [bytesInv3: Bytes.Invariants has% Hash]
-  [bytesInv4: Bytes.Invariants has% Signature]
-  [bytesInv5: Bytes.Invariants has% DiffieHellman]
-  [bytesInv6: Bytes.Invariants has% KdfExtract]
-  [bytesInv7: Bytes.Invariants has% KdfExpand]
-
-attribute [reducible, scoped instance] HasBytesInvariants.bytesInv
-attribute [           scoped instance] HasBytesInvariants.bytesInvProof
-attribute [           scoped instance] HasBytesInvariants.bytesInv0
-attribute [           scoped instance] HasBytesInvariants.bytesInv1
-attribute [           scoped instance] HasBytesInvariants.bytesInv2
-attribute [           scoped instance] HasBytesInvariants.bytesInv3
-attribute [           scoped instance] HasBytesInvariants.bytesInv4
-attribute [           scoped instance] HasBytesInvariants.bytesInv5
-attribute [           scoped instance] HasBytesInvariants.bytesInv6
-attribute [           scoped instance] HasBytesInvariants.bytesInv7
+combine% class HasBytesInvariants extends HasProofTrace where
+  Bytes.Invariants, Bytes.Invariants.Lawful from ...BytesParts
 
 end BytesInvariantsConfig
 
@@ -502,29 +466,11 @@ where
 
 end TraceInvariant
 
--- Future work: the following section is boilerplate that could be meta-programmed
 public section TraceInvariantConfig
 
-class HasTraceInvariant extends HasBytesInvariants where
-  [traceInv: Trace.Invariant.Def]
-  [traceInv0: Trace.Invariant has% Network]
-  [traceInv1: Trace.Invariant has% Random]
-  [traceInv2: Trace.Invariant has% ProtocolEvent RatchetEvent]
-  [traceInv3: Trace.Invariant has% PersistentLocalState.CompromisableState StateMyTurn]
-  [traceInv4: Trace.Invariant has% PersistentLocalState.CompromisableState StateOtherTurn]
-  [traceInv5: Trace.Invariant has% LongTermKeys "Ratchet PKI"]
-  [attBaseThm: Trace.publishable_of_baseAttackerKnows.Proof]
-  [attThm: Bytes.publishable_of_attackerKnows.Proof]
-
-attribute [reducible, scoped instance] HasTraceInvariant.traceInv
-attribute [           scoped instance] HasTraceInvariant.traceInv0
-attribute [           scoped instance] HasTraceInvariant.traceInv1
-attribute [           scoped instance] HasTraceInvariant.traceInv2
-attribute [           scoped instance] HasTraceInvariant.traceInv3
-attribute [           scoped instance] HasTraceInvariant.traceInv4
-attribute [           scoped instance] HasTraceInvariant.traceInv5
-attribute [           scoped instance] HasTraceInvariant.attBaseThm
-attribute [           scoped instance] HasTraceInvariant.attThm
+combine% class HasTraceInvariant extends HasBytesInvariants where
+  Trace.Invariant, Trace.publishable_of_baseAttackerKnows from ...TraceParts
+  Bytes.publishable_of_attackerKnows from ...BytesParts
 
 end TraceInvariantConfig
 
@@ -930,16 +876,7 @@ public instance: Trace.invariant_of_reachable.Part StateMyTurn.compromise.transi
 public instance: Trace.invariant_of_reachable.Part StateOtherTurn.compromise.transitionSystem := .mk (fun (stHandle) => StateOtherTurn.compromise.proof stHandle)
 end
 
-#combine into Trace.invariant_of_reachable from
-  Network,
-  Random,
-  LongTermKeys "Ratchet PKI",
-  initiate,
-  processInitiate,
-  sendUpdate,
-  processUpdate,
-  StateMyTurn.compromise,
-  StateOtherTurn.compromise,
+combine% part Trace.invariant_of_reachable from ...transitions
 
 end ReachabilityImpliesInvariant
 

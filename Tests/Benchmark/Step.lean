@@ -11,16 +11,16 @@ open DY
 namespace DY.Step.Benchmark
 
 
-#combine +toplevel into Bytes from
+combine% toplevel Bytes from
   Literal
 
-#combine +toplevel into ExecTrace, ProofTrace from
+combine% toplevel ExecTrace, ProofTrace from
   Network
 
-#combine +toplevel into Bytes.Invariants, Bytes.Invariants.Lawful from
+combine% toplevel Bytes.Invariants, Bytes.Invariants.Lawful from
   Literal
 
-#combine +toplevel into Trace.Invariant from
+combine% toplevel Trace.Invariant from
   Network
 
 /--

@@ -183,10 +183,13 @@ theorem Traceful.reachable_of_preservesReachability
   have := h Trace.empty (.base)
   grind
 
+combine% component TransitionSystem := TransitionSystem
+
 namespace Meta.CombineMacro
 
 macro_rules
-  | `(command| #combine_one $_options* TransitionSystem $params* from $sources,*) => do
+  | `(command| combine_one% $kind TransitionSystem $_:combine_option* $params:bracketedBinder* from $sources,*) => do
+    expectPart ``TransitionSystem kind
     let sources := sources.getElems
 
     let combined ← combineExplicit params sources {

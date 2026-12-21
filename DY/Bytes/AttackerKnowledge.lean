@@ -309,13 +309,57 @@ theorem Bytes.AttackerKnows.induction
     grind
   ) b
 
+/--
+  Merge the attacker knowledge corresponding the same `Bytes` constructor.
+  Automatically add the parameter `[Bytes has% ...]`, after the other parameters (unless `+noAutoHas` is given).
+-/
+combine% option Bytes.AttackerKnows +merge
+
+/--
+  Do not automatically add the parameter `[Bytes has% ...]`.
+  Can only be used with `+merge`.
+-/
+combine% option Bytes.AttackerKnows +noAutoHas
+
+combine% component Bytes.AttackerKnows := Bytes.AttackerKnows.Def
+
 namespace Meta.CombineMacro
 
 macro_rules
-  | `(command| #combine_one $options* Bytes.AttackerKnows $params* from $sources,*) => do
-    let options := parseOptions options
+  | `(combine_fields| Bytes.AttackerKnows from $parts,*) => do
+    mkClassFields ``Bytes.AttackerKnows.Def (``Bytes.AttackerKnows, parts)
+
+macro_rules
+  | `(command| combine_one% $kind Bytes.AttackerKnows $options:combine_option* $params:bracketedBinder* from $sources,*) => do
+    if hasOption options `merge then
+      expectPart ``Bytes.AttackerKnows kind
+      let subfStx := Lean.mkIdent `BytesPart.Functor
+      let args := params.flatMap explicitNameOfBracketedBinder
+      let hasParams := #[(← `(bracketedBinder| [DY.Bytes.Has ($subfStx $args*)]))]
+      let params := #[(← `(bracketedBinder| [DY.Bytes.Def]))] ++ params ++ (if hasOption options `noAutoHas then #[] else hasParams)
+      let sources := sources.getElems
+
+      let combined ← combineExplicit params sources {
+        name := `attackerKnows
+        combineName := ``DY.Bytes.AttackerKnows.merge
+        internalOutTypeStx := fun args _ => `(term| DY.Bytes.AttackerKnows.Part ($subfStx $args*))
+        outTypeStx := fun args => `(term| DY.Bytes.AttackerKnows.Part ($subfStx $args*))
+        isTheorem := false
+      }
+
+      let hasStep ← mkHasStep params sources <| .makeSimple {
+        name := `attackerKnows
+        combineName := ``DY.Bytes.AttackerKnows.merge
+        hasStepName := ``DY.Bytes.AttackerKnows.HasStep
+      }
+
+      return Lean.mkNullNode (combined ++ hasStep)
+
+    if hasOption options `noAutoHas then
+      Lean.Macro.throwError "the option `+noAutoHas` can only be used with `+merge`"
+    let toplevel := isToplevel kind
     let baseParams := #[(← `(bracketedBinder| [DY.Bytes.Def]))]
-    let params := if options.toplevel then params else baseParams ++ params
+    let params := if toplevel then params else baseParams ++ params
     let sources := sources.getElems
 
     let combined ← combineExplicit params sources <| .makeSimple {
@@ -335,32 +379,9 @@ macro_rules
     let attStx := Lean.mkIdent `attackerKnows
     let topLevelInst ← `(command| public instance: DY.Bytes.AttackerKnows.Def where whole := $attStx)
     let topLevelHas ← `(command| public instance: DY.Bytes.AttackerKnows.Has $attStx := inferInstanceAs (DY.Bytes.AttackerKnows.Has DY.Bytes.AttackerKnows.Def.whole))
-    let topLevel := if options.toplevel then #[topLevelInst, topLevelHas] else #[]
+    let topLevel := if toplevel then #[topLevelInst, topLevelHas] else #[]
 
     return Lean.mkNullNode (combined ++ hasStep ++ topLevel)
-
-macro_rules
-  | `(command| #combine_one $_options* Bytes.AttackerKnows.merge $params* from $sources,*) => do
-    -- options.toplevel does not make sense in this case, hence we ignore it
-    let params := #[(← `(bracketedBinder| [DY.Bytes.Def]))] ++ params
-    let sources := sources.getElems
-
-    let subfStx := Lean.mkIdent `BytesPart.Functor
-    let combined ← combineExplicit params sources {
-      name := `attackerKnows
-      combineName := ``DY.Bytes.AttackerKnows.merge
-      internalOutTypeStx := fun args _ => `(term| DY.Bytes.AttackerKnows.Part ($subfStx $args*))
-      outTypeStx := fun args => `(term| DY.Bytes.AttackerKnows.Part ($subfStx $args*))
-      isTheorem := false
-    }
-
-    let hasStep ← mkHasStep params sources <| .makeSimple {
-      name := `attackerKnows
-      combineName := ``DY.Bytes.AttackerKnows.merge
-      hasStepName := ``DY.Bytes.AttackerKnows.HasStep
-    }
-
-    return Lean.mkNullNode (combined ++ hasStep)
 
 end Meta.CombineMacro
 

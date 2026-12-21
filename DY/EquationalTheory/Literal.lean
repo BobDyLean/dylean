@@ -60,7 +60,7 @@ def BytesPart.length [Bytes.Def]: Bytes.length.Part BytesPart.Functor :=
 
 end Literal
 
-#combine into Bytes, Bytes.length from
+combine% part Bytes, Bytes.length from
   Literal,
 
 public
@@ -119,7 +119,7 @@ def literalToBytes.attackerKnows [Bytes.Def] [Bytes has% DY.Literal]: Bytes.Atta
     ∃ lit,
       out = literalToBytes lit
 
-#combine [Bytes has% DY.Literal] into Bytes.AttackerKnows.merge from
+combine% part Bytes.AttackerKnows +merge from
   literalToBytes,
 
 variable [Bytes.Def] [Bytes has% DY.Literal]
@@ -162,7 +162,7 @@ theorem Literal.BytesPart.invariantsLawful [Bytes.Invariants.Def]: Bytes.Invaria
 
 end Definition
 
-#combine into
+combine% part
   Bytes.Invariants,
   Bytes.Invariants.Lawful
 from
@@ -219,7 +219,7 @@ instance: Bytes.publishable_of_attackerKnows.Part literalToBytes.attackerKnows w
 end AttackerKnowledgeTheorem
 section AttackerKnowledgeTheorem
 
-#combine [Bytes has% DY.Literal] [Bytes.Invariants has% DY.Literal] into Bytes.publishable_of_attackerKnows.merge from
+combine% part Bytes.publishable_of_attackerKnows +merge from
   literalToBytes,
 
 end AttackerKnowledgeTheorem

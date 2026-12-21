@@ -8,100 +8,31 @@ namespace DY.Example.ACME.WithoutDEO
 
 open DY.Comparse
 
--- Future work: the following section is boilerplate that could be meta-programmed
 public section ExecBytesConfig
 
-class HasExecBytesWithoutDEO where
-  [bytesFunc: Bytes.Def]
-  [bytesFunc0: Bytes has% Random]
-  [bytesFunc1: Bytes has% Literal]
-  [bytesFunc2: Bytes has% Concat]
-  [bytesFunc3: Bytes has% Signature]
-  [bytesLen: Bytes.length.Def]
-  [bytesLen0: Bytes.length has% Random]
-  [bytesLen1: Bytes.length has% Literal]
-  [bytesLen2: Bytes.length has% Concat]
-  [bytesLen3: Bytes.length has% Signature]
-  [att: Bytes.AttackerKnows.Def]
-  [att0: Bytes.AttackerKnows has% Random]
-  [att1: Bytes.AttackerKnows has% Literal]
-  [att2: Bytes.AttackerKnows has% Concat]
-  [att3: Bytes.AttackerKnows has% Signature]
+combine% def BytesParts := ...CommonBytesParts, Signature
 
-attribute [reducible, scoped instance] HasExecBytesWithoutDEO.bytesFunc
-attribute [reducible, scoped instance] HasExecBytesWithoutDEO.bytesFunc0
-attribute [reducible, scoped instance] HasExecBytesWithoutDEO.bytesFunc1
-attribute [reducible, scoped instance] HasExecBytesWithoutDEO.bytesFunc2
-attribute [reducible, scoped instance] HasExecBytesWithoutDEO.bytesFunc3
-attribute [reducible, scoped instance] HasExecBytesWithoutDEO.bytesLen
-attribute [           scoped instance] HasExecBytesWithoutDEO.bytesLen0
-attribute [           scoped instance] HasExecBytesWithoutDEO.bytesLen1
-attribute [           scoped instance] HasExecBytesWithoutDEO.bytesLen2
-attribute [           scoped instance] HasExecBytesWithoutDEO.bytesLen3
-attribute [reducible, scoped instance] HasExecBytesWithoutDEO.att
-attribute [           scoped instance] HasExecBytesWithoutDEO.att0
-attribute [           scoped instance] HasExecBytesWithoutDEO.att1
-attribute [           scoped instance] HasExecBytesWithoutDEO.att2
-attribute [           scoped instance] HasExecBytesWithoutDEO.att3
+combine% class HasExecBytesWithoutDEO where
+  Bytes, Bytes.length, Bytes.AttackerKnows from ...BytesParts
 
 instance [HasExecBytesWithoutDEO]: HasExecBytes where
 
 end ExecBytesConfig
 
--- Future work: the following section is boilerplate that could be meta-programmed
 public section ExecTraceConfig
 
 -- same as HasExecTrace, but instead extends HasExecBytesWithoutDEO
-class HasExecTraceWithoutDEO extends HasExecBytesWithoutDEO where
-  [traceExec: ExecTrace.Def]
-  [traceExec0: ExecTrace has% Network]
-  [traceExec1: ExecTrace has% Random]
-  [traceExec2: ExecTrace has% ProtocolEvent AcmeEvent]
-  [traceExec3: ExecTrace has% PersistentLocalState.CompromisableState OwnerKeyState]
-  [traceExec4: ExecTrace has% PersistentLocalState.CompromisableState OwnerAddressState]
-  [traceExec5: ExecTrace has% PersistentLocalState.CompromisableState LetsEncryptPendingChallengeState]
-  [traceExec6: ExecTrace has% PersistentGlobalState.CompromisableState DnsEntry]
-  [traceExec7: ExecTrace has% LongTermKeys "ACME PKI"]
-  [attBase: Trace.BaseAttackerKnows.Def]
-
-attribute [reducible, scoped instance] HasExecTraceWithoutDEO.traceExec
-attribute [reducible, scoped instance] HasExecTraceWithoutDEO.traceExec0
-attribute [reducible, scoped instance] HasExecTraceWithoutDEO.traceExec1
-attribute [reducible, scoped instance] HasExecTraceWithoutDEO.traceExec2
-attribute [reducible, scoped instance] HasExecTraceWithoutDEO.traceExec3
-attribute [reducible, scoped instance] HasExecTraceWithoutDEO.traceExec4
-attribute [reducible, scoped instance] HasExecTraceWithoutDEO.traceExec5
-attribute [reducible, scoped instance] HasExecTraceWithoutDEO.traceExec6
-attribute [reducible, scoped instance] HasExecTraceWithoutDEO.traceExec7
-attribute [reducible, scoped instance] HasExecTraceWithoutDEO.attBase
+combine% class HasExecTraceWithoutDEO extends HasExecBytesWithoutDEO where
+  ExecTrace, Trace.BaseAttackerKnows from ...TraceParts
 
 instance [HasExecTraceWithoutDEO]: HasExecTrace where
 
 end ExecTraceConfig
 
--- Future work: the following section is boilerplate that could be meta-programmed
 public section ProofTraceConfig
 
-class HasProofTrace extends HasExecTraceWithoutDEO where
-  [traceProof: ProofTrace.Def]
-  [traceProof0: ProofTrace has% Network]
-  [traceProof1: ProofTrace has% Random]
-  [traceProof2: ProofTrace has% ProtocolEvent AcmeEvent]
-  [traceProof3: ProofTrace has% PersistentLocalState.CompromisableState OwnerKeyState]
-  [traceProof4: ProofTrace has% PersistentLocalState.CompromisableState OwnerAddressState]
-  [traceProof5: ProofTrace has% PersistentLocalState.CompromisableState LetsEncryptPendingChallengeState]
-  [traceProof6: ProofTrace has% PersistentGlobalState.CompromisableState DnsEntry]
-  [traceProof7: ProofTrace has% LongTermKeys "ACME PKI"]
-
-attribute [reducible, scoped instance] HasProofTrace.traceProof
-attribute [reducible, scoped instance] HasProofTrace.traceProof0
-attribute [reducible, scoped instance] HasProofTrace.traceProof1
-attribute [reducible, scoped instance] HasProofTrace.traceProof2
-attribute [reducible, scoped instance] HasProofTrace.traceProof3
-attribute [reducible, scoped instance] HasProofTrace.traceProof4
-attribute [reducible, scoped instance] HasProofTrace.traceProof5
-attribute [reducible, scoped instance] HasProofTrace.traceProof6
-attribute [reducible, scoped instance] HasProofTrace.traceProof7
+combine% class HasProofTrace extends HasExecTraceWithoutDEO where
+  ProofTrace from ...TraceParts
 
 end ProofTraceConfig
 
@@ -122,23 +53,10 @@ where
 
 end BytesInvariants
 
--- Future work: the following section is boilerplate that could be meta-programmed
 public section BytesInvariantsConfig
 
-class HasBytesInvariants extends HasProofTrace where
-  [bytesInv: Bytes.Invariants.Def]
-  [bytesInvProof: Bytes.Invariants.Lawful]
-  [bytesInv0: Bytes.Invariants has% Random]
-  [bytesInv1: Bytes.Invariants has% Literal]
-  [bytesInv2: Bytes.Invariants has% Concat]
-  [bytesInv3: Bytes.Invariants has% Signature]
-
-attribute [reducible, scoped instance] HasBytesInvariants.bytesInv
-attribute [           scoped instance] HasBytesInvariants.bytesInvProof
-attribute [           scoped instance] HasBytesInvariants.bytesInv0
-attribute [           scoped instance] HasBytesInvariants.bytesInv1
-attribute [           scoped instance] HasBytesInvariants.bytesInv2
-attribute [           scoped instance] HasBytesInvariants.bytesInv3
+combine% class HasBytesInvariants extends HasProofTrace where
+  Bytes.Invariants, Bytes.Invariants.Lawful from ...BytesParts
 
 end BytesInvariantsConfig
 
@@ -232,33 +150,11 @@ where
 
 end TraceInvariant
 
--- Future work: the following section is boilerplate that could be meta-programmed
 public section TraceInvariantConfig
 
-class HasTraceInvariant extends HasBytesInvariants where
-  [traceInv: Trace.Invariant.Def]
-  [traceInv0: Trace.Invariant has% Network]
-  [traceInv1: Trace.Invariant has% Random]
-  [traceInv2: Trace.Invariant has% ProtocolEvent AcmeEvent]
-  [traceInv3: Trace.Invariant has% PersistentLocalState.CompromisableState OwnerKeyState]
-  [traceInv4: Trace.Invariant has% PersistentLocalState.CompromisableState OwnerAddressState]
-  [traceInv5: Trace.Invariant has% PersistentLocalState.CompromisableState LetsEncryptPendingChallengeState]
-  [traceInv6: Trace.Invariant has% PersistentGlobalState.CompromisableState DnsEntry]
-  [traceInv7: Trace.Invariant has% LongTermKeys "ACME PKI"]
-  [attBaseThm: Trace.publishable_of_baseAttackerKnows.Proof]
-  [attThm: Bytes.publishable_of_attackerKnows.Proof]
-
-attribute [reducible, scoped instance] HasTraceInvariant.traceInv
-attribute [           scoped instance] HasTraceInvariant.traceInv0
-attribute [           scoped instance] HasTraceInvariant.traceInv1
-attribute [           scoped instance] HasTraceInvariant.traceInv2
-attribute [           scoped instance] HasTraceInvariant.traceInv3
-attribute [           scoped instance] HasTraceInvariant.traceInv4
-attribute [           scoped instance] HasTraceInvariant.traceInv5
-attribute [           scoped instance] HasTraceInvariant.traceInv6
-attribute [           scoped instance] HasTraceInvariant.traceInv7
-attribute [           scoped instance] HasTraceInvariant.attBaseThm
-attribute [           scoped instance] HasTraceInvariant.attThm
+combine% class HasTraceInvariant extends HasBytesInvariants where
+  Trace.Invariant, Trace.publishable_of_baseAttackerKnows from ...TraceParts
+  Bytes.publishable_of_attackerKnows from ...BytesParts
 
 end TraceInvariantConfig
 
@@ -419,19 +315,7 @@ public instance: Trace.invariant_of_reachable.Part LetsEncryptPendingChallengeSt
 public instance: Trace.invariant_of_reachable.Part DnsEntry.compromise.transitionSystem := .mk (fun stHandle => DnsEntry.compromise.proof stHandle)
 end
 
-#combine into Trace.invariant_of_reachable from
-  Network,
-  Random,
-  LongTermKeys "ACME PKI",
-  Owner.generateKeyPair,
-  Owner.claimAddress,
-  LetsEncrypt.initiate,
-  Owner.respond,
-  LetsEncrypt.finish,
-  OwnerKeyState.compromise,
-  OwnerAddressState.compromise,
-  LetsEncryptPendingChallengeState.compromise,
-  DnsEntry.compromise,
+combine% part Trace.invariant_of_reachable from ...transitions
 
 end ReachabilityImpliesInvariant
 

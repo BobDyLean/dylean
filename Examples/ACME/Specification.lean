@@ -18,37 +18,14 @@ namespace DY.Example.ACME
 
 open DY.Comparse
 
--- Future work: the following section is boilerplate that could be meta-programmed
 public section ExecBytesConfig
 
-class HasExecBytes where
-  [bytesFunc: Bytes.Def]
-  [bytesFunc0: Bytes has% Random]
-  [bytesFunc1: Bytes has% Literal]
-  [bytesFunc2: Bytes has% Concat]
-  [canSign: Signature.CanSign Bytes]
-  [bytesLen: Bytes.length.Def]
-  [bytesLen0: Bytes.length has% Random]
-  [bytesLen1: Bytes.length has% Literal]
-  [bytesLen2: Bytes.length has% Concat]
-  [att: Bytes.AttackerKnows.Def]
-  [att0: Bytes.AttackerKnows has% Random]
-  [att1: Bytes.AttackerKnows has% Literal]
-  [att2: Bytes.AttackerKnows has% Concat]
+-- missing part: Signature / SignDEO
+combine% def CommonBytesParts := Random, Literal, Concat
 
-attribute [reducible, scoped instance] HasExecBytes.bytesFunc
-attribute [reducible, scoped instance] HasExecBytes.bytesFunc0
-attribute [reducible, scoped instance] HasExecBytes.bytesFunc1
-attribute [reducible, scoped instance] HasExecBytes.bytesFunc2
-attribute [reducible, scoped instance] HasExecBytes.canSign
-attribute [reducible, scoped instance] HasExecBytes.bytesLen
-attribute [           scoped instance] HasExecBytes.bytesLen0
-attribute [           scoped instance] HasExecBytes.bytesLen1
-attribute [           scoped instance] HasExecBytes.bytesLen2
-attribute [reducible, scoped instance] HasExecBytes.att
-attribute [           scoped instance] HasExecBytes.att0
-attribute [           scoped instance] HasExecBytes.att1
-attribute [           scoped instance] HasExecBytes.att2
+combine% class HasExecBytes where
+  Bytes, Bytes.length, Bytes.AttackerKnows from ...CommonBytesParts
+  [Signature.CanSign Bytes]
 
 end ExecBytesConfig
 
@@ -208,31 +185,20 @@ grind_pattern [grind_mono] DnsEntry.isWellFormed_eq => IsWellFormed pre x tr
 
 end Formats
 
--- Future work: the following section is boilerplate that could be meta-programmed
 public section ExecTraceConfig
 
-class HasExecTrace extends HasExecBytes where
-  [traceExec: ExecTrace.Def]
-  [traceExec0: ExecTrace has% Network]
-  [traceExec1: ExecTrace has% Random]
-  [traceExec2: ExecTrace has% ProtocolEvent AcmeEvent]
-  [traceExec3: ExecTrace has% PersistentLocalState.CompromisableState OwnerKeyState]
-  [traceExec4: ExecTrace has% PersistentLocalState.CompromisableState OwnerAddressState]
-  [traceExec5: ExecTrace has% PersistentLocalState.CompromisableState LetsEncryptPendingChallengeState]
-  [traceExec6: ExecTrace has% PersistentGlobalState.CompromisableState DnsEntry]
-  [traceExec7: ExecTrace has% LongTermKeys "ACME PKI"]
-  [attBase: Trace.BaseAttackerKnows.Def]
+combine% def TraceParts :=
+  Network,
+  Random,
+  ProtocolEvent AcmeEvent,
+  PersistentLocalState.CompromisableState OwnerKeyState,
+  PersistentLocalState.CompromisableState OwnerAddressState,
+  PersistentLocalState.CompromisableState LetsEncryptPendingChallengeState,
+  PersistentGlobalState.CompromisableState DnsEntry,
+  LongTermKeys "ACME PKI",
 
-attribute [reducible, scoped instance] HasExecTrace.traceExec
-attribute [reducible, scoped instance] HasExecTrace.traceExec0
-attribute [reducible, scoped instance] HasExecTrace.traceExec1
-attribute [reducible, scoped instance] HasExecTrace.traceExec2
-attribute [reducible, scoped instance] HasExecTrace.traceExec3
-attribute [reducible, scoped instance] HasExecTrace.traceExec4
-attribute [reducible, scoped instance] HasExecTrace.traceExec5
-attribute [reducible, scoped instance] HasExecTrace.traceExec6
-attribute [reducible, scoped instance] HasExecTrace.traceExec7
-attribute [reducible, scoped instance] HasExecTrace.attBase
+combine% class HasExecTrace extends HasExecBytes where
+  ExecTrace, Trace.BaseAttackerKnows from ...TraceParts
 
 end ExecTraceConfig
 
@@ -327,7 +293,7 @@ def LetsEncryptPendingChallengeState.compromise.transitionSystem: TransitionSyst
 def DnsEntry.compromise.transitionSystem: TransitionSystem := .make (fun stHandle => DnsEntry.compromise stHandle)
 end
 
-#combine into TransitionSystem from
+combine% def transitions :=
   Network,
   Random,
   LongTermKeys "ACME PKI",
@@ -340,6 +306,8 @@ end
   OwnerAddressState.compromise,
   LetsEncryptPendingChallengeState.compromise,
   DnsEntry.compromise,
+
+combine% part TransitionSystem from ...transitions
 
 end Reachability
 
