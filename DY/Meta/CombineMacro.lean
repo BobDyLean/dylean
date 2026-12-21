@@ -128,7 +128,7 @@ syntax &"toplevel" : combine_kind
 
 /--
   Internal syntax for `combine% part` and `combine% toplevel`,
-  which generate a sequence of `combine_one%`.
+  which expands to a sequence of `combine_one%`.
   Users can therefore define macros on `combine_one%`
   to control the behavior of `combine% part` and `combine% toplevel`.
 -/
@@ -443,7 +443,13 @@ public meta
 def hasOption (options: TSyntaxArray ``combine_option) (name: Name): Bool :=
   options.any (optionName · == name)
 
-/-- Get the identifier declared by `combine% option`, enabling go-to-definition and hover. -/
+/--
+  Get the identifier declared by `combine% option`.
+  Do the first step of enabling go-to-definition and hover
+  (i.e. set the identifier location and make it canonical);
+  the second step is to enable these on the returned identifier
+  (e.g. using `realizeGlobalConstNoOverloadWithInfo`).
+-/
 meta
 def optionConstant (component: Ident) (option: TSyntax ``combine_option): Ident :=
   mkIdentFrom option (component.getId ++ `CombineOption ++ optionName option) (canonical := true)
@@ -454,7 +460,7 @@ def expectPart (component: Name) (kind: TSyntax `combine_kind): MacroM Unit := d
   if isToplevel kind then
     Macro.throwErrorAt kind s!"the component `{component}` has no top-level form: it can only be used with `combine% part`"
 
-/-- Stores the class that enables the components, declared using `combine% component`. -/
+/-- Stores the name of the class that enables the components, declared using `combine% component`. -/
 public meta
 initialize componentExt: MapDeclarationExtension Name ← mkMapDeclarationExtension
 
@@ -468,7 +474,7 @@ initialize partListExt: MapDeclarationExtension (Array Syntax) ← mkMapDeclarat
   and because `SourceInfo` contains substrings of the `.lean` file
   (which are represented at the whole string + start and end indices),
   keeping the `SourceInfo`s would lead the content of the `.lean` file to be stored in the `.olean`.
-  In turn, this means that any change to the `.lean` file (event of a comment)
+  In turn, this means that any change to the `.lean` file (even of a comment)
   would lead to a rebuild of all downstream files.
 -/
 meta
@@ -493,7 +499,7 @@ def withSourceAt (ref: Syntax) (stx: Syntax): Syntax :=
   Replaces each `...L` by the the syntax of parts defined by the list `L`.
 -/
 meta
-def expandItems (items: Array (TSyntax ``combine_item)): CommandElabM (TSyntaxArray ``combine_part) := do
+def expandItems (items: TSyntaxArray ``combine_item): CommandElabM (TSyntaxArray ``combine_part) := do
   let mut parts: TSyntaxArray ``combine_part := #[]
   for item in items do
     match item with
@@ -552,7 +558,7 @@ def withoutMacroScopes (stx: Syntax): Syntax :=
     | other => other
 
 /--
-  Suggests to replace the command `stx` with the commands `generated`.
+  Suggests to replace the syntax of the command `stx` with the syntax in `generated`.
 -/
 meta
 def suggestGenerated (stx: Syntax) (generated: Array Syntax): CommandElabM Unit := do
@@ -563,14 +569,14 @@ def suggestGenerated (stx: Syntax) (generated: Array Syntax): CommandElabM Unit 
 /--
   Helper for `combine% part` and `combine% toplevel`.
   Splices the named lists, then elaborate `combine_one%` for each component.
-  If `suggestFor?` is some command, suggests to replace it with the generated code.
+  If `suggestFor?` is the syntax of a command, suggests to replace it with the generated code.
 -/
 meta
 def elabCombine
   (kind: TSyntax `combine_kind)
   (globalParams: TSyntaxArray ``Lean.Parser.Term.bracketedBinder)
-  (components: Array (TSyntax ``combine_component))
-  (items: Array (TSyntax ``combine_item))
+  (components: TSyntaxArray ``combine_component)
+  (items: TSyntaxArray ``combine_item)
   (suggestFor?: Option Syntax := none)
   : CommandElabM Unit
 := do
@@ -589,19 +595,19 @@ def elabCombine
         throwErrorAt option "unknown option `+{optionName option}` for the component `{id.getId}`: it must be declared using `combine% option`"
     let params := globalParams ++ localParams
     -- we first expand the macro, then elaborate it,
-    -- so that we can write a nice error message if the macro fails to expand
-    -- (i.e. when it is not defined)
+    -- so that we can write a nice error message if the macro fails to expand (i.e. when it is not defined),
+    -- and so that we can suggest the expanded macro as a "try this" suggestion
     let cmd ← `(command| combine_one% $kind $id:ident $options:combine_option* $params:bracketedBinder* from $sources,*)
     -- use `withRef` so that what the rule generates is located at the component, and so are its errors
     let some expansion ← withRef id <| liftMacroM (expandMacro? cmd)
       | throwErrorAt id "unknown component `{id.getId}`: no rule of `combine_one%` handles it"
     let generated := if expansion.isOfKind nullKind then expansion.getArgs else #[expansion]
     allGenerated := allGenerated.push (cmd, generated)
-  -- the suggestion comes before the elaboration, so that it is also there to debug a failure
+  -- enable the "try this" suggestion before elaboration, so that it works even if elaboration fails
   if let some stx := suggestFor? then
     suggestGenerated stx (allGenerated.flatMap (·.2))
-  -- then elaborate it.
-  -- a rule typically generates several declarations, stop at the first one that fails, the next ones would likely repeat its errors
+  -- elaborate the commands
+  -- stop at the first command that fails, because the next ones would likely repeat its errors
   for (cmd, generated) in allGenerated do
     for generatedCmd in generated do
       withMacroExpansion cmd generatedCmd <| elabCommand generatedCmd
@@ -622,6 +628,7 @@ public meta
 def elabCombinePartSuggest: CommandElab := fun stx => do
   let `(command| combine% part?%$keyword $[$params?* :]? $components,* from $items,*) := stx
     | throwUnsupportedSyntax
+  -- use `withRef` to ensure error about `part?` is located there
   let kind ← withRef keyword `(combine_kind| part)
   elabCombine kind (params?.getD #[]) components.getElems items.getElems (suggestFor? := stx)
 
@@ -641,7 +648,7 @@ def elabCombineToplevelSuggest: CommandElab := fun stx => do
   let `(command| combine% toplevel?%$keyword $components:ident,* from $items,*) := stx
     | throwUnsupportedSyntax
   let components ← components.getElems.mapM fun id => `(combine_component| $id:ident)
-  -- use `withRef` to ensure error about `toplevel` is located there
+  -- use `withRef` to ensure error about `toplevel?` is located there
   let kind ← withRef keyword `(combine_kind| toplevel)
   elabCombine kind #[] components items.getElems (suggestFor? := stx)
 
@@ -689,7 +696,7 @@ def elabCombineDef: CommandElab := fun stx => do
 -/
 public meta
 def mkFields (mainClass: Name) (has: Option (Name × Syntax.TSepArray ``combine_part ",")): MacroM (TSyntax `combine_fields) := do
-  -- located at the component for error messages, hover and go-to-definition are added by `combine% class`
+  -- located at the component by `componentFields` for error messages; hover and go-to-definition are added by `combine% class`
   let mainClass := mkIdentFrom (← getRef) mainClass
   let mainClassField ← `(combine_field| [$mainClass:ident])
   match has with
@@ -722,7 +729,7 @@ meta
 def elabCombineClassCore
   (cls: Ident)
   (parents?: Option (Syntax.TSepArray `ident ","))
-  (items: Array (TSyntax ``combine_class_item))
+  (items: TSyntaxArray ``combine_class_item)
   (suggestFor?: Option Syntax := none)
   : CommandElabM Unit
 := do
