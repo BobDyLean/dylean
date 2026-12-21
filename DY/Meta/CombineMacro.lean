@@ -186,6 +186,9 @@ syntax (name := combineOptionCmd) (docComment)? withPosition("combine% " &"optio
 
 /--
   Registers a list of parts, that can later be spliced with the syntax `...L`.
+  Caveat: using `...L` effectively copy-paste the syntax of `L`'s definition,
+  meaning that namespace resolution of `L`'s components are not done at its definition,
+  but at its usage.
 -/
 syntax (name := combineDefCmd) (docComment)? (visibility)? withPosition("combine% " "def " ident " := " combine_item,*,?) : command
 
