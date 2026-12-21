@@ -167,12 +167,12 @@ syntax (name := combineToplevelSuggestCmd) withPosition("combine% " &"toplevel? 
   and `[Di has% Pj]` for several i, j,
   effectivery bundling them into one typeclass.
 -/
-syntax (name := combineClassCmd) (docComment)? (visibility)? withPosition("combine% " "class " ident (" extends " ident,+)? " where" many1Indent(combine_class_item)) : command
+syntax (name := combineClassCmd) (docComment)? (visibility)? withPosition("combine% " "class " ident bracketedBinder* (" extends " term,+)? " where" many1Indent(combine_class_item)) : command
 
 /--
   Like `combine% class`, and adds a "try this" with the code it generates.
 -/
-syntax (name := combineClassSuggestCmd) (docComment)? (visibility)? withPosition("combine% " &"class? " ident (" extends " ident,+)? " where" many1Indent(combine_class_item)) : command
+syntax (name := combineClassSuggestCmd) (docComment)? (visibility)? withPosition("combine% " &"class? " ident bracketedBinder* (" extends " term,+)? " where" many1Indent(combine_class_item)) : command
 
 /--
   Declares a component, with the name of the typeclass that enables it.
@@ -732,7 +732,8 @@ def elabCombineClassCore
   (doc?: Option (TSyntax ``Lean.Parser.Command.docComment))
   (vis?: Option (TSyntax ``Lean.Parser.Command.visibility))
   (cls: Ident)
-  (parents?: Option (Syntax.TSepArray `ident ","))
+  (params: TSyntaxArray ``Lean.Parser.Term.bracketedBinder)
+  (parents?: Option (Syntax.TSepArray `term ","))
   (items: TSyntaxArray ``combine_class_item)
   (suggestFor?: Option Syntax := none)
   : CommandElabM Unit
@@ -759,10 +760,10 @@ def elabCombineClassCore
   let names := types.mapIdx fun i type => mkIdentFrom type (Name.mkSimple s!"{base}{i}")
   let fieldsStx ← (names.zip types).mapM fun (name, type) =>
     `(Lean.Parser.Command.structInstBinder| [$name:ident : $type])
-  let parentsStx ← parents.mapM fun parent => `(Lean.Parser.Command.structParent| $parent:ident)
+  let parentsStx ← parents.mapM fun parent => `(Lean.Parser.Command.structParent| $parent:term)
   let clsCmd ← if parents.isEmpty
-    then `(command| $[$doc?:docComment]? $[$vis?:visibility]? class $cls:ident where $fieldsStx:structInstBinder*)
-    else `(command| $[$doc?:docComment]? $[$vis?:visibility]? class $cls:ident extends $parentsStx,* where $fieldsStx:structInstBinder*)
+    then `(command| $[$doc?:docComment]? $[$vis?:visibility]? class $cls:ident $params:bracketedBinder* where $fieldsStx:structInstBinder*)
+    else `(command| $[$doc?:docComment]? $[$vis?:visibility]? class $cls:ident $params:bracketedBinder* extends $parentsStx,* where $fieldsStx:structInstBinder*)
   let clsFullName ←
     try
       elabDeclaring cls clsCmd
@@ -789,15 +790,15 @@ def elabCombineClassCore
 @[command_elab combineClassCmd]
 public meta
 def elabCombineClass: CommandElab := fun stx => do
-  let `(command| $[$doc?:docComment]? $[$vis?:visibility]? combine% class $cls:ident $[extends $parents?,*]? where $items*) := stx
+  let `(command| $[$doc?:docComment]? $[$vis?:visibility]? combine% class $cls:ident $params:bracketedBinder* $[extends $parents?,*]? where $items*) := stx
     | throwUnsupportedSyntax
-  elabCombineClassCore doc? vis? cls parents? items
+  elabCombineClassCore doc? vis? cls params parents? items
 
 @[command_elab combineClassSuggestCmd]
 public meta
 def elabCombineClassSuggest: CommandElab := fun stx => do
-  let `(command| $[$doc?:docComment]? $[$vis?:visibility]? combine% class? $cls:ident $[extends $parents?,*]? where $items*) := stx
+  let `(command| $[$doc?:docComment]? $[$vis?:visibility]? combine% class? $cls:ident $params:bracketedBinder* $[extends $parents?,*]? where $items*) := stx
     | throwUnsupportedSyntax
-  elabCombineClassCore doc? vis? cls parents? items (suggestFor? := stx)
+  elabCombineClassCore doc? vis? cls params parents? items (suggestFor? := stx)
 
 end DY.Meta.CombineMacro

@@ -7,6 +7,7 @@ public import DY.EquationalTheory.Concat
 public import DY.EquationalTheory.Hash
 public import DY.Actions.Network
 public import DY.Actions.Random
+public import DY.Actions.ProtocolEvent
 
 namespace DY.Tests.CombineMacro
 
@@ -167,6 +168,30 @@ example [HasTestInvariants]: Trace.Invariant.Def := inferInstance
 example [HasTestInvariants]: Trace.Invariant has% Network := inferInstance
 example [HasTestInvariants]: Trace.Invariant has% Random := inferInstance
 example [HasTestInvariants]: Trace.publishable_of_baseAttackerKnows.Proof := inferInstance -- no `has%`
+
+/-! ### Parameters -/
+
+-- A class can take parameters.
+public structure LayerConfig where
+  size: Nat
+
+public structure LayerEvent (config: LayerConfig) where
+  value: Fin (config.size + 1)
+
+combine% class HasLayerExecTrace (config: outParam LayerConfig) where
+  ExecTrace from Random, ProtocolEvent (LayerEvent config)
+
+example  [HasLayerExecTrace config]: ExecTrace has% Random := inferInstance -- does not mention `config`
+example [HasLayerExecTrace config]: ExecTrace has% ProtocolEvent (LayerEvent config) := inferInstance
+
+-- The parents can take arguments.
+combine% class HasUpperLayerExecTrace (config: outParam LayerConfig) extends HasLayerExecTrace config where
+  [Bytes.Def]
+  [ExecTrace has% Network]
+
+example [HasUpperLayerExecTrace config]: ExecTrace has% Network := inferInstance
+example [HasUpperLayerExecTrace config]: ExecTrace has% Random := inferInstance
+example [HasUpperLayerExecTrace config]: ExecTrace has% ProtocolEvent (LayerEvent config) := inferInstance
 
 /-! ## `combine% part?` -/
 
