@@ -139,6 +139,7 @@ syntax (name := combineOneCmd) "combine_one% " combine_kind ident combine_option
   This part can have parameters,
   either before `:` for parameters that are shared by all components,
   or after the component name for component-specific parameters.
+  Every declaration it creates is public.
 -/
 syntax (name := combinePartCmd) withPosition("combine% " &"part " (bracketedBinder+ " : ")? combine_phrase) : command
 
@@ -150,6 +151,7 @@ syntax (name := combinePartSuggestCmd) withPosition("combine% " &"part? " (brack
 /--
   Creates a top-level instance of a component,
   defined as the combination of a list of parts.
+  Every declaration it creates is public.
 -/
 syntax (name := combineToplevelCmd) withPosition("combine% " &"toplevel " combine_bare_phrase) : command
 
@@ -165,12 +167,12 @@ syntax (name := combineToplevelSuggestCmd) withPosition("combine% " &"toplevel? 
   and `[Di has% Pj]` for several i, j,
   effectivery bundling them into one typeclass.
 -/
-syntax (name := combineClassCmd) withPosition("combine% " "class " ident (" extends " ident,+)? " where" many1Indent(combine_class_item)) : command
+syntax (name := combineClassCmd) (docComment)? (visibility)? withPosition("combine% " "class " ident (" extends " ident,+)? " where" many1Indent(combine_class_item)) : command
 
 /--
   Like `combine% class`, and adds a "try this" with the code it generates.
 -/
-syntax (name := combineClassSuggestCmd) withPosition("combine% " &"class? " ident (" extends " ident,+)? " where" many1Indent(combine_class_item)) : command
+syntax (name := combineClassSuggestCmd) (docComment)? (visibility)? withPosition("combine% " &"class? " ident (" extends " ident,+)? " where" many1Indent(combine_class_item)) : command
 
 /--
   Declares a component, with the name of the typeclass that enables it.
@@ -185,7 +187,7 @@ syntax (name := combineOptionCmd) (docComment)? withPosition("combine% " &"optio
 /--
   Registers a list of parts, that can later be spliced with the syntax `...L`.
 -/
-syntax (name := combineDefCmd) withPosition("combine% " "def " ident " := " combine_item,*,?) : command
+syntax (name := combineDefCmd) (docComment)? (visibility)? withPosition("combine% " "def " ident " := " combine_item,*,?) : command
 
 public meta
 structure CombineExplicitConfig where
@@ -677,13 +679,13 @@ def elabCombineOption: CommandElab := fun stx => do
 @[command_elab combineDefCmd]
 public meta
 def elabCombineDef: CommandElab := fun stx => do
-  let `(command| combine% def $list:ident := $items,*) := stx
+  let `(command| $[$doc?:docComment]? $[$vis?:visibility]? combine% def $list:ident := $items,*) := stx
     | throwUnsupportedSyntax
   let parts ← expandItems items.getElems
   -- We declare a `PartList` so that we can use Lean's name resolution
   -- to deal with namespaces, `open`s, go-to-definition, and "already declared" errors.
   -- Because this module is in general imported with `meta import`, we make it a `meta def`.
-  let listCmd ← withRef list `(command| meta def $list:ident : DY.Meta.CombineMacro.PartList := {})
+  let listCmd ← withRef list `(command| $[$doc?:docComment]? $[$vis?:visibility]? meta def $list:ident : DY.Meta.CombineMacro.PartList := {})
   let listName ← elabDeclaring list listCmd
   modifyEnv (partListExt.insert · listName (parts.map (withoutSource ·.raw)))
 
@@ -727,6 +729,8 @@ def getClassFieldsOfComponent (id: Ident) (parts: TSyntaxArray ``combine_part): 
 -/
 meta
 def elabCombineClassCore
+  (doc?: Option (TSyntax ``Lean.Parser.Command.docComment))
+  (vis?: Option (TSyntax ``Lean.Parser.Command.visibility))
   (cls: Ident)
   (parents?: Option (Syntax.TSepArray `ident ","))
   (items: TSyntaxArray ``combine_class_item)
@@ -757,8 +761,8 @@ def elabCombineClassCore
     `(Lean.Parser.Command.structInstBinder| [$name:ident : $type])
   let parentsStx ← parents.mapM fun parent => `(Lean.Parser.Command.structParent| $parent:ident)
   let clsCmd ← if parents.isEmpty
-    then `(command| class $cls:ident where $fieldsStx:structInstBinder*)
-    else `(command| class $cls:ident extends $parentsStx,* where $fieldsStx:structInstBinder*)
+    then `(command| $[$doc?:docComment]? $[$vis?:visibility]? class $cls:ident where $fieldsStx:structInstBinder*)
+    else `(command| $[$doc?:docComment]? $[$vis?:visibility]? class $cls:ident extends $parentsStx,* where $fieldsStx:structInstBinder*)
   let clsFullName ←
     try
       elabDeclaring cls clsCmd
@@ -785,15 +789,15 @@ def elabCombineClassCore
 @[command_elab combineClassCmd]
 public meta
 def elabCombineClass: CommandElab := fun stx => do
-  let `(command| combine% class $cls:ident $[extends $parents?,*]? where $items*) := stx
+  let `(command| $[$doc?:docComment]? $[$vis?:visibility]? combine% class $cls:ident $[extends $parents?,*]? where $items*) := stx
     | throwUnsupportedSyntax
-  elabCombineClassCore cls parents? items
+  elabCombineClassCore doc? vis? cls parents? items
 
 @[command_elab combineClassSuggestCmd]
 public meta
 def elabCombineClassSuggest: CommandElab := fun stx => do
-  let `(command| combine% class? $cls:ident $[extends $parents?,*]? where $items*) := stx
+  let `(command| $[$doc?:docComment]? $[$vis?:visibility]? combine% class? $cls:ident $[extends $parents?,*]? where $items*) := stx
     | throwUnsupportedSyntax
-  elabCombineClassCore cls parents? items (suggestFor? := stx)
+  elabCombineClassCore doc? vis? cls parents? items (suggestFor? := stx)
 
 end DY.Meta.CombineMacro

@@ -34,6 +34,10 @@ combine% def TraceParts :=
 #guard_msgs in
 combine% def Small := Hash
 
+-- a list can take a docstring and a visibility
+/-- A documented list. -/
+public combine% def Documented := ...Small
+
 /-! ### Name resolution -/
 
 namespace Lists
@@ -266,6 +270,24 @@ combine% class? HasSuggested where
   [Hypothesis 0]
 
 example [HasSuggested]: Bytes has% Literal := inferInstance
+
+-- the docstring and the visibility are given to the class
+/--
+info: Try this:
+  [apply] /-- A documented class. -/
+  public class HasDocumented where
+    [hasDocumented0 : Hypothesis 0]
+
+  attribute [scoped instance] HasDocumented.hasDocumented0
+-/
+#guard_msgs (whitespace := lax) in
+/-- A documented class. -/
+public combine% class? HasDocumented where
+  [Hypothesis 0]
+
+/-- Without `?`. -/
+public combine% class HasDocumented' extends HasDocumented where
+  [Hypothesis 1]
 
 end SuggestClass
 
