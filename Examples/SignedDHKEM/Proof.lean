@@ -71,9 +71,9 @@ where
       | none => False
       | some (msg: SigInput) => (
         ∃ ySk entropy,
-          let dhss := DiffieHellman'.dh msg.xPk ySk
+          let dhss := DiffieHellman.dh msg.xPk ySk
           let encapResult := KEM.kemEncap msg.zPk entropy
-          msg.yPk = DiffieHellman'.dhPk ySk ∧
+          msg.yPk = DiffieHellman.dhPk ySk ∧
           ySk.label tr = (serverLabel server msg.xPk msg.yPk msg.zPk).join (DiffieHellman'.Broken.label msg.yPk) ∧
           msg.ct = encapResult.fst ∧
           entropy.WellFormed tr ∧
@@ -113,7 +113,7 @@ instance ClientInitiateDhStateInv : PersistentLocalState.CompromisableLocalState
 where
   Invariant me st tr :=
     let { xPk, xSk } := st
-    xPk = DiffieHellman'.dhPk xSk ∧
+    xPk = DiffieHellman.dhPk xSk ∧
     xPk.Publishable tr ∧
     xSk.Invariant tr ∧
     xSk.label tr = (clientDhLabel me xPk).join (DiffieHellman'.Broken.label xPk)
@@ -274,7 +274,7 @@ theorem Client.initiate.proof (me: Participant):
     (fun _ _ => True)
 := by
   unfold Client.initiate
-  step with ⟨ fun xSk => (clientDhLabel me (DiffieHellman'.dhPk xSk)).join (DiffieHellman'.Broken.label (DiffieHellman'.dhPk xSk)), Usage.nothing ⟩
+  step with ⟨ fun xSk => (clientDhLabel me (DiffieHellman.dhPk xSk)).join (DiffieHellman'.Broken.label (DiffieHellman.dhPk xSk)), Usage.nothing ⟩
   step
   step with ⟨ fun zSk => (clientKemLabel me (KEM.kemPk zSk)).join (KEM.Broken.label (KEM.kemPk zSk)), Usage.nothing ⟩
   step
@@ -316,10 +316,10 @@ theorem Server.receive.proof (me: Participant) (skHandle: Nat) (msgHandle: Nat):
   step_intro
   step_intro
   step
-  step with ⟨ fun ySk => (serverLabel me xPk (DiffieHellman'.dhPk ySk) zPk).join (DiffieHellman'.Broken.label (DiffieHellman'.dhPk ySk)), Usage.nothing ⟩
+  step with ⟨ fun ySk => (serverLabel me xPk (DiffieHellman.dhPk ySk) zPk).join (DiffieHellman'.Broken.label (DiffieHellman.dhPk ySk)), Usage.nothing ⟩
   step
   step
-  step with ⟨ fun entropy => (serverLabel me xPk (DiffieHellman'.dhPk ySk) zPk).join (zPk.kemSkLabel tr), Usage.nothing ⟩
+  step with ⟨ fun entropy => (serverLabel me xPk (DiffieHellman.dhPk ySk) zPk).join (zPk.kemSkLabel tr), Usage.nothing ⟩
   step
   dsimp -zeta at *
   hoist

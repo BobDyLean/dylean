@@ -6,191 +6,34 @@ public import DY.Misc.Instances
 public import DY.Trace.Manipulation -- HoareTriplePure
 public import DY.Actions.ProtocolEvent
 public import DY.Actions.Network
+public import DY.EquationalTheory.Sign
+import all DY.EquationalTheory.Sign
 public import DY.Meta
 
 namespace DY.Signature'
 
-public
-class CanSign (Bytes: Type u) where
-  vk: (sk: Bytes) → Bytes
-  sign: (sk: Bytes) → (nonce: Bytes) → (msg: Bytes) → Bytes
-  verify: (vk: Bytes) → (msg: Bytes) → (sig: Bytes) → Bool
-
-export CanSign (vk)
-export CanSign (sign)
-export CanSign (verify)
+open Signature (vk)
+open Signature (sign)
+open Signature (verify)
 
 section Constructors
 
-namespace Vk
+public abbrev Vk.BytesPart.Functor := @Signature.Vk.BytesPart.Functor
 
-public
-structure BytesPart.Functor (Bytes: Type) where
-  sk: Bytes
+public abbrev Sign.BytesPart.Functor := @Signature.Sign.BytesPart.Functor
 
-public
-instance: ALaCarte.FunctorSizeOf BytesPart.Functor where
-  sizeOf | {sk} => sizeOf sk
-
-public
-instance: ALaCarte.Representable BytesPart.Functor where
-  CtorId := Unit
-  ctors | () => { Data := Unit, nRec := 1 }
-
-  toRepr | {sk} => {
-    id := ()
-    data := ()
-    as := #v[sk]
-  }
-  fromRepr
-  | {id, data, as} =>
-    let sk := as[0]
-    { sk }
-  fromRepr_toRepr | {sk} => by rfl
-  toRepr_fromRepr
-  | {id, data, as} => by
-    simp_all <;> grind
-  sizeOf_eq | {sk} => by simp +arith [ALaCarte.FunctorSizeOf.sizeOf]
-
-public instance: ALaCarte.RepresentableDecidableEq BytesPart.Functor where
-public instance: ALaCarte.RepresentableOrd BytesPart.Functor where
-public instance: Bytes.Part BytesPart.Functor where
-
-public
-def BytesPart.length [Bytes.Def]: Bytes.length.Part BytesPart.Functor :=
-  fun _ _ =>
-    32
-
-end Vk
-
-namespace Sign
-
-public
-structure BytesPart.Functor (Bytes: Type) where
-  sk: Bytes
-  nonce: Bytes
-  msg: Bytes
-
-public
-instance: ALaCarte.FunctorSizeOf BytesPart.Functor where
-  sizeOf | {sk, nonce, msg} => sizeOf sk + sizeOf nonce + sizeOf msg
-
-public
-instance: ALaCarte.Representable BytesPart.Functor where
-  CtorId := Unit
-  ctors | () => { Data := Unit, nRec := 3 }
-
-  toRepr | {sk, nonce, msg} => {
-    id := ()
-    data := ()
-    as := #v[sk, nonce, msg]
-  }
-  fromRepr
-  | {id, data, as} =>
-    let sk := as[0]
-    let nonce := as[1]
-    let msg := as[2]
-    { sk, nonce, msg }
-  fromRepr_toRepr | {sk, nonce, msg} => by rfl
-  toRepr_fromRepr
-  | {id, data, as} => by
-    simp_all <;> grind
-  sizeOf_eq | {sk, nonce, msg} => by simp +arith [ALaCarte.FunctorSizeOf.sizeOf]
-
-public instance: ALaCarte.RepresentableDecidableEq BytesPart.Functor where
-public instance: ALaCarte.RepresentableOrd BytesPart.Functor where
-public instance: Bytes.Part BytesPart.Functor where
-
-public
-def BytesPart.length [Bytes.Def]: Bytes.length.Part BytesPart.Functor :=
-  fun _ _ =>
-    64
-
-end Sign
-
-combine% part Bytes, Bytes.length from
-  Vk,
-  Sign
-
-public abbrev Vk.BytesPart.Functor.pack [Bytes.Def] [Bytes has% Vk] (x: Vk.BytesPart.Functor Bytes) := BytesView.pack x
-public abbrev Sign.BytesPart.Functor.pack [Bytes.Def] [Bytes has% Sign] (x: Sign.BytesPart.Functor Bytes) := BytesView.pack x
-
-variable [Bytes.Def] [Bytes has% Signature']
-
-public
-instance: CanSign Bytes where
-  vk sk :=
-    ({sk}: Vk.BytesPart.Functor Bytes).pack
-
-  sign sk nonce msg :=
-    ({sk, nonce, msg}: Sign.BytesPart.Functor Bytes).pack
-
-  verify vk msg sig :=
-    match sig.view? Sign.BytesPart.Functor with
-    | some { sk, nonce := _, msg := msg' } =>
-      msg = msg' &&
-      vk = ({sk} : Vk.BytesPart.Functor Bytes).pack
-    | none => false
-
-public
-theorem verify_sign
-  (sk nonce msg: Bytes)
-  : verify (vk sk) msg (sign sk nonce msg) = true
-:= by
-  simp only [verify, vk, sign]
-  grind
+public abbrev BytesPart.Functor.internal := @Signature.BytesPart.Functor.internal
+public abbrev BytesPart.Functor := @Signature.BytesPart.Functor
+public abbrev BytesPart.length := @Signature.BytesPart.length
 
 end Constructors
 
 section AttackerKnowledge
 
-public
-def vk.attackerKnows [Bytes.Def] [Bytes has% Signature']: Bytes.AttackerKnows.Part BytesPart.Functor where
-  Pred p out :=
-    ∃ sk,
-      out = vk sk ∧
-      p sk
-
-public
-def sign.attackerKnows [Bytes.Def] [Bytes has% Signature']: Bytes.AttackerKnows.Part BytesPart.Functor where
-  Pred p out :=
-    ∃ sk nonce msg,
-      out = sign sk nonce msg ∧
-      p sk ∧
-      p nonce ∧
-      p msg
-
-combine% part Bytes.AttackerKnows +merge from
-  vk,
-  sign
-
-variable [Bytes.Def] [Bytes has% Signature']
-variable [ExecTrace.Def] [Trace.BaseAttackerKnows.Def]
-variable [Bytes.AttackerKnows.Def] [Bytes.AttackerKnows has% Signature']
-
-public
-theorem attackerKnows_vk
-  (sk: Bytes) (tr: ExecTrace)
-  : sk.AttackerKnows tr →
-    (vk sk).AttackerKnows tr
-:= by
-  intro h_inp
-  apply Bytes.AttackerKnows.of_operation vk.attackerKnows
-  simp only [vk.attackerKnows]
-  grind
-
-public
-theorem attackerKnows_sign
-  (sk nonce msg: Bytes) (tr: ExecTrace)
-  : sk.AttackerKnows tr →
-    nonce.AttackerKnows tr →
-    msg.AttackerKnows tr →
-    (sign sk nonce msg).AttackerKnows tr
-:= by
-  intro h_inp h_nonce h_msg
-  apply Bytes.AttackerKnows.of_operation sign.attackerKnows
-  simp only [sign.attackerKnows]
-  grind
+public abbrev vk.attackerKnows := @Signature.vk.attackerKnows
+public abbrev sign.attackerKnows := @Signature.sign.attackerKnows
+public abbrev attackerKnows.internal := @Signature.attackerKnows.internal
+public abbrev attackerKnows := @Signature.attackerKnows
 
 end AttackerKnowledge
 
@@ -472,9 +315,9 @@ def Signature'.extractSignKey (vk: Bytes): Option Bytes :=
 theorem Signature'.vk_extractSignKey (b: Bytes):
   match extractSignKey b with
   | none => True
-  | some sk => b = Signature'.vk sk
+  | some sk => b = Signature.vk sk
 := by
-  simp [extractSignKey, Signature'.vk]
+  simp [extractSignKey, Signature.vk]
   grind
 
 variable [ExecTrace.Def] [ProofTrace.Def]
@@ -497,12 +340,12 @@ public
 theorem Bytes.signKeyHasUsage'_vk
   [Bytes.Invariants.Def]
   (sk: Bytes) (skUsg: Usage) (tr: ProofTrace)
-  : (Signature'.vk sk).SignKeyHasUsage' skUsg tr = sk.HasUsage skUsg tr
+  : (Signature.vk sk).SignKeyHasUsage' skUsg tr = sk.HasUsage skUsg tr
 := by
-  simp [Bytes.SignKeyHasUsage', Bytes.XXXHasUsage, Signature'.extractSignKey, Signature'.vk]
+  simp [Bytes.SignKeyHasUsage', Bytes.XXXHasUsage, Signature'.extractSignKey, Signature.vk]
   grind
 
-grind_pattern Bytes.signKeyHasUsage'_vk => (Signature'.vk sk).SignKeyHasUsage' skUsg tr
+grind_pattern Bytes.signKeyHasUsage'_vk => (Signature.vk sk).SignKeyHasUsage' skUsg tr
 
 public
 theorem Bytes.SignKeyHasUsage'.mono
@@ -548,12 +391,12 @@ theorem Bytes.signKeyLabel'_vk
   [ExecTrace has% Signature'.Broken]
   [Signature'.SignPred] [Bytes.Invariants has% Signature']
   (sk: Bytes) (tr: ProofTrace)
-  : (Signature'.vk sk).signKeyLabel' tr = sk.label tr
+  : (Signature.vk sk).signKeyLabel' tr = sk.label tr
 := by
-  simp [Bytes.signKeyLabel', Bytes.xxxLabel, Signature'.extractSignKey, Signature'.vk]
+  simp [Bytes.signKeyLabel', Bytes.xxxLabel, Signature'.extractSignKey, Signature.vk]
   grind
 
-grind_pattern Bytes.signKeyLabel'_vk => (Signature'.vk sk).signKeyLabel' tr
+grind_pattern Bytes.signKeyLabel'_vk => (Signature.vk sk).signKeyLabel' tr
 
 public
 theorem Bytes.signKeyLabel'.mono
@@ -586,6 +429,10 @@ grind_pattern [grind_mono] Bytes.signKeyLabel'.mono_fast => tr1 ≤ tr2, b.signK
 end ExtractSignKey
 
 namespace Signature'
+
+open Signature (vk)
+open Signature (sign)
+open Signature (verify)
 
 section Invariants
 
@@ -665,7 +512,7 @@ theorem verify.invariant
     have := Bytes.pack_view? Sign.BytesPart.Functor sig
     simp only [heq] at this
     subst this
-    have: ({sk}: Vk.BytesPart.Functor Bytes).pack = CanSign.vk sk := rfl
+    have: ({sk}: Vk.BytesPart.Functor Bytes).pack = Signature.CanSign.vk sk := rfl
     have := Bytes.hasUsage_inj sk skUsg
     simp_all [Bytes.invariant_pack, Sign.BytesPart.invariants]
     grind
@@ -793,7 +640,7 @@ variable [Bytes.Invariants has% Signature']
 public
 instance: Bytes.publishable_of_attackerKnows.Part vk.attackerKnows where
   pf := by
-    simp only [vk.attackerKnows]
+    simp only [vk.attackerKnows, Signature.vk.attackerKnows]
     intro out tr h_tr ⟨sk, ⟨ h_out, h_sk ⟩⟩
     subst h_out
     simp_all [Bytes.Publishable]

@@ -6,201 +6,31 @@ public import DY.Misc.Instances
 public import DY.Trace.Manipulation -- HoareTriplePure
 public import DY.Actions.ProtocolEvent
 public import DY.Actions.Network
+public import DY.EquationalTheory.DiffieHellman
+import all DY.EquationalTheory.DiffieHellman
 public import DY.Meta
 
 namespace DY.DiffieHellman'
 
-public
-class CanDh (Bytes: Type u) where
-  dhPk: (sk: Bytes) → Bytes
-  dh: (pk: Bytes) → (sk: Bytes) → Bytes
-
-export CanDh (dhPk)
-export CanDh (dh)
+open DiffieHellman (dhPk)
+open DiffieHellman (dh)
 
 section Constructors
 
-namespace DhPk
-
-public
-structure BytesPart.Functor (Bytes: Type) where
-  sk: Bytes
-
-public
-instance: ALaCarte.FunctorSizeOf BytesPart.Functor where
-  sizeOf | {sk} => sizeOf sk
-
-public
-instance: ALaCarte.Representable BytesPart.Functor where
-  CtorId := Unit
-  ctors | () => { Data := Unit, nRec := 1 }
-
-  toRepr | {sk} => {
-    id := ()
-    data := ()
-    as := #v[sk]
-  }
-  fromRepr
-  | {id, data, as} =>
-    let sk := as[0]
-    { sk }
-  fromRepr_toRepr | {sk} => by rfl
-  toRepr_fromRepr
-  | {id, data, as} => by
-    simp_all <;> grind
-  sizeOf_eq | {sk} => by simp +arith [ALaCarte.FunctorSizeOf.sizeOf]
-
-public instance: ALaCarte.RepresentableDecidableEq BytesPart.Functor where
-public instance: ALaCarte.RepresentableOrd BytesPart.Functor where
-public instance: Bytes.Part BytesPart.Functor where
-
-public
-def BytesPart.length [Bytes.Def]: Bytes.length.Part BytesPart.Functor :=
-  fun _ _ =>
-    32
-
--- workaround for lean4#11708
-theorem BytesPart.Functor.sizeOf_eq
-  [Bytes.Def]
-  (x: BytesView BytesPart.Functor)
-  : DY.ALaCarte.FunctorSizeOf.sizeOf x = sizeOf x.sk
-:= by
-  cases x
-  simp [DY.ALaCarte.FunctorSizeOf.sizeOf]
-
-grind_pattern BytesPart.Functor.sizeOf_eq => DY.ALaCarte.FunctorSizeOf.sizeOf x
-
-end DhPk
-
-namespace Dh
-
-public
-structure BytesPart.Functor (Bytes: Type) where
-  pk: Bytes
-  sk: Bytes
-
-public
-instance: ALaCarte.FunctorSizeOf BytesPart.Functor where
-  sizeOf | {pk, sk} => sizeOf pk + sizeOf sk
-
-public
-instance: ALaCarte.Representable BytesPart.Functor where
-  CtorId := Unit
-  ctors | () => { Data := Unit, nRec := 2 }
-
-  toRepr | {pk, sk} => {
-    id := ()
-    data := ()
-    as := #v[pk, sk]
-  }
-  fromRepr
-  | {id, data, as} =>
-    let pk := as[0]
-    let sk := as[1]
-    { pk, sk }
-  fromRepr_toRepr | {pk, sk} => by rfl
-  toRepr_fromRepr
-  | {id, data, as} => by
-    simp_all <;> grind
-  sizeOf_eq | {pk, sk} => by simp +arith [ALaCarte.FunctorSizeOf.sizeOf]
-
-public instance: ALaCarte.RepresentableDecidableEq BytesPart.Functor where
-public instance: ALaCarte.RepresentableOrd BytesPart.Functor where
-public instance: Bytes.Part BytesPart.Functor where
-
-public
-def BytesPart.length [Bytes.Def]: Bytes.length.Part BytesPart.Functor :=
-  fun _ _ =>
-    32
-
-end Dh
-
-combine% part Bytes, Bytes.length from
-  DhPk,
-  Dh,
-
-public
-abbrev DhPk.BytesPart.Functor.pack [Bytes.Def] [Bytes has% DhPk] (x: DhPk.BytesPart.Functor Bytes) := BytesView.pack x
-
-public
-abbrev Dh.BytesPart.Functor.pack [Bytes.Def] [Bytes has% Dh] (x: Dh.BytesPart.Functor Bytes) := BytesView.pack x
-
-variable [Bytes.Def] [Bytes has% DiffieHellman']
-
-public
-instance: CanDh Bytes where
-  dhPk sk :=
-    ({sk}: DhPk.BytesPart.Functor Bytes).pack
-
-  dh pk sk :=
-    match pk.view? DhPk.BytesPart.Functor with
-    | some { sk := sk2 } =>
-      if sk ≤ sk2 then
-        ({sk := sk, pk := ({sk := sk2}: DhPk.BytesPart.Functor Bytes).pack}: Dh.BytesPart.Functor Bytes).pack
-      else
-        ({sk := sk2, pk := ({sk := sk}: DhPk.BytesPart.Functor Bytes).pack}: Dh.BytesPart.Functor Bytes).pack
-    | none =>
-      ({sk, pk}: Dh.BytesPart.Functor Bytes).pack
-
-public
-theorem dh_comm
-  (sk1 sk2: Bytes)
-  : dh (dhPk sk1) sk2 = dh (dhPk sk2) sk1
-:= by
-  simp only [dhPk, dh, BytesView.view?_pack]
-  grind
-
-grind_pattern dh_comm => dh (dhPk sk1) sk2, dh (dhPk sk2) sk1
+public abbrev DhPk.BytesPart.Functor := @DiffieHellman.DhPk.BytesPart.Functor
+public abbrev Dh.BytesPart.Functor := @DiffieHellman.Dh.BytesPart.Functor
+public abbrev BytesPart.Functor.internal := @DiffieHellman.BytesPart.Functor.internal
+public abbrev BytesPart.Functor := @DiffieHellman.BytesPart.Functor
+public abbrev BytesPart.length := @DiffieHellman.BytesPart.length
 
 end Constructors
 
 section AttackerKnowledge
 
-public
-def dhPk.attackerKnows [Bytes.Def] [Bytes has% DiffieHellman']: Bytes.AttackerKnows.Part BytesPart.Functor where
-  Pred p out :=
-    ∃ sk,
-      out = dhPk sk ∧
-      p sk
-
-public
-def dh.attackerKnows [Bytes.Def] [Bytes has% DiffieHellman']: Bytes.AttackerKnows.Part BytesPart.Functor where
-  Pred p out :=
-    ∃ pk sk,
-      out = dh pk sk ∧
-      p pk ∧
-      p sk
-
-combine% part Bytes.AttackerKnows +merge from
-  dhPk,
-  dh,
-
-variable [Bytes.Def] [Bytes has% DiffieHellman']
-variable [ExecTrace.Def] [Trace.BaseAttackerKnows.Def]
-variable [Bytes.AttackerKnows.Def] [Bytes.AttackerKnows has% DiffieHellman']
-
-public
-theorem attackerKnows_dhPk
-  (sk: Bytes) (tr: ExecTrace)
-  : sk.AttackerKnows tr →
-    (dhPk sk).AttackerKnows tr
-:= by
-  intro h_inp
-  apply Bytes.AttackerKnows.of_operation dhPk.attackerKnows
-  simp only [dhPk.attackerKnows]
-  grind
-
-public
-theorem attackerKnows_dh
-  (pk sk: Bytes) (tr: ExecTrace)
-  : pk.AttackerKnows tr →
-    sk.AttackerKnows tr →
-    (dh pk sk).AttackerKnows tr
-:= by
-  intro h_pk h_sk
-  apply Bytes.AttackerKnows.of_operation dh.attackerKnows
-  simp only [dh.attackerKnows]
-  grind
+public abbrev dhPk.attackerKnows := @DiffieHellman.dhPk.attackerKnows
+public abbrev dh.attackerKnows := @DiffieHellman.dh.attackerKnows
+public abbrev attackerKnows.internal := @DiffieHellman.attackerKnows.internal
+public abbrev attackerKnows := @DiffieHellman.attackerKnows
 
 end AttackerKnowledge
 
@@ -424,9 +254,9 @@ def DiffieHellman'.extractDhSk (pk: Bytes): Option Bytes :=
 theorem DiffieHellman'.dhPk_extractDhSk (b: Bytes):
   match extractDhSk b with
   | none => True
-  | some sk => b = DiffieHellman'.dhPk sk
+  | some sk => b = DiffieHellman.dhPk sk
 := by
-  simp [extractDhSk, DiffieHellman'.dhPk]
+  simp [extractDhSk, DiffieHellman.dhPk]
   grind
 
 variable [ExecTrace.Def] [ProofTrace.Def]
@@ -452,12 +282,12 @@ theorem Bytes.dhSkLabel'_dhPk
   [Bytes.Invariants.Def]
   [Bytes.Invariants has% DiffieHellman']
   (sk: Bytes) (tr: ProofTrace)
-  : (DiffieHellman'.dhPk sk).dhSkLabel' tr = sk.label tr
+  : (DiffieHellman.dhPk sk).dhSkLabel' tr = sk.label tr
 := by
-  simp [Bytes.dhSkLabel', Bytes.xxxLabel, DiffieHellman'.extractDhSk, DiffieHellman'.dhPk]
+  simp [Bytes.dhSkLabel', Bytes.xxxLabel, DiffieHellman'.extractDhSk, DiffieHellman.dhPk]
   grind
 
-grind_pattern Bytes.dhSkLabel'_dhPk => (DiffieHellman'.dhPk sk).dhSkLabel' tr
+grind_pattern Bytes.dhSkLabel'_dhPk => (DiffieHellman.dhPk sk).dhSkLabel' tr
 
 public
 theorem Bytes.dhSkLabel'.mono
@@ -491,6 +321,10 @@ grind_pattern [grind_mono] Bytes.dhSkLabel'.mono_fast => tr1 ≤ tr2, b.dhSkLabe
 end ExtractDhSk
 
 namespace DiffieHellman'
+
+open DiffieHellman (dhPk)
+open DiffieHellman (dh)
+
 section Invariants
 
 variable [ExecTrace.Def] [ProofTrace.Def]

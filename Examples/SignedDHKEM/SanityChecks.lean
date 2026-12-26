@@ -125,7 +125,7 @@ def breakDhAndKemAttacker: Traceful Unit := do
   let zSkHandle ← KEM.Broken.breakKemPk zPkHandle
   let zSk ← Network.receiveMessage zSkHandle
 
-  let dhss := DiffieHellman'.dh msgServer.yPk xSk
+  let dhss := DiffieHellman.dh msgServer.yPk xSk
   let kemss ← KEM.kemDecap zSk msgServer.ct
   let k := Hash.hash (Concat.concat dhss kemss)
   let _ ← Network.sendMessage k
@@ -220,7 +220,7 @@ theorem breakDhAndKemAttacker.preservesReachability
   · assumption
   · apply Hash.attackerKnows_hash
     apply Concat.attackerKnows_concat
-    · apply DiffieHellman'.attackerKnows_dh
+    · apply DiffieHellman.attackerKnows_dh
       · grind (gen := 50)
       · grind
     · grind
@@ -283,14 +283,14 @@ def breakSigKeyAttacker: Traceful Unit := do
   let zPk := msgClient.zPk
 
   let ySk ← Random.attackerGenRand 32
-  let yPk := DiffieHellman'.dhPk ySk
-  let dhss := DiffieHellman'.dh xPk ySk
+  let yPk := DiffieHellman.dhPk ySk
+  let dhss := DiffieHellman.dh xPk ySk
   let entropy ← Random.attackerGenRand 32
   let (ct, kemss) := KEM.kemEncap zPk entropy
   let k := Hash.hash (Concat.concat dhss kemss)
 
   let sigNonce ← Random.attackerGenRand 32
-  let sig := Signature'.sign sigKey sigNonce (Comparse.serialize ({xPk, yPk, zPk, ct}: SigInput))
+  let sig := Signature.sign sigKey sigNonce (Comparse.serialize ({xPk, yPk, zPk, ct}: SigInput))
   let msgServerHandle ← Network.sendMessage (Comparse.serialize ({ yPk, ct, sig } : ServerMessage)) -- 1
   let _ ← Client.finish "Alice" "Bob" pkHandle msgServerHandle dhStClientHandle kemStClientHandle -- 2
   let _ ← Network.sendMessage k -- 1
@@ -366,20 +366,20 @@ theorem breakSigKeyAttacker.preservesReachability
   · assumption
   · simp only [Comparse.attackerKnows_serialize, ServerMessage.isWellFormed_eq]
     apply And.intro
-    · apply DiffieHellman'.attackerKnows_dhPk
+    · apply DiffieHellman.attackerKnows_dhPk
       grind
     apply And.intro
     · apply (fun pk entropy tr h1 h2 => (KEM.attackerKnows_kemEncap pk entropy tr h1 h2).left)
       · grind (ematch := 10)
       grind
-    apply Signature'.attackerKnows_sign
+    apply Signature.attackerKnows_sign
     · grind (ematch := 10)
     · grind
     · simp only [Comparse.attackerKnows_serialize, SigInput.isWellFormed_eq]
       apply And.intro
       · grind (ematch := 10)
       apply And.intro
-      · apply DiffieHellman'.attackerKnows_dhPk
+      · apply DiffieHellman.attackerKnows_dhPk
         grind
       apply And.intro
       · grind (ematch := 10)
@@ -399,7 +399,7 @@ theorem breakSigKeyAttacker.preservesReachability
   · assumption
   · apply Hash.attackerKnows_hash
     apply Concat.attackerKnows_concat
-    · apply DiffieHellman'.attackerKnows_dh
+    · apply DiffieHellman.attackerKnows_dh
       · grind (ematch := 10)
       · grind
     · have: msgClient.zPk.AttackerKnows tr := by grind (ematch := 10)
